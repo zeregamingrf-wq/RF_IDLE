@@ -597,7 +597,7 @@ body.nomotion .sk-btn.can{animation:none}
 .m-kicker{font-family:var(--font-m);font-size:9px;letter-spacing:.3em;color:var(--accent)}
 .m-title{font-family:var(--font-d);font-weight:700;font-size:26px;letter-spacing:.08em;margin-top:5px}
 .m-sub{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.6}
-.adv-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.adv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
 @media(max-width:470px){.adv-grid{grid-template-columns:1fr}}
 .adv-card{position:relative;text-align:left;border:1px solid var(--line);background:var(--panel2);padding:13px;cursor:pointer;transition:all .18s;overflow:hidden}
 .adv-card::before{content:'';position:absolute;inset:0;background:radial-gradient(160px 80px at 85% 0%,color-mix(in srgb,var(--ac) 13%,transparent),transparent 70%);pointer-events:none}
@@ -1044,7 +1044,8 @@ const BASE_CLASSES={
     specialist:{icon:'💊',name:'Specialist',arch:'healer',desc:'Combat science support.',stats:{str:3,dex:5,int:8,hp:60,def:3},growth:{str:1.0,dex:1.4,int:2.2,hp:13,def:1.0},
       adv1:{
         medic:{icon:'⚕️',tag:'HEALER',desc:'Keeps you fighting.',passive:'1.2% HP regen/s',mods:{regen:.012}},
-        alchemist:{icon:'⚗️',tag:'BUFFS',desc:'Combat chemistry.',passive:'Skill upgrades 20% cheaper',mods:{craft:.20}}
+        alchemist:{icon:'⚗️',tag:'BUFFS',desc:'Combat chemistry.',passive:'Skill upgrades 20% cheaper',mods:{craft:.20}},
+        armorRaider:{icon:'🤖',tag:'MAU PILOT',desc:'Ranged weapons, engineer support doctrine. Unlocks MAU keys.',passive:'+15% DEF · +10% HP · unlocks MAU',mods:{mau:true,def:.15,hp:.10}}
       },
       adv2:{
         medic:{
@@ -1054,6 +1055,10 @@ const BASE_CLASSES={
         alchemist:{
           scientist:{icon:'🔬',tag:'BUFF ATK',desc:'Peer-reviewed violence.',passive:'+20% ATK · +10% Skill DMG',mods:{atk:.20,skillDmg:.10}},
           demolitionist:{icon:'💣',tag:'BOMB DOT',desc:'Controlled demolition.',passive:'Attacks apply burn DOT (50% ATK/s)',mods:{dot:.50}}
+        },
+        armorRaider:{
+          ironclad:{icon:'🏰',tag:'MAU TANK',desc:'The armor answers for you.',passive:'+30% DEF · +20% HP · 1.5% regen/s',mods:{def:.30,hp:.20,regen:.015}},
+          skybreaker:{icon:'🎯',tag:'MAU FIRE',desc:'Support fire, calibrated.',passive:'+20% ATK · +15% Skill DMG · +8% CRIT',mods:{atk:.20,skillDmg:.15,crit:8}}
         }
       }}
   },
@@ -1114,8 +1119,8 @@ function chain(){
 }
 function currentClass(){const c=chain();return c[c.length-1]}
 function className(){const key=S.adv2||S.adv1||S.baseClass;return key?key.charAt(0).toUpperCase()+key.slice(1):'Unknown'}
-function arch(){return BASE_CLASSES[S.race][S.baseClass].arch}
-function defaultMods(){return{atk:0,def:0,hp:0,spd:0,crit:0,critDmg:0,gold:0,exp:0,mine:0,dodge:0,lifesteal:0,doubleHit:0,dot:0,reflect:0,sDmgT:0,sDmgA:0,sMineA:0,offline:.5,cd:1,skillDmg:0,craft:0,regen:0,healExp:0,berserk:0,summon:false,loot:0}}
+function arch(){if(S&&S.adv1==='armorRaider')return'armorRaider';return BASE_CLASSES[S.race][S.baseClass].arch}
+function defaultMods(){return{atk:0,def:0,hp:0,spd:0,crit:0,critDmg:0,gold:0,exp:0,mine:0,dodge:0,lifesteal:0,doubleHit:0,dot:0,reflect:0,sDmgT:0,sDmgA:0,sMineA:0,offline:.5,cd:1,skillDmg:0,craft:0,regen:0,healExp:0,berserk:0,summon:false,mau:false,loot:0}}
 function mods(){
   const m=defaultMods();
   const race=RACES[S.race].mods;for(const k in race)m[k]=(m[k]||0)+race[k];
@@ -1267,7 +1272,7 @@ const WEAP_NAMES={
  wand:['Splinter Twig','Trooper Wand','Field Scepter','War Baton','Legion Focus','Runic Hexrod','Mythril Catalyst','Ascendant Spark','Patriarch Sovereign','CHIPFORGED Singularity'],
  shield:['Bent Buckler','Trooper Guard','Field Kite','War Tower','Legion Wall','Runic Bulwark','Mythril Aegis','Ascendant Barrier','Patriarch Providence','CHIPFORGED Absolute']};
 const ARCH_WEAPONS={melee:['sword','axe','mace'],ranged:['bow','gun'],mage:['staff','wand'],healer:['staff','wand']};
-function allowedWeaponTypes(){const a=arch();const list=[...ARCH_WEAPONS[a]];
+function allowedWeaponTypes(){const a=arch();if(a==='armorRaider')return['bow','gun'];const list=[...ARCH_WEAPONS[a]];
  if(S.race==='accretia'&&(S.adv1==='gunner'||S.adv2==='artillerist'||S.adv2==='railgunner'))list.push('launcher');
  return list}
 function isCasterDiscipline(){const a=arch();return a==='mage'||a==='healer'}
@@ -1288,6 +1293,14 @@ function weapSkillsUnlocked(r){const rr=r||0;return rr>=4?3:rr>=2?2:1}
 
 // ═══ DATA: CLASS SKILLS — 3 active + 3 passive per archetype ═══
 const SKILLS={
+ armorRaider:{active:[
+   {name:'Suppressive Fire',icon:'🔫',lv:10,cd:9,type:'dmg',mult:1.6,up:.14,base:200,desc:'160% ATK damage, slows the target 3s.'},
+   {name:'Nano Mend',icon:'🩹',lv:20,cd:18,type:'heal',pct:.18,up:.02,base:380,desc:'Restores 18% max HP.'},
+   {name:'Bulwark Protocol',icon:'🛡️',lv:35,cd:22,type:'buffBoth',pct:.30,up:.03,dur:10,base:620,desc:'+30% DEF for 10 seconds.'}],
+  passive:[
+   {name:'Composite Plating',icon:'🧱',lv:5,base:180,up:.05,stat:'def',pct:.04,desc:'+4% DEF per rank.'},
+   {name:'Field Engineer',icon:'🔧',lv:15,base:300,up:.05,stat:'regen',pct:.002,desc:'+0.2% HP regen/s per rank.'},
+   {name:'Munitions Tuning',icon:'🎯',lv:25,base:480,up:.05,stat:'crit',pct:1,desc:'+1% CRIT per rank.'}]},
  melee:{active:[
    {name:'Power Strike',icon:'💥',lv:10,cd:8,type:'dmg',mult:2.3,up:.18,base:220,desc:'Overcharged strike — 230% ATK damage.'},
    {name:'War Cry',icon:'📢',lv:20,cd:20,type:'buffAtk',pct:.30,up:.03,dur:9,base:420,desc:'+30% ATK for 9 seconds.'},
@@ -1358,7 +1371,7 @@ const MAU_TIER_COST=[3600,11000,24000,45000,80000];
 const VESSEL_TIERS=[{lv:30,cost:6000},{lv:40,cost:16000},{lv:50,cost:34000}];
 function vesselMax(t){return Math.round(300*(1+1.2*((t||1)-1))+S.maxHp*.5)}
 function kitUnlocked(){return!!(S&&S.race==='accretia'&&S.adv1==='gunner')}
-function mauUnlocked(){return!!(S&&S.race==='bellato'&&S.adv1==='champion')}
+function mauUnlocked(){return!!(S&&S.race==='bellato'&&mods().mau)}
 function mauParts(){const out={atk:0,def:0,hp:0,spd:0};
  if(S&&S.rigOn&&S.rigOn.mau&&S.rig.mau){const T=MAU_TYPES[S.rig.mau.type],m=Math.pow(T.perTier,S.rig.mau.tier-1);
   out.atk+=T.parts.weapon.atk*m;out.def+=T.parts.armor.def*m;out.hp+=T.parts.armor.hp*m;out.spd+=T.parts.booster.spd*m;}
@@ -2245,8 +2258,8 @@ function onLevelUp(silent){
  refresh();S.hp=S.maxHp;levelFlash();
  SFX.play('levelup');
  if(!silent){log('LEVEL UP ▸ '+S.level+'! Stats increased.','good');float('crit','⬆ LEVEL '+S.level)}
- if(S.level===30&&!S.adv1)setTimeout(function(){openAdv(1)},600);
- else if(S.level===40&&S.adv1&&!S.adv2)setTimeout(function(){openAdv(2)},600);
+ if(S.level>=30&&!S.adv1&&!advOpen)setTimeout(function(){openAdv(1)},600);
+ else if(S.level>=40&&S.adv1&&!S.adv2&&!advOpen)setTimeout(function(){openAdv(2)},600);
  if(S.level>=30&&S.race==='cora'&&S.adv1==='summoner'&&!S.animus)setTimeout(openAnimusPick,900)}
 function combat(dt,m,mult){
  if(!S.mob){spawnMob();return}
@@ -2318,7 +2331,8 @@ function openAdv(tier){
  $('advTitle').textContent=tier===1?'CHOOSE YOUR PATH':'FINAL ASCENSION';
  $('advSub').textContent=tier===1?'Your deeds have earned a specialization. This choice is permanent, Commander.':'One path remains to mastery. Your final class rewrites the rules of war.';
  const base=BASE_CLASSES[S.race][S.baseClass];
- const opts=tier===1?base.adv1:base.adv2[S.adv1];
+ const opts=tier===1?base.adv1:(base.adv2&&base.adv2[S.adv1]);
+ if(!opts){advOpen=false;log('No advancement path found for your class.','warn');return;}
  const box=$('advCards');box.innerHTML='';
  for(const id in opts){const o=opts[id];
   const el=document.createElement('button');el.className='adv-card';el.style.setProperty('--ac',RACES[S.race].color);
