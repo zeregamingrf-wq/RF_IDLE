@@ -2683,7 +2683,7 @@ function skillsLive(){
  all.passive.forEach(function(sk,k){
   if(S.level<sk.lv)return;
   patchUpBtn(document.querySelector('#tabSkills [data-up="'+(k+3)+'"]'))});
- document.querySelectorAll('#tabSkills [data-ore]').forEach(function(el){
+ document.querySelectorAll('#tabSkills .sko-row [data-ore]').forEach(function(el){   // strip only — never the upgrade buttons
   const v=S.ores[el.dataset.ore]||0;const txt=fmt(v);
   if(el.textContent!==txt){el.textContent=txt;el.classList.toggle('zero',!v)}})}
 function renderStats(){
