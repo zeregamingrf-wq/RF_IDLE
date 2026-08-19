@@ -23,9 +23,10 @@
   --font-m:ui-monospace,'SF Mono','Cascadia Mono',Consolas,Menlo,monospace;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%}
+html{height:100%;background:var(--bg)}
+body{min-height:100%}
 body{
-  background:var(--bg); color:var(--text); font-family:var(--font-b);
+  background:transparent; color:var(--text); font-family:var(--font-b);
   font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased;
   overflow-x:hidden;
 }
@@ -549,7 +550,7 @@ input{font-family:var(--font-m)}
   </div>
 </div>
 
-<script type="module">
+<script>
 // ═══════════════════════════════════════════════════════════════
 //  RF IDLE: CHIP WAR COMMANDER — single-file idle game
 // ═══════════════════════════════════════════════════════════════
