@@ -218,11 +218,13 @@ input{font-family:var(--font-m)}
 .stage{position:relative;height:236px;margin-top:12px;border:1px solid var(--line);overflow:hidden;background:#0e0e11;
   --zc:#e0b070}
 .st-bgimg{position:absolute;inset:-5% -3%;overflow:hidden;pointer-events:none}
-.st-bgimg::before{content:'';position:absolute;inset:0;will-change:transform;
-  background:url('https://image.qwenlm.ai/generated-images/30e5737c-887d-49a8-9b67-97eb8baeeb89/_result.png') center 40%/cover no-repeat,
+.st-bgimg::before{content:'';position:absolute;inset:0;will-change:transform,opacity;transition:opacity .35s ease;
+  background:var(--zbg,url('https://image.qwenlm.ai/generated-images/2a3f4818-7434-44cf-bd81-bd31305e49ff/_result.png')) center 40%/cover no-repeat,
+    url('https://image.qwenlm.ai/generated-images/30e5737c-887d-49a8-9b67-97eb8baeeb89/_result.png') center 40%/cover no-repeat,
     linear-gradient(180deg,#0a0a0e,#121218 60%,#0d0d11);
   filter:saturate(.82) brightness(.78) contrast(1.08);
   animation:kenburns 26s ease-in-out infinite alternate}
+.st-bgimg.swap::before{opacity:0}
 .st-bgimg::after{content:'';position:absolute;inset:0;
   background:linear-gradient(180deg,rgba(10,10,12,.5),transparent 32%,transparent 52%,rgba(10,10,12,.78)),
     radial-gradient(95% 95% at 50% 42%,transparent 52%,rgba(8,8,10,.5))}
@@ -551,7 +553,12 @@ body.nomotion .st-bgimg::before{animation:none}
 
 /* chip war */
 #warOverlay{position:fixed;inset:0;z-index:350;display:flex;align-items:center;justify-content:center;padding:16px;
-  background:radial-gradient(900px 500px at 50% 0%, rgba(255,68,34,.16), transparent 60%), rgba(6,4,4,.9);backdrop-filter:blur(4px)}
+  background:
+    radial-gradient(900px 500px at 50% 0%, rgba(255,68,34,.22), transparent 60%),
+    linear-gradient(180deg, rgba(8,6,6,.55), rgba(6,4,4,.72) 55%, rgba(6,4,4,.9)),
+    url('https://image.qwenlm.ai/generated-images/a60294d3-c779-4ecb-9dfc-c581e3b9423b/_result.png') center 30%/cover no-repeat,
+    #0a0808;
+  backdrop-filter:blur(3px)}
 .war-frame{position:relative;width:min(560px,96vw);border:1px solid #ff4422;background:var(--panel);
   box-shadow:0 0 0 1px rgba(255,68,34,.35), 0 0 80px -10px rgba(255,68,34,.5);padding:24px 22px;animation:warIn .45s cubic-bezier(.2,.9,.3,1) both;overflow:hidden}
 @keyframes warIn{from{opacity:0;transform:scale(.94) translateY(18px)}to{opacity:1;transform:none}}
@@ -1180,6 +1187,17 @@ function warSpec(tier){ return { hpMult:1+0.5*tier, atkMult:1+0.18*tier, defMult
 
 // ═══ DATA: 2D SPRITES — zone palettes, creature archetypes, player rigs ═══
 const ZONE_COLOR = ['#e0b070','#c9a86a','#8ab8d8','#a87ae0','#c06a52','#7ac8e8','#e8703a','#a06ae0'];
+// bespoke painted backdrop per operation zone (desert · mine · pass · ether dungeon · battlefield · glacier · citadel · void rift)
+const ZONE_BG = [
+  'https://image.qwenlm.ai/generated-images/2a3f4818-7434-44cf-bd81-bd31305e49ff/_result.png',
+  'https://image.qwenlm.ai/generated-images/7f854840-1ed3-431c-87e2-7de41383a93e/_result.png',
+  'https://image.qwenlm.ai/generated-images/b472a684-016c-4695-ab98-cca7d08d0d60/_result.png',
+  'https://image.qwenlm.ai/generated-images/fbf062ae-5f55-42e6-afa5-decb4ddc5243/_result.png',
+  'https://image.qwenlm.ai/generated-images/82a53d02-d984-4ab5-9720-6de046aedcee/_result.png',
+  'https://image.qwenlm.ai/generated-images/d1533bb1-c76c-42cf-9baf-b14877a3f32c/_result.png',
+  'https://image.qwenlm.ai/generated-images/5f161c30-a64b-4a2f-b0b5-abd0082ed4de/_result.png',
+  'https://image.qwenlm.ai/generated-images/2ca25753-b21a-419f-b557-fe3c6eec9d7b/_result.png'
+];
 const SPRITE_SHAPES = {
   crawler:p=>'<path d="M30 78 L24 92 M48 82 L44 94 M70 82 L72 94 M88 76 L96 90" stroke="'+p.c2+'" stroke-width="4" fill="none" stroke-linecap="round"/>'
     +'<ellipse cx="62" cy="62" rx="38" ry="22" fill="'+p.c1+'"/>'
@@ -1811,7 +1829,21 @@ function buildStage(){
   }
   setStageZone();
 }
-function setStageZone(){ const st=$('stage'); if(st) st.style.setProperty('--zc', ZONE_COLOR[S.zone]||'#e0b070'); }
+function setStageZone(){
+  const st=$('stage'); if(!st) return;
+  st.style.setProperty('--zc', ZONE_COLOR[S.zone]||'#e0b070');
+  const url=ZONE_BG[S.zone];
+  if(RT.stageZone===S.zone) return;          // same zone — nothing to swap
+  const first=RT.stageZone===undefined;
+  RT.stageZone=S.zone;
+  if(!url) return;
+  if(ZONE_BG[S.zone+1]){ const pre=new Image(); pre.src=ZONE_BG[S.zone+1]; }  // warm the next backdrop
+  if(first){ st.style.setProperty('--zbg','url("'+url+'")'); return; }
+  const layer=st.querySelector('.st-bgimg');
+  if(!layer){ st.style.setProperty('--zbg','url("'+url+'")'); return; }
+  layer.classList.add('swap');                // fade out, swap the backdrop, fade in
+  setTimeout(()=>{ st.style.setProperty('--zbg','url("'+url+'")'); layer.classList.remove('swap'); }, 330);
+}
 function combat(dt,m,mult){
   if(!S.mob){ spawnMob(); return; }
   const mob=S.mob;
