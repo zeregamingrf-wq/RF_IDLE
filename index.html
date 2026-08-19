@@ -517,6 +517,44 @@ input{font-family:var(--font-m)}
 .foot button{color:var(--muted);text-decoration:underline;font-family:var(--font-m);font-size:10px}
 .foot button:hover{color:var(--accent)}
 #saveInd.saved{color:var(--xp)}
+/* ── ore strip · settings · stage log ── */
+.ores-strip{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.ochip{display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--panel2);
+  padding:3px 9px;font-family:var(--font-m);font-size:11px;color:var(--muted);transition:border-color .2s,box-shadow .2s}
+.ochip:hover{border-color:color-mix(in srgb,var(--oc) 55%,var(--line))}
+.ochip .ov{color:var(--oc);font-weight:700}
+.ochip .oi{font-size:12px;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--oc) 60%,transparent))}
+.ochip.pop{animation:orePop .55s ease}
+@keyframes orePop{0%{transform:scale(1);border-color:var(--oc)}40%{transform:scale(1.13);border-color:var(--oc);box-shadow:0 0 14px -4px var(--oc)}100%{transform:scale(1)}}
+.gear-btn{margin-left:auto;width:30px;height:30px;flex:none;border:1px solid var(--line);background:var(--panel2);
+  color:var(--muted);font-size:15px;line-height:1;transition:all .3s}
+.gear-btn:hover{color:var(--accent);border-color:var(--accent);transform:rotate(75deg);box-shadow:0 0 12px -5px var(--accent)}
+.stage-log{margin-top:9px;padding-top:8px;border-top:1px dashed var(--line);display:grid;gap:2px;
+  max-height:72px;overflow:hidden;
+  mask-image:linear-gradient(180deg,#000 60%,transparent);-webkit-mask-image:linear-gradient(180deg,#000 60%,transparent)}
+.stage-log .sl{font-family:var(--font-m);font-size:9.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:riseIn .3s both}
+.stage-log .sl .lt{color:var(--dim);margin-right:6px}
+.stage-log .sl.good{color:var(--xp)} .stage-log .sl.warn{color:#e8b25c} .stage-log .sl.bad{color:var(--dmg)} .stage-log .sl.epic{color:var(--gold)}
+.stage-log .sl.lg-dr0{color:var(--r0)} .stage-log .sl.lg-dr1{color:var(--r1)} .stage-log .sl.lg-dr2{color:var(--r2)} .stage-log .sl.lg-dr3{color:var(--r3)}
+.set-list{display:grid;gap:8px;margin-top:14px}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);background:var(--panel2);padding:11px 13px}
+.set-row.danger{border-color:color-mix(in srgb,var(--dmg) 45%,var(--line))}
+.set-t{font-family:var(--font-d);font-weight:700;font-size:12px;letter-spacing:.12em}
+.set-d{font-size:10.5px;color:var(--muted);margin-top:2px;max-width:240px}
+.set-btn{flex:none;font-family:var(--font-m);font-size:10px;padding:8px 12px;border:1px solid var(--accent);color:var(--accent);
+  background:color-mix(in srgb,var(--accent) 8%,transparent);letter-spacing:.08em;transition:all .15s;white-space:nowrap}
+.set-btn:hover{background:var(--accent);color:#0d0d0d;box-shadow:0 0 14px -4px var(--accent)}
+.set-btn.red{border-color:var(--dmg);color:var(--dmg);background:color-mix(in srgb,var(--dmg) 8%,transparent)}
+.set-btn.red:hover{background:var(--dmg);color:#0d0d0d;box-shadow:0 0 14px -4px var(--dmg)}
+.set-switch{flex:none;width:44px;height:22px;border:1px solid var(--line2);background:#161616;position:relative;transition:all .2s}
+.set-switch i{position:absolute;top:2px;left:2px;width:16px;height:16px;background:var(--dim);transition:all .2s}
+.set-switch[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,#161616)}
+.set-switch[aria-pressed="true"] i{left:24px;background:var(--accent);box-shadow:0 0 9px var(--accent)}
+body.nomotion #bg::after{animation:none}
+body.nomotion .st-p{display:none}
+body.nomotion .sprite .bob{animation:none}
+body.nomotion .rc-icon,body.nomotion .glowP,body.nomotion .aura{animation:none}
+body.nomotion .st-sky{transition:none}
 </style>
 </head>
 <body>
@@ -568,10 +606,11 @@ input{font-family:var(--font-m)}
       <div class="bar xp" style="margin-top:9px"><div class="fill" id="expFill"></div><span class="btxt" id="expText"></span></div>
       <div class="res-row">
         <div class="res-chip gold"><span class="k">GOLD</span><span class="v" id="goldVal">0</span></div>
-        <div class="res-chip ore" id="oreChip"><span class="k">ORE</span><span class="v" id="oreVal">0</span></div>
         <div class="res-chip cp"><span class="k">💠 CHIP</span><span class="v" id="cpVal">0</span></div>
         <div class="res-chip war" id="warChip"><span class="k">⚔ CHIP WAR</span><span class="v" id="warTime">10:00</span></div>
+        <button class="gear-btn" id="gearBtn" title="Settings — save, motion, new commander">⚙</button>
       </div>
+      <div class="ores-strip" id="oresStrip"></div>
     </div>
   </header>
 
@@ -640,6 +679,7 @@ input{font-family:var(--font-m)}
         <div class="st-floats" id="stFloats"></div>
       </div>
       <div class="stage-note" id="turnNote">TURN-BASED ENGAGEMENT — gauges fill by SPD · every 3rd enemy turn is a <b>HEAVY BLOW ×1.5</b></div>
+      <div class="stage-log" id="stageLog"></div>
     </section>
 
     <section class="card">
@@ -690,6 +730,30 @@ input{font-family:var(--font-m)}
       <button class="btn-ghost" id="cfNo">CANCEL</button>
       <button class="btn-red" id="cfYes">CONFIRM</button>
     </div>
+  </div>
+</div>
+
+<!-- ════════════ SETTINGS ════════════ -->
+<div class="modal hidden" id="settingsModal">
+  <div class="m-panel" style="width:min(450px,94vw)">
+    <div class="m-kicker mono">// SYSTEM CONSOLE</div>
+    <div class="m-title" style="font-size:22px">SETTINGS</div>
+    <div class="m-sub">Autosave runs every 15 seconds · progress is stored in this browser.</div>
+    <div class="set-list">
+      <div class="set-row">
+        <div><div class="set-t">SAVE PROGRESS</div><div class="set-d">Write the current state to local storage right now</div></div>
+        <button class="set-btn" id="setSave">SAVE NOW</button>
+      </div>
+      <div class="set-row">
+        <div><div class="set-t">REDUCE MOTION</div><div class="set-d">Disable scanlines, ember particles and idle bobbing</div></div>
+        <button class="set-switch" id="setMotion" aria-pressed="false" title="Toggle ambient animation"><i></i></button>
+      </div>
+      <div class="set-row danger">
+        <div><div class="set-t">NEW COMMANDER</div><div class="set-d">Wipes this save — level, gear, sack, Chip Points — and returns to race &amp; class selection for a fresh start</div></div>
+        <button class="set-btn red" id="setNew">WIPE ▸ NEW</button>
+      </div>
+    </div>
+    <div class="m-actions"><button class="btn-ghost" id="setClose">CLOSE</button></div>
   </div>
 </div>
 
@@ -2109,6 +2173,8 @@ function enterGame(withOffline){
   refresh();
   if(!S.mob) spawnMob();
   buildStage();
+  buildOreStrip();
+  applyMotion();
   buildTasks(); renderTasks();
   buildZones(); refreshZoneLocks();
   buildTabs(); setTab('equip');
@@ -2452,6 +2518,30 @@ function buyShop(id){
 function renderLog(){
   const box=$('tabLog');
   box.innerHTML='<div id="logList">'+S.log.map(e=>'<div class="log-e '+e.cls+'"><span class="lt">'+e.t+'</span>'+e.msg+'</div>').join('')+'</div>';
+  const sl=$('stageLog');   // compact live feed under the battle stage (last 4)
+  if(sl) sl.innerHTML=S.log.slice(0,4).map(e=>'<div class="sl '+e.cls+'"><span class="lt">'+e.t+'</span>'+e.msg+'</div>').join('');
+}
+function buildOreStrip(){
+  const box=$('oresStrip'); if(!box) return;
+  box.innerHTML='';
+  for(const k in ORES){
+    const o=ORES[k];
+    const el=document.createElement('span');
+    el.className='ochip'; el.id='oc_'+k; el.style.setProperty('--oc',o.color); el.title=o.name;
+    el.innerHTML='<span class="oi">'+o.icon+'</span><span class="ov" id="ocv_'+k+'">0</span>';
+    box.appendChild(el);
+  }
+  RT.oreCache={};
+}
+function renderOres(){
+  if(!RT.oreCache) RT.oreCache={};
+  for(const k in S.ores){
+    const v=S.ores[k]||0, el=$('ocv_'+k); if(!el) continue;
+    const txt=fmt(v);
+    if(el.textContent!==txt) el.textContent=txt;
+    if(v>RT.oreCache[k]){ const chip=$('oc_'+k); chip.classList.remove('pop'); void chip.offsetWidth; chip.classList.add('pop'); }
+    RT.oreCache[k]=v;
+  }
 }
 function render(){
   if(!S) return;
@@ -2467,9 +2557,7 @@ function render(){
   $('expFill').style.width=clamp(S.exp/need*100,0,100)+'%';
   $('expText').textContent=fmt(S.exp)+' / '+fmt(need)+' XP';
   $('goldVal').textContent=fmt(S.gold);
-  const totalOre=Object.values(S.ores).reduce((a,b)=>a+b,0);
-  $('oreVal').textContent=fmt(totalOre);
-  $('oreChip').title=Object.entries(S.ores).map(([k,v])=>ORES[k].name+': '+fmt(v)).join('\n');
+  renderOres();
   $('cpVal').textContent=fmt(S.chipPoints);
   $('warTime').textContent=fmtTime(S.chipTimer);
   $('warChip').classList.toggle('hot', S.chipTimer<60 && !inWar);
@@ -2557,6 +2645,25 @@ function bindGameEvents(){
   $('offClose').onclick=()=>$('offlineModal').classList.add('hidden');
   $('cfYes').onclick=()=>{ $('confirmModal').classList.add('hidden'); if(confirmCb) confirmCb(); confirmCb=null; };
   $('cfNo').onclick=()=>{ $('confirmModal').classList.add('hidden'); confirmCb=null; };
+  // settings console
+  $('gearBtn').onclick=()=>{ syncSettings(); $('settingsModal').classList.remove('hidden'); };
+  $('setClose').onclick=()=>$('settingsModal').classList.add('hidden');
+  $('setSave').onclick=()=>{ save(); log('Progress saved manually.','good'); };
+  $('setMotion').onclick=()=>{ S.settings.reduceMotion=!S.settings.reduceMotion; applyMotion(); save(); };
+  $('setNew').onclick=()=>{
+    $('settingsModal').classList.add('hidden');
+    openConfirm('RETIRE THIS COMMANDER?', 'Wipes the save completely — level, gear, sack and Chip Points — then returns you to race & class selection for a fresh start.', ()=>{
+      try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
+      location.reload();
+    });
+  };
+}
+function syncSettings(){
+  const sw=$('setMotion'); if(sw) sw.setAttribute('aria-pressed', (S.settings&&S.settings.reduceMotion)?'true':'false');
+}
+function applyMotion(){
+  document.body.classList.toggle('nomotion', !!(S.settings&&S.settings.reduceMotion));
+  syncSettings();
 }
 function openConfirm(title, body, cb){
   $('cfTitle').textContent=title; $('cfBody').textContent=body; confirmCb=cb;
