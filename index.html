@@ -475,26 +475,53 @@ body.nomotion .p-weapon.burn svg,body.nomotion .wf1,body.nomotion .wf2,body.nomo
 @media(max-width:420px){.sko-chip u{display:none}}
 .sk-group-h{display:flex;align-items:center;gap:8px;font-family:var(--font-d);font-weight:700;font-size:10px;letter-spacing:.22em;color:var(--muted);margin:11px 0 7px}
 .sk-group-h::after{content:'';flex:1;height:1px;background:var(--line)}
-.sk-grid{display:grid;gap:7px}
-.sk-card{display:flex;gap:10px;align-items:center;border:1px solid var(--line);background:var(--panel2);padding:9px 10px;transition:border-color .2s}
-.sk-card:hover{border-color:var(--line2)}
-.sk-card.locked{opacity:.45}
-.sk-ico{font-size:19px;flex:none;filter:drop-shadow(0 0 7px color-mix(in srgb,var(--accent) 40%,transparent))}
-.sk-main{flex:1;min-width:0}
-.sk-name{font-family:var(--font-d);font-weight:700;font-size:12px;letter-spacing:.05em}
-.sk-name .rk{font-family:var(--font-m);font-size:9px;color:var(--gold);margin-left:6px}
-.sk-name .lk{font-family:var(--font-m);font-size:8.5px;color:var(--dim);margin-left:6px}
-.sk-desc{font-size:9.5px;color:var(--muted);margin-top:1px;line-height:1.45}
-.sk-now{font-family:var(--font-m);font-size:8.5px;color:var(--xp);margin-top:2px}
-.sk-cd{height:4px;background:#0e0e10;margin-top:5px;overflow:hidden}
-.sk-cd .fill{height:100%;background:linear-gradient(90deg,#3a4a5a,#8ab8d8);transition:width .15s linear}
-.sk-cdt{font-family:var(--font-m);font-size:8px;color:var(--dim);margin-top:2px;min-height:9px}
-.sk-up{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-.sk-cost{font-family:var(--font-m);font-size:8.5px;color:var(--dim);text-align:right}
-.sk-btn{font-family:var(--font-m);font-size:8.5px;letter-spacing:.06em;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));
-  background:color-mix(in srgb,var(--accent) 7%,transparent);padding:5px 9px;transition:all .15s;white-space:nowrap}
-.sk-btn:hover:not(:disabled){background:var(--accent);color:#0d0d0d}
-.sk-btn:disabled{opacity:.35;cursor:not-allowed}
+.sk-grid{display:grid;gap:9px}
+.sk-card{position:relative;border:1px solid var(--line);border-left:3px solid var(--skc,var(--line2));background:linear-gradient(180deg,var(--panel2),#111114);
+  padding:11px 13px;transition:transform .18s,border-color .2s,box-shadow .2s;overflow:hidden}
+.sk-card::before{content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(200px 74px at 0% 0%,color-mix(in srgb,var(--skc) 11%,transparent),transparent 72%)}
+.sk-card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--skc) 50%,var(--line));box-shadow:0 9px 24px -11px color-mix(in srgb,var(--skc) 50%,transparent)}
+.sk-card.locked{border-left-color:var(--line2)}
+.sk-card.locked .sk-ico{filter:grayscale(1) brightness(.72)}
+.sk-card.locked:hover{transform:none;box-shadow:none;border-color:var(--line)}
+.sk-head{display:flex;align-items:center;gap:11px}
+.sk-ico{flex:none;width:41px;height:41px;display:flex;align-items:center;justify-content:center;font-size:22px;
+  border:1px solid color-mix(in srgb,var(--skc) 35%,var(--line));background:color-mix(in srgb,var(--skc) 8%,#0e0e11);
+  filter:drop-shadow(0 0 9px color-mix(in srgb,var(--skc) 45%,transparent))}
+.sk-id{flex:1;min-width:0}
+.sk-nm{font-family:var(--font-d);font-weight:700;font-size:13.5px;letter-spacing:.06em;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.sk-tag{font-family:var(--font-m);font-size:7.5px;letter-spacing:.2em;color:var(--skc);border:1px solid color-mix(in srgb,var(--skc) 45%,transparent);padding:1px 6px}
+.sk-rank{display:flex;align-items:center;gap:6px;font-size:9px;letter-spacing:.14em;color:var(--muted);margin-top:4px}
+.sk-rank em{font-style:normal;color:var(--dim)}
+.rk-bar{flex:1;max-width:92px;height:4px;background:#0e0e10;overflow:hidden}
+.rk-bar i{display:block;height:100%;background:linear-gradient(90deg,color-mix(in srgb,var(--skc) 50%,#333),var(--skc));transition:width .35s ease}
+.sk-ds{font-size:10px;color:var(--muted);line-height:1.5;margin-top:8px}
+.sk-fx{font-family:var(--font-m);font-size:9.5px;margin-top:4px;color:var(--dim)}
+.sk-fx .cur{color:var(--skc)}
+.sk-fx .ar{color:var(--dim);margin:0 6px}
+.sk-fx .nx{color:var(--xp)}
+.sk-cd{height:4px;background:#0e0e10;margin-top:8px;overflow:hidden}
+.sk-cd .fill{height:100%;background:linear-gradient(90deg,color-mix(in srgb,var(--skc) 50%,#333),var(--skc));transition:width .15s linear}
+.sk-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px}
+.sk-cdt{font-family:var(--font-m);font-size:9px;letter-spacing:.12em;color:var(--dim);min-width:56px}
+.sk-cdt.rdy{color:var(--skc)}
+.sk-on{font-family:var(--font-m);font-size:8.5px;letter-spacing:.2em;color:var(--skc)}
+.sk-lockf{font-family:var(--font-m);font-size:9px;letter-spacing:.14em;color:var(--dim)}
+.sk-max{font-family:var(--font-m);font-size:8.5px;letter-spacing:.2em;color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 40%,var(--line));
+  padding:7px 11px;background:color-mix(in srgb,var(--gold) 6%,transparent)}
+.sk-btn{flex:none;display:flex;align-items:center;gap:8px;font-family:var(--font-m);font-size:9.5px;letter-spacing:.08em;padding:8px 11px;
+  border:1px solid color-mix(in srgb,var(--skc) 45%,var(--line));color:var(--skc);background:color-mix(in srgb,var(--skc) 6%,transparent);
+  transition:all .15s;white-space:nowrap}
+.sk-btn .b-ico{font-size:12px;line-height:1}
+.sk-btn .b-cost{display:flex;gap:6px;font-size:8.5px;color:var(--muted);transition:color .15s}
+.sk-btn .b-cost .short{color:var(--dmg);font-weight:700}
+.sk-btn.can{border-color:var(--skc);box-shadow:0 0 12px -4px var(--skc);animation:skPulse 1.8s ease-in-out infinite}
+.sk-btn.can:hover{background:var(--skc);color:#0d0d0d;transform:translateY(-1px)}
+.sk-btn.can:hover .b-cost{color:#0d0d0d}
+.sk-btn.can:hover .b-cost .short{color:#7a1a10}
+.sk-btn:disabled{opacity:.42;cursor:not-allowed;animation:none;box-shadow:none}
+@keyframes skPulse{50%{box-shadow:0 0 19px -3px var(--skc)}}
+body.nomotion .sk-btn.can{animation:none}
 /* stats */
 .stat-line{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dashed var(--line);font-size:11px}
 .stat-line .k{color:var(--muted)}
@@ -2537,6 +2564,18 @@ function salvLive(){
   b.disabled=n===0;
   const label=n?bases[r]+' ('+n+')':bases[r];
   if(b.textContent!==label)b.textContent=label})}
+const SK_TYPE={dmg:{c:'#ff6a4a',tag:'DAMAGE'},heal:{c:'#44ff88',tag:'HEAL'},buffAtk:{c:'#54c8ff',tag:'BUFF'},buffBoth:{c:'#54c8ff',tag:'BUFF'},slow:{c:'#c9a2ff',tag:'SLOW'}};
+function effStr(sk,e){
+ if(sk.mult)return Math.round(e.mult*100)+'% ATK';
+ if(sk.pct)return '+'+Math.round(e.pct*100)+(sk.type==='heal'?' HP':' ATK');
+ return ''}
+function skButton(sk,lv,idx){
+ const gold=skillGoldCost(sk,lv);const ore=skillOreCost(lv);
+ const gOk=S.gold>=gold;const oOk=!ore||(S.ores[ore.type]||0)>=ore.count;const ok=gOk&&oOk;
+ return '<button class="sk-btn'+(ok?' can':'')+'" data-up="'+idx+'" data-gold="'+gold+'"'+(ore?' data-ore="'+ore.type+'" data-orec="'+ore.count+'"':'')+(ok?'':' disabled')+'">'
+  +'<span class="b-ico">⬆</span><span class="b-lb">RANK UP ▸ R'+(lv+1)+'</span>'
+  +'<span class="b-cost"><span class="c-g'+(gOk?'':' short')+'">'+fmt(gold)+' 🪙</span>'
+  +(ore?'<span class="c-o'+(oOk?'':' short')+'">'+ore.count+' '+ORES[ore.type].icon+'</span>':'')+'</span></button>'}
 function renderSkills(){
  const all=SKILLS[arch()];const box=$('tabSkills');if(!box)return;
  const sig=S.skillLv.join(',')+'#'+S.level+'#'+arch();
@@ -2548,29 +2587,50 @@ function renderSkills(){
   html+='<span class="sko-chip" style="--mc:'+o.color+'"><i>'+o.icon+'</i><b data-ore="'+k+'" class="'+((S.ores[k]||0)?'':'zero')+'">'+fmt(S.ores[k]||0)+'</b><u>'+o.name.toUpperCase()+'</u></span>'}
  html+='</span></div><div class="sk-group-h">⚡ ACTIVE — auto-cast on your turn</div><div class="sk-grid">';
  all.active.forEach(function(sk,k){
-  const un=S.level>=sk.lv;const lv=S.skillLv[k]||1;
-  const e=skillEff(sk,lv);
-  const gold=skillGoldCost(sk,lv);const ore=skillOreCost(lv);
-  const ok=un&&lv<20&&S.gold>=gold&&(!ore||(S.ores[ore.type]||0)>=ore.count);
-  const now=sk.type==='dmg'?Math.round((e.mult||0)*100)+'% ATK':sk.type==='buffAtk'?'+'+Math.round((e.pct||0)*100)+'% ATK':sk.desc;
-  html+='<div class="sk-card'+(un?'':' locked')+'"><div class="sk-top"><span class="sk-ico">'+sk.icon+'</span><span class="sk-nm">'+sk.name+'</span><span class="sk-rk">R'+lv+'</span></div>'
-   +'<div class="sk-ds">'+(un?now:'Unlocks at Lv'+sk.lv)+'</div>'
-   +'<div class="sk-cd"><div class="fill" data-cdf="'+k+'" style="width:100%"></div></div><div class="sk-cdt" data-cdt="'+k+'">'+(un?'READY':'')+'</div>'
-   +(un&&lv<20?'<button class="sk-up" data-up="'+k+'" '+(ok?'':'disabled')+'>RANK UP '+fmt(gold)+' 🪙'+(ore?' +'+ore.count+ORES[ore.type].icon:'')+'</button>'
-     :un?'<div class="sk-max mono">MAX RANK</div>':'')+'</div>'});
+  const un=S.level>=sk.lv;const lv=S.skillLv[k]||1;const T=SK_TYPE[sk.type]||SK_TYPE.dmg;
+  const e=skillEff(sk,lv);const cur=effStr(sk,e);
+  const nx=lv<20?effStr(sk,skillEff(sk,lv+1)):'';
+  html+='<div class="sk-card'+(un?'':' locked')+'" style="--skc:'+T.c+'">'
+   +'<div class="sk-head"><span class="sk-ico">'+sk.icon+'</span><div class="sk-id">'
+   +'<div class="sk-nm">'+sk.name.toUpperCase()+'<span class="sk-tag">'+T.tag+'</span></div>'
+   +'<div class="sk-rank mono">RANK '+lv+'<span class="rk-bar"><i style="width:'+(lv/20*100)+'%"></i></span><em>/20</em></div>'
+   +'</div></div>'
+   +'<div class="sk-ds">'+sk.desc+'</div>'
+   +(cur?'<div class="sk-fx">NOW <span class="cur">'+cur+'</span>'+(nx?'<span class="ar">▸</span><span class="nx">NEXT '+nx+'</span>':'')+'</div>':'')
+   +'<div class="sk-cd"><div class="fill" data-cdf="'+k+'" style="width:100%"></div></div>'
+   +'<div class="sk-foot">'
+   +(un?'<span class="sk-cdt" data-cdt="'+k+'">READY</span>'
+        +'<div style="display:flex">'+(lv<20?skButton(sk,lv,k):'<span class="sk-max">MAX RANK</span>')+'</div>'
+     :'<span class="sk-lockf">🔒 UNLOCKS AT LV '+sk.lv+'</span>')
+   +'</div></div>'});
  html+='</div><div class="sk-group-h">🛡 PASSIVE — always on</div><div class="sk-grid">';
  all.passive.forEach(function(sk,k){
   const un=S.level>=sk.lv;const lv=S.skillLv[k+3]||1;
-  const gold=skillGoldCost(sk,lv);const ore=skillOreCost(lv);
-  const ok=un&&lv<20&&S.gold>=gold&&(!ore||(S.ores[ore.type]||0)>=ore.count);
-  html+='<div class="sk-card'+(un?'':' locked')+'"><div class="sk-top"><span class="sk-ico">'+sk.icon+'</span><span class="sk-nm">'+sk.name+'</span><span class="sk-rk">R'+lv+'</span></div>'
-   +'<div class="sk-ds">'+(un?sk.desc:'Unlocks at Lv'+sk.lv)+'</div>'
-   +(un&&lv<20?'<button class="sk-up" data-up="'+(k+3)+'" '+(ok?'':'disabled')+'>RANK UP '+fmt(gold)+' 🪙'+(ore?' +'+ore.count+ORES[ore.type].icon:'')+'</button>'
-     :un?'<div class="sk-max mono">MAX RANK</div>':'')+'</div>'});
+  const cur=effStr(sk,skillEff(sk,lv));const nx=lv<20?effStr(sk,skillEff(sk,lv+1)):'';
+  html+='<div class="sk-card'+(un?'':' locked')+'" style="--skc:#ffd257">'
+   +'<div class="sk-head"><span class="sk-ico">'+sk.icon+'</span><div class="sk-id">'
+   +'<div class="sk-nm">'+sk.name.toUpperCase()+'<span class="sk-tag">PASSIVE</span></div>'
+   +'<div class="sk-rank mono">RANK '+lv+'<span class="rk-bar"><i style="width:'+(lv/20*100)+'%"></i></span><em>/20</em></div>'
+   +'</div></div>'
+   +'<div class="sk-ds">'+sk.desc+'</div>'
+   +(cur?'<div class="sk-fx">NOW <span class="cur">'+cur+'</span>'+(nx?'<span class="ar">▸</span><span class="nx">NEXT '+nx+'</span>':'')+'</div>':'')
+   +'<div class="sk-foot">'
+   +(un?'<span class="sk-on">◈ ALWAYS ACTIVE</span>'
+        +'<div style="display:flex">'+(lv<20?skButton(sk,lv,k+3):'<span class="sk-max">MAX RANK</span>')+'</div>'
+     :'<span class="sk-lockf">🔒 UNLOCKS AT LV '+sk.lv+'</span>')
+   +'</div></div>'});
  html+='</div>';
  box.innerHTML=html;
  box.querySelectorAll('[data-up]').forEach(function(b){b.onclick=function(){upgradeSkill(+b.dataset.up)}});
  skillsLive()}
+function patchUpBtn(b){
+ if(!b)return;
+ const gold=+b.dataset.gold;const otype=b.dataset.ore;const oc=+b.dataset.orec;
+ const gOk=S.gold>=gold;const oOk=!otype||(S.ores[otype]||0)>=oc;const ok=gOk&&oOk;
+ if(b.disabled===ok)b.disabled=!ok;
+ b.classList.toggle('can',ok);
+ const gs=b.querySelector('.c-g');if(gs)gs.classList.toggle('short',!gOk);
+ const os=b.querySelector('.c-o');if(os)os.classList.toggle('short',!oOk)}
 function skillsLive(){
  const all=SKILLS[arch()];
  all.active.forEach(function(sk,k){
@@ -2580,11 +2640,12 @@ function skillsLive(){
   const f=document.querySelector('#tabSkills [data-cdf="'+k+'"]');
   if(f)f.style.width=Math.round((1-cd/total)*100)+'%';
   const t=document.querySelector('#tabSkills [data-cdt="'+k+'"]');
-  if(t){const txt=cd>0.05?cd.toFixed(1)+'s':'READY';if(t.textContent!==txt)t.textContent=txt}
-  const b=document.querySelector('#tabSkills [data-up="'+k+'"]');
-  if(b){const gold=skillGoldCost(sk,lv);const ore=skillOreCost(lv);
-   const ok=S.gold>=gold&&(!ore||(S.ores[ore.type]||0)>=ore.count);
-   if(b.disabled===ok)b.disabled=!ok}});
+  if(t){const rdy=cd<=0.05;const txt=rdy?'READY':cd.toFixed(1)+'s';
+   if(t.textContent!==txt)t.textContent=txt;t.classList.toggle('rdy',rdy)}
+  patchUpBtn(document.querySelector('#tabSkills [data-up="'+k+'"]'))});
+ all.passive.forEach(function(sk,k){
+  if(S.level<sk.lv)return;
+  patchUpBtn(document.querySelector('#tabSkills [data-up="'+(k+3)+'"]'))});
  document.querySelectorAll('#tabSkills [data-ore]').forEach(function(el){
   const v=S.ores[el.dataset.ore]||0;const txt=fmt(v);
   if(el.textContent!==txt){el.textContent=txt;el.classList.toggle('zero',!v)}})}
