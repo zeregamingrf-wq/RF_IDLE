@@ -1,97 +1,1846 @@
-<!doctype html>
-<html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>coder-app-name</title>
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-    />
-    <style>
-      /* 内联样式确保主题色立即生效，避免闪烁 */
-      html,
-      body {
-        margin: 0;
-        padding: 0;
-        width: 100%;
-        height: 100%;
-      }
-      html.light,
-      html.light body {
-        background-color: #ffffff !important;
-        color: #000000;
-      }
-      html.dark,
-      html.dark body {
-        background-color: #1a1a1a !important;
-        color: #ffffff;
-      }
-    </style>
-    <script>
-      // 在 React 加载前立即设置主题，避免闪烁
-      (function () {
-        const isInIframe = window.self !== window.top;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>RF Idle: Chip War Commander</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💠</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════════
+   RF IDLE: CHIP WAR COMMANDER — styles
+   ══════════════════════════════════════════ */
+:root{
+  --bg:#0d0d0d; --panel:#161616; --panel2:#1c1c1c; --line:#2a2a2a; --line2:#3a3a3a;
+  --text:#e8e6e1; --muted:#8f8d87; --dim:#5c5a55;
+  --accent:#22ccff; --accent-hi:#8ae4ff;
+  --gold:#ffd257; --xp:#7ce7a0; --dmg:#ff7b6b; --ore:#c9a2ff; --cp:#6ee7ff;
+  --font-d:'Chakra Petch',system-ui,sans-serif;
+  --font-b:system-ui,-apple-system,'Segoe UI',Helvetica,sans-serif;
+  --font-m:ui-monospace,'SF Mono','Cascadia Mono',Consolas,Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--text); font-family:var(--font-b);
+  font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+.mono{font-family:var(--font-m);font-variant-numeric:tabular-nums}
+.hidden{display:none !important}
+button{font-family:inherit;cursor:pointer;color:inherit;background:none;border:none}
+button:disabled{cursor:not-allowed;opacity:.4}
+input{font-family:var(--font-m)}
+::selection{background:var(--accent);color:#0d0d0d}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:#111}
+::-webkit-scrollbar-thumb{background:#333;border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent)}
 
-        function applyThemeToDOM(theme) {
-          document.documentElement.classList.remove("light", "dark");
-          document.documentElement.classList.add(theme);
-          document.documentElement.setAttribute("data-theme", theme);
-        }
+/* ── ambient layered background ── */
+#bg{position:fixed;inset:0;z-index:-2;background:
+  radial-gradient(1100px 520px at 78% -12%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 62%),
+  radial-gradient(800px 460px at 4% 108%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 60%),
+  radial-gradient(600px 400px at 40% 55%, rgba(20,20,22,.55), transparent 70%),
+  var(--bg);}
+#bg::before{content:'';position:absolute;inset:0;
+  background-image:linear-gradient(rgba(255,255,255,.028) 1px, transparent 1px),
+  linear-gradient(90deg, rgba(255,255,255,.028) 1px, transparent 1px);
+  background-size:42px 42px;
+  mask-image:radial-gradient(ellipse 90% 80% at 50% 30%, #000 30%, transparent 100%);
+  -webkit-mask-image:radial-gradient(ellipse 90% 80% at 50% 30%, #000 30%, transparent 100%);}
+#bg::after{content:'';position:absolute;inset:-100% 0 0 0;height:300%;
+  background:repeating-linear-gradient(0deg, rgba(255,255,255,.014) 0 1px, transparent 1px 4px);
+  animation:scan 9s linear infinite;pointer-events:none}
+@keyframes scan{from{transform:translateY(0)}to{transform:translateY(33.33%)}}
 
-        if (isInIframe) {
-          // 监听父窗口主动推送的主题消息
-          window.addEventListener("message", function (event) {
-            if (event.data && typeof event.data.theme === "string") {
-              const theme = event.data.theme;
-              if (theme === "light" || theme === "dark") {
-                applyThemeToDOM(theme);
-              }
-            }
-          });
-        } else {
-          // 非 iframe 环境，使用默认 light 主题
-          applyThemeToDOM("light");
+#levelFlash{position:fixed;inset:0;z-index:400;pointer-events:none;opacity:0;
+  background:radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 65%)}
+#levelFlash.on{animation:lvflash .9s ease-out}
+@keyframes lvflash{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
+
+.wrap{max-width:520px;margin:0 auto;padding:0 12px}
+
+/* ══════════ CHARACTER CREATION ══════════ */
+#creation{min-height:100vh;padding:34px 14px 60px;transition:opacity .55s ease}
+#creation.bye{opacity:0;pointer-events:none}
+.c-wrap{max-width:860px;margin:0 auto}
+.logo{font-family:var(--font-d);font-weight:700;font-size:clamp(40px,8vw,64px);letter-spacing:.04em;line-height:1;
+  color:var(--text);text-shadow:0 0 26px color-mix(in srgb, var(--accent) 55%, transparent)}
+.logo b{color:var(--accent)}
+.logo-sub{font-family:var(--font-d);font-weight:600;font-size:clamp(13px,2.4vw,17px);letter-spacing:.42em;color:var(--muted);margin-top:6px}
+.c-status{margin-top:14px;font-size:12px;color:var(--dim)}
+.cursor{animation:blinkc 1s steps(1) infinite;color:var(--accent)}
+@keyframes blinkc{50%{opacity:0}}
+.step{margin-top:30px}
+.step-h{font-family:var(--font-d);font-weight:600;font-size:15px;letter-spacing:.22em;color:var(--text);
+  display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.step-no{font-family:var(--font-m);font-size:11px;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);
+  padding:2px 7px;letter-spacing:.1em;background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.step-rule{flex:1;height:1px;background:linear-gradient(90deg,var(--line2),transparent)}
+.reveal{animation:riseIn .5s cubic-bezier(.2,.9,.3,1) both}
+@keyframes riseIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+
+.race-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:700px){.race-grid{grid-template-columns:1fr}}
+.race-card{position:relative;text-align:left;border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel));
+  padding:18px 16px 14px;transition:transform .18s ease, border-color .18s, box-shadow .18s;overflow:hidden}
+.race-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--rc);opacity:.55}
+.race-card::after{content:'';position:absolute;inset:0;background:radial-gradient(400px 180px at 50% -20%, color-mix(in srgb,var(--rc) 14%, transparent), transparent 70%);pointer-events:none}
+.race-card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--rc) 60%,var(--line));box-shadow:0 10px 30px -12px color-mix(in srgb,var(--rc) 45%,transparent)}
+.race-card.sel{border-color:var(--rc);box-shadow:0 0 0 1px var(--rc),0 12px 34px -10px color-mix(in srgb,var(--rc) 55%,transparent)}
+.rc-icon{font-size:38px;filter:drop-shadow(0 0 12px color-mix(in srgb,var(--rc) 70%,transparent));animation:bob 3.4s ease-in-out infinite}
+.rc-name{font-family:var(--font-d);font-weight:700;font-size:20px;letter-spacing:.06em;margin-top:8px;color:var(--rc)}
+.rc-tag{font-size:12px;color:var(--muted);margin-top:2px}
+.rc-bonus{display:inline-block;margin-top:10px;font-family:var(--font-m);font-size:11px;color:var(--rc);
+  border:1px solid color-mix(in srgb,var(--rc) 45%,transparent);padding:3px 8px;background:color-mix(in srgb,var(--rc) 8%,transparent)}
+.rc-sel-mark{position:absolute;top:10px;right:12px;font-family:var(--font-m);font-size:11px;color:var(--rc);opacity:0;transition:opacity .2s}
+.race-card.sel .rc-sel-mark{opacity:1}
+
+.class-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:700px){.class-grid{grid-template-columns:1fr}}
+.class-card{text-align:left;border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel));
+  padding:14px;transition:transform .18s,border-color .18s,box-shadow .18s}
+.class-card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 60%,var(--line))}
+.class-card.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 10px 28px -10px color-mix(in srgb,var(--accent) 55%,transparent)}
+.cc-top{display:flex;align-items:center;gap:10px}
+.cc-ico{font-size:26px;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--accent) 60%,transparent))}
+.cc-nm{font-family:var(--font-d);font-weight:700;font-size:16px;letter-spacing:.05em}
+.cc-ds{font-size:11.5px;color:var(--muted);margin-top:6px;min-height:30px}
+.cc-bars{margin-top:8px;display:grid;gap:4px}
+.sb{display:grid;grid-template-columns:30px 1fr 26px;align-items:center;gap:6px;font-family:var(--font-m);font-size:10px;color:var(--muted)}
+.sb .tr{height:5px;background:#222;position:relative;overflow:hidden}
+.sb .fl{position:absolute;inset:0;width:0;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 55%,#333),var(--accent));transition:width .5s ease}
+.name-row{display:flex;gap:10px;align-items:stretch}
+#nameInput{flex:1;background:#111;border:1px solid var(--line2);color:var(--text);padding:12px 14px;font-size:15px;letter-spacing:.06em;outline:none;transition:border-color .2s, box-shadow .2s}
+#nameInput:focus{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 18px -6px var(--accent)}
+.btn-deploy{font-family:var(--font-d);font-weight:700;font-size:16px;letter-spacing:.18em;padding:0 30px;
+  background:var(--accent);color:#0d0d0d;position:relative;overflow:hidden;transition:transform .15s, box-shadow .2s, filter .2s}
+.btn-deploy:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 8px 26px -8px var(--accent)}
+.btn-deploy:not(:disabled){animation:deployPulse 2.2s ease-in-out infinite}
+@keyframes deployPulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 55%,transparent)}50%{box-shadow:0 0 26px 2px color-mix(in srgb,var(--accent) 45%,transparent)}}
+.deploy-note{margin-top:10px;font-size:11px;color:var(--dim)}
+.ticker{margin-top:44px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;white-space:nowrap}
+.ticker span{display:inline-block;padding:7px 0;font-family:var(--font-m);font-size:11px;color:var(--dim);letter-spacing:.14em;animation:tick 30s linear infinite}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ══════════ MAIN GAME ══════════ */
+#game{padding-bottom:40px;animation:riseIn .5s ease both}
+#topbar{position:sticky;top:0;z-index:60;background:rgba(15,15,15,.92);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);box-shadow:0 6px 24px -14px #000}
+.tb-in{max-width:520px;margin:0 auto;padding:8px 12px 7px}
+.tb-row1{display:grid;grid-template-columns:auto auto 1fr;gap:12px;align-items:center}
+.tb-id{display:flex;align-items:center;gap:8px;min-width:0}
+.tb-ava{width:34px;height:34px;display:grid;place-items:center;font-size:19px;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);
+  background:color-mix(in srgb,var(--accent) 8%,transparent);box-shadow:0 0 12px -4px var(--accent)}
+.tb-name{font-family:var(--font-d);font-weight:700;font-size:14px;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}
+.tb-title{font-size:10px;color:var(--gold);letter-spacing:.08em}
+.tb-lv{display:flex;align-items:baseline;gap:4px}
+.tb-lv .l{font-family:var(--font-d);font-size:10px;letter-spacing:.2em;color:var(--muted)}
+.tb-lv b{font-size:19px;color:var(--accent);font-weight:700;text-shadow:0 0 12px color-mix(in srgb,var(--accent) 60%,transparent)}
+.bar{position:relative;height:12px;background:#202020;border:1px solid var(--line);overflow:hidden}
+.bar .fill{position:absolute;inset:0;width:0%;transition:width .12s linear}
+.bar .btxt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--font-m);font-size:9.5px;color:var(--text);text-shadow:0 1px 2px #000;letter-spacing:.03em}
+.exp{height:16px;border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.exp .fill{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 60%,#1a5a6a),var(--accent));box-shadow:0 0 14px color-mix(in srgb,var(--accent) 70%,transparent)}
+.exp .fill::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);
+  background-size:200% 100%;animation:sheen 2.6s linear infinite}
+@keyframes sheen{from{background-position:200% 0}to{background-position:-200% 0}}
+.tb-row2{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);border:1px solid var(--line);
+  background:var(--panel);padding:3px 8px}
+.chip b{color:var(--text);font-weight:600}
+.chip.gold b{color:var(--gold)} .chip.ore b{color:var(--ore)} .chip.cpc b{color:var(--cp)}
+.chip.war{margin-left:auto;border-color:color-mix(in srgb,#ff5544 45%,var(--line));color:#ff9a8a}
+.chip.war b{color:#ffb3a6}
+.chip.war.hot{animation:warblink .8s steps(2) infinite}
+@keyframes warblink{50%{border-color:#ff5544;box-shadow:0 0 14px -2px #ff5544}}
+
+.card{border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel));margin-top:12px;position:relative}
+.card-h{font-family:var(--font-d);font-weight:600;font-size:11px;letter-spacing:.26em;color:var(--muted);
+  padding:10px 14px 0;display:flex;justify-content:space-between;align-items:center}
+
+/* character card */
+.char-card{padding:14px;overflow:hidden}
+.char-card::before,.char-card::after{content:'';position:absolute;width:16px;height:16px;pointer-events:none;
+  border-color:color-mix(in srgb,var(--accent) 75%,transparent)}
+.char-card::before{top:5px;left:5px;border-top:2px solid;border-left:2px solid}
+.char-card::after{bottom:5px;right:5px;border-bottom:2px solid;border-right:2px solid}
+.char-card.hit{animation:hitshake .25s ease}
+@keyframes hitshake{25%{transform:translateX(-3px)}50%{transform:translateX(3px)}75%{transform:translateX(-2px)}}
+.cc-grid{display:grid;grid-template-columns:86px 1fr;gap:14px;align-items:center}
+.avatar-wrap{position:relative;width:86px;height:86px;display:grid;place-items:center}
+.avatar-ring{position:absolute;inset:0;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);border-radius:50%;
+  box-shadow:0 0 22px -4px var(--accent), inset 0 0 18px -6px var(--accent);animation:ringPulse 3s ease-in-out infinite}
+@keyframes ringPulse{50%{box-shadow:0 0 32px -2px var(--accent), inset 0 0 24px -6px var(--accent)}}
+#avatar{font-size:44px;animation:bob 3.4s ease-in-out infinite;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--accent) 55%,transparent))}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.avatar-sub{position:absolute;bottom:-2px;right:-2px;font-size:19px;background:#111;border:1px solid var(--line2);padding:2px 4px;
+  filter:drop-shadow(0 0 6px color-mix(in srgb,var(--accent) 60%,transparent))}
+.cc-class{font-family:var(--font-d);font-weight:700;font-size:21px;letter-spacing:.05em;line-height:1.1}
+.cc-class .stars{color:var(--gold);font-size:14px;letter-spacing:.1em;margin-right:5px;text-shadow:0 0 10px color-mix(in srgb,var(--gold) 70%,transparent)}
+.cc-race{font-size:10px;letter-spacing:.3em;color:var(--accent);margin-top:3px}
+.cc-passive{font-size:11.5px;color:var(--muted);margin-top:6px;border-left:2px solid color-mix(in srgb,var(--accent) 55%,transparent);padding-left:8px;min-height:15px}
+.cc-hp{margin-top:12px}
+.hp .fill{background:linear-gradient(90deg,#2e9e63,#5fe39a);box-shadow:0 0 10px -2px #5fe39a}
+.hp.low .fill{background:linear-gradient(90deg,#a33327,#ff6b57);box-shadow:0 0 10px -2px #ff6b57;animation:warblink .7s steps(2) infinite}
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.stat{border:1px solid var(--line);background:#141414;padding:6px 8px;text-align:center}
+.stat .k{font-family:var(--font-d);font-size:9px;letter-spacing:.24em;color:var(--dim)}
+.stat .v{font-family:var(--font-m);font-size:14px;font-weight:700;color:var(--text);margin-top:1px}
+.cc-task{margin-top:12px;border:1px solid var(--line);background:#131313;padding:9px 11px}
+.cc-task.active{border-color:color-mix(in srgb,var(--accent) 50%,var(--line));box-shadow:0 0 16px -8px var(--accent)}
+.task-head{display:flex;align-items:center;gap:7px;font-family:var(--font-d);font-weight:600;font-size:12px;letter-spacing:.12em}
+#taskIcon{font-size:15px}
+#taskPct{margin-left:auto;font-size:10px;color:var(--muted)}
+.task{height:10px;margin-top:7px}
+.task .fill{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 45%,#333),var(--accent));box-shadow:0 0 10px -2px var(--accent)}
+.task .fill.stripes{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.22) 0 8px,transparent 8px 16px),linear-gradient(90deg,color-mix(in srgb,var(--accent) 45%,#333),var(--accent));
+  background-size:32px 32px,100% 100%;animation:stripeMove .7s linear infinite}
+@keyframes stripeMove{to{background-position:32px 0,0 0}}
+#floats{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.fnum{position:absolute;font-family:var(--font-m);font-weight:700;font-size:13px;animation:floatUp .95s ease-out forwards;text-shadow:0 1px 3px #000,0 0 10px currentColor}
+.fnum.gold{color:var(--gold)} .fnum.xp{color:var(--xp)} .fnum.ore{color:var(--ore)}
+.fnum.dmg{color:var(--dmg)} .fnum.crit{color:var(--gold);font-size:17px}
+.fnum.heal{color:#7ce7a0} .fnum.miss{color:#9a9a9a} .fnum.sk{color:var(--cp);font-size:12px}
+@keyframes floatUp{0%{opacity:0;transform:translateY(6px) scale(.9)}12%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-44px) scale(1)}}
+
+/* tasks */
+.tasks-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 14px 14px}
+.task-btn{border:1px solid var(--line);background:#151515;padding:10px 6px 8px;text-align:center;position:relative;
+  transition:transform .15s,border-color .15s,box-shadow .15s,background .15s}
+.task-btn .ti{font-size:20px;display:block;filter:grayscale(.25);transition:filter .15s}
+.task-btn .tl{display:block;font-family:var(--font-d);font-weight:600;font-size:11px;letter-spacing:.14em;margin-top:4px;color:var(--muted)}
+.task-btn:hover:not(.locked){transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.task-btn:hover:not(.locked) .ti{filter:none}
+.task-btn.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,#151515);
+  box-shadow:0 0 16px -6px var(--accent);animation:taskGlow 2s ease-in-out infinite}
+.task-btn.on .tl{color:var(--accent-hi)}
+.task-btn.on .ti{filter:none}
+@keyframes taskGlow{50%{box-shadow:0 0 22px -4px var(--accent)}}
+.task-btn.locked{opacity:.35}
+.task-btn .lk{position:absolute;top:4px;right:6px;font-size:10px}
+.fuel-row{display:flex;align-items:center;gap:8px;padding:0 14px 12px;font-family:var(--font-d);font-size:10px;letter-spacing:.2em;color:var(--muted)}
+.fuel{flex:1;height:8px}
+.fuel .fill{background:linear-gradient(90deg,#b96a2a,#ffb45e);box-shadow:0 0 8px -2px #ffb45e}
+#summonModeBtn{font-family:var(--font-m);font-size:11px;letter-spacing:.08em;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);
+  color:var(--accent-hi);padding:3px 10px;background:color-mix(in srgb,var(--accent) 8%,transparent);transition:background .15s}
+#summonModeBtn:hover{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+
+/* zone */
+.zone-chips{display:flex;gap:6px;overflow-x:auto;padding:10px 14px 4px;scrollbar-width:thin}
+.zchip{flex:0 0 auto;font-family:var(--font-m);font-size:10.5px;letter-spacing:.04em;border:1px solid var(--line);color:var(--muted);
+  padding:4px 9px;background:#141414;transition:all .15s;white-space:nowrap}
+.zchip:hover:not(.locked){border-color:color-mix(in srgb,var(--accent) 55%,var(--line));color:var(--text)}
+.zchip.on{border-color:var(--accent);color:var(--accent-hi);background:color-mix(in srgb,var(--accent) 10%,transparent);box-shadow:0 0 10px -4px var(--accent)}
+.zchip.locked{opacity:.4}
+.mob-row{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;padding:10px 14px 14px}
+#mobIcon{font-size:30px;text-align:center;filter:drop-shadow(0 0 8px rgba(255,90,70,.45));animation:bob 2.6s ease-in-out infinite}
+.mob-name{display:flex;align-items:baseline;gap:8px;font-family:var(--font-d);font-weight:600;font-size:13px;letter-spacing:.06em}
+#mobTag{font-size:10px;color:var(--dmg);letter-spacing:.14em}
+.mob{height:11px;margin-top:5px}
+.mob .fill{background:linear-gradient(90deg,#8a2c22,#ff6b57);box-shadow:0 0 10px -2px #ff6b57}
+.zone-kills{font-size:10px;letter-spacing:.18em;color:var(--muted)}
+.zone-kills b{color:var(--text)}
+
+/* tabs */
+.tab-row{display:flex;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab-btn{font-family:var(--font-d);font-weight:600;font-size:11px;letter-spacing:.2em;color:var(--muted);padding:11px 14px;position:relative;white-space:nowrap;transition:color .15s}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.on{color:var(--accent-hi)}
+.tab-btn.on::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+.tab-panel{padding:12px 14px 14px;min-height:180px}
+.slot-card{border:1px solid var(--line);background:#141414;padding:10px 12px;margin-bottom:8px;display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;transition:border-color .15s}
+.slot-card:hover{border-color:var(--line2)}
+.slot-ico{font-size:24px;text-align:center}
+.slot-nm{font-family:var(--font-d);font-weight:600;font-size:13px;letter-spacing:.06em}
+.slot-tier{font-family:var(--font-m);font-size:10px;color:var(--accent);letter-spacing:.1em}
+.slot-st{font-family:var(--font-m);font-size:11px;color:var(--muted);margin-top:2px}
+.slot-st .up{color:var(--xp)}
+.slot-next{font-family:var(--font-m);font-size:10px;color:var(--dim);margin-top:2px}
+.forge-btn{font-family:var(--font-d);font-weight:700;font-size:11px;letter-spacing:.14em;padding:9px 14px;border:1px solid var(--accent);
+  color:var(--accent-hi);background:color-mix(in srgb,var(--accent) 8%,transparent);transition:all .15s;white-space:nowrap}
+.forge-btn:hover:not(:disabled){background:var(--accent);color:#0d0d0d;box-shadow:0 0 18px -4px var(--accent)}
+.cost-line{font-family:var(--font-m);font-size:10px;color:var(--muted);text-align:right;margin-top:4px}
+.cost-line .ok{color:var(--xp)} .cost-line .no{color:var(--dmg)}
+.skill-card{border:1px solid var(--line);background:#141414;padding:10px 12px;margin-bottom:8px;display:grid;grid-template-columns:34px 1fr 74px;gap:10px;align-items:center}
+.skill-card.locked{opacity:.45}
+.sk-ico{font-size:22px;text-align:center}
+.sk-nm{font-family:var(--font-d);font-weight:600;font-size:13px;letter-spacing:.05em}
+.sk-ds{font-size:11px;color:var(--muted);margin-top:2px}
+.sk-cd{height:8px;background:#222;border:1px solid var(--line);position:relative;overflow:hidden}
+.sk-cd .fill{position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 50%,#333),var(--accent))}
+.sk-cdt{font-family:var(--font-m);font-size:9.5px;color:var(--muted);text-align:center;margin-top:3px}
+.stat-line{display:flex;justify-content:space-between;padding:5px 2px;border-bottom:1px dashed #232323;font-size:12.5px}
+.stat-line .k{color:var(--muted)} .stat-line .v{font-family:var(--font-m);font-weight:600}
+.passive-box{border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));background:color-mix(in srgb,var(--accent) 5%,transparent);
+  padding:9px 11px;margin-top:9px;font-size:12px}
+.passive-box .pt{font-family:var(--font-d);font-size:10px;letter-spacing:.22em;color:var(--accent);margin-bottom:3px}
+.passive-box .pv{color:var(--text)}
+.danger-zone{margin-top:14px;border:1px solid #4a2424;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;background:#170f0f}
+.danger-zone .dz-t{font-family:var(--font-d);font-size:10px;letter-spacing:.22em;color:#ff8a7a}
+.danger-btn{font-family:var(--font-d);font-size:10px;letter-spacing:.14em;border:1px solid #a33;padding:6px 12px;color:#ff9a8a;transition:all .15s}
+.danger-btn:hover{background:#a33;color:#0d0d0d}
+#logList{max-height:270px;overflow-y:auto;font-family:var(--font-m);font-size:11px;display:grid;gap:3px}
+.log-e{color:var(--muted);padding:2px 0;border-bottom:1px solid #1c1c1c;animation:riseIn .25s ease both}
+.log-e .lt{color:var(--dim);margin-right:7px}
+.log-e.good{color:var(--xp)} .log-e.warn{color:var(--gold)} .log-e.bad{color:var(--dmg)} .log-e.epic{color:var(--cp)}
+.shop-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.shop-bal{font-family:var(--font-m);font-size:13px;color:var(--cp)}
+.shop-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:420px){.shop-grid{grid-template-columns:1fr}}
+.shop-item{border:1px solid var(--line);background:#141414;padding:10px;transition:border-color .15s}
+.shop-item:hover{border-color:var(--line2)}
+.shop-item.maxed{opacity:.55}
+.si-top{display:flex;gap:8px;align-items:center}
+.si-ico{font-size:19px}
+.si-nm{font-family:var(--font-d);font-weight:600;font-size:12px;letter-spacing:.05em}
+.si-lv{margin-left:auto;font-family:var(--font-m);font-size:10px;color:var(--accent)}
+.si-ds{font-size:10.5px;color:var(--muted);margin:5px 0 7px}
+.si-buy{width:100%;font-family:var(--font-d);font-weight:700;font-size:10.5px;letter-spacing:.12em;padding:6px;border:1px solid var(--cp);color:var(--cp);
+  background:color-mix(in srgb,var(--cp) 7%,transparent);transition:all .15s}
+.si-buy:hover:not(:disabled){background:var(--cp);color:#0d0d0d}
+.foot{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:18px;font-size:10.5px;color:var(--dim);letter-spacing:.1em}
+.foot button{color:var(--muted);border:1px solid var(--line);padding:3px 10px;font-family:var(--font-m);font-size:10px;transition:all .15s}
+.foot button:hover{border-color:var(--accent);color:var(--accent-hi)}
+#saveInd.saved{color:var(--xp)}
+
+/* ══════════ MODALS ══════════ */
+.modal{position:fixed;inset:0;z-index:300;background:rgba(6,6,6,.86);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:16px;animation:mfade .3s ease}
+@keyframes mfade{from{opacity:0}}
+.m-panel{width:min(660px,94vw);max-height:92vh;overflow-y:auto;background:linear-gradient(180deg,#1b1b1b,#141414);
+  border:1px solid color-mix(in srgb,var(--accent) 55%,var(--line));position:relative;padding:22px 20px;
+  box-shadow:0 0 0 1px #000,0 0 44px -8px color-mix(in srgb,var(--accent) 45%,transparent),0 30px 70px -20px #000;animation:mpop .35s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes mpop{from{opacity:0;transform:scale(.94) translateY(12px)}}
+.m-panel::before{content:'';position:absolute;top:-1px;left:-1px;right:-1px;height:3px;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent);animation:sheen 2.4s linear infinite;background-size:200% 100%}
+.m-kicker{font-family:var(--font-m);font-size:11px;letter-spacing:.3em;color:var(--accent)}
+.m-title{font-family:var(--font-d);font-weight:700;font-size:26px;letter-spacing:.08em;margin-top:4px;text-shadow:0 0 20px color-mix(in srgb,var(--accent) 45%,transparent)}
+.m-sub{color:var(--muted);font-size:12.5px;margin-top:5px}
+.adv-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+@media(max-width:520px){.adv-cards{grid-template-columns:1fr}}
+.adv-card{border:1px solid var(--line);background:#161616;padding:16px 14px;text-align:left;transition:all .18s;position:relative}
+.adv-card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 60%,var(--line))}
+.adv-card.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 26px -6px var(--accent);background:color-mix(in srgb,var(--accent) 7%,#161616)}
+.adv-card .ai{font-size:30px;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--accent) 60%,transparent))}
+.adv-card .an{font-family:var(--font-d);font-weight:700;font-size:18px;letter-spacing:.06em;margin-top:6px}
+.adv-card .at{font-family:var(--font-m);font-size:10px;letter-spacing:.22em;color:var(--accent);margin-top:2px}
+.adv-card .ad{font-size:11.5px;color:var(--muted);margin-top:7px;min-height:32px}
+.adv-card .ap{margin-top:9px;font-family:var(--font-m);font-size:11px;color:var(--xp);border-top:1px dashed #2c2c2c;padding-top:8px}
+.adv-check{position:absolute;top:10px;right:12px;color:var(--accent);opacity:0;transition:opacity .15s;font-family:var(--font-m)}
+.adv-card.sel .adv-check{opacity:1}
+.m-actions{margin-top:18px;display:flex;gap:10px;justify-content:flex-end}
+.btn-main{font-family:var(--font-d);font-weight:700;font-size:14px;letter-spacing:.16em;padding:11px 26px;background:var(--accent);color:#0d0d0d;transition:all .15s}
+.btn-main:hover:not(:disabled){box-shadow:0 0 24px -4px var(--accent);transform:translateY(-1px)}
+.btn-ghost{font-family:var(--font-d);font-weight:600;font-size:13px;letter-spacing:.12em;padding:11px 20px;border:1px solid var(--line2);color:var(--muted);transition:all .15s}
+.btn-ghost:hover{border-color:var(--text);color:var(--text)}
+.btn-red{font-family:var(--font-d);font-weight:700;font-size:13px;letter-spacing:.14em;padding:11px 22px;background:#c0392b;color:#f5e8e5;transition:all .15s}
+.btn-red:hover{box-shadow:0 0 22px -6px #ff5544}
+.off-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.off-cell{border:1px solid var(--line);background:#151515;padding:12px 8px;text-align:center}
+.off-cell .ov{font-family:var(--font-m);font-weight:700;font-size:17px}
+.off-cell .ok{font-family:var(--font-d);font-size:9px;letter-spacing:.24em;color:var(--muted);margin-top:3px}
+.off-cell.g .ov{color:var(--gold)} .off-cell.x .ov{color:var(--xp)} .off-cell.o .ov{color:var(--ore)}
+
+/* ══════════ CHIP WAR ══════════ */
+#warOverlay{position:fixed;inset:0;z-index:500;background:rgba(10,4,3,.94);display:flex;align-items:center;justify-content:center;padding:18px;animation:mfade .3s ease}
+.war-frame{width:min(560px,95vw);border:1px solid #7a2a20;padding:26px 22px;position:relative;background:linear-gradient(180deg,#1c1210,#130d0c);
+  box-shadow:0 0 60px -10px rgba(255,68,34,.5),inset 0 0 40px -20px rgba(255,68,34,.4);animation:warPulse 1.4s ease-in-out infinite}
+@keyframes warPulse{50%{box-shadow:0 0 90px -8px rgba(255,68,34,.65),inset 0 0 60px -20px rgba(255,68,34,.5)}}
+.war-frame::before,.war-frame::after{content:'';position:absolute;width:22px;height:22px;border-color:#ff5544}
+.war-frame::before{top:6px;left:6px;border-top:2px solid;border-left:2px solid}
+.war-frame::after{bottom:6px;right:6px;border-bottom:2px solid;border-right:2px solid}
+.war-alert{font-family:var(--font-d);font-weight:700;font-size:clamp(19px,4.6vw,26px);letter-spacing:.2em;text-align:center;color:#ff6b57;
+  text-shadow:0 0 22px rgba(255,68,34,.8);animation:warblink .8s steps(2) infinite}
+.war-sub{font-family:var(--font-m);font-size:10px;letter-spacing:.3em;color:#a06a5f;text-align:center;margin-top:4px}
+.war-boss{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:center;margin-top:20px}
+#warBossIcon{font-size:44px;text-align:center;filter:drop-shadow(0 0 14px rgba(255,68,34,.7));animation:bob 2.2s ease-in-out infinite}
+#warBossName{font-family:var(--font-d);font-weight:700;font-size:17px;letter-spacing:.08em;color:#ffc9bd}
+.bossbar{height:16px;margin-top:6px;border-color:#5a2a22}
+.bossbar .fill{background:linear-gradient(90deg,#7a1f14,#ff4422);box-shadow:0 0 14px -2px #ff4422}
+.war-timer{height:8px;margin-top:14px;border-color:#5a2a22}
+.war-timer .fill{background:linear-gradient(90deg,#a86a1a,#ffd257);transition:width .12s linear}
+.war-meta{display:flex;justify-content:space-between;margin-top:7px;font-size:11px;color:#c99a8f}
+#warResult{margin-top:18px;text-align:center;font-family:var(--font-d);font-weight:700;font-size:22px;letter-spacing:.16em;animation:mpop .4s both}
+#warResult.win{color:var(--xp);text-shadow:0 0 22px rgba(124,231,160,.6)}
+#warResult.lose{color:#ff6b57;text-shadow:0 0 22px rgba(255,68,34,.6)}
+#warResult .rw{display:block;font-family:var(--font-m);font-weight:400;font-size:12px;color:#c9b8a8;margin-top:5px;letter-spacing:.06em}
+.war-fnum{position:absolute;font-family:var(--font-m);font-weight:700;color:#ffd257;font-size:15px;pointer-events:none;animation:floatUp .8s ease-out forwards;text-shadow:0 0 8px currentColor}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="levelFlash"></div>
+
+<!-- ════════════ CHARACTER CREATION ════════════ -->
+<div id="creation">
+  <div class="c-wrap">
+    <div class="logo reveal">RF<b>//</b>IDLE</div>
+    <div class="logo-sub reveal" style="animation-delay:.08s">CHIP WAR COMMANDER</div>
+    <div class="c-status mono reveal" style="animation-delay:.14s">&gt; uplink established · novus sector online · three races detected <span class="cursor">▊</span></div>
+
+    <div class="step reveal" style="animation-delay:.2s" id="stepA">
+      <div class="step-h"><span class="step-no">01</span> SELECT RACE <span class="step-rule"></span></div>
+      <div class="race-grid" id="raceGrid"></div>
+    </div>
+
+    <div class="step hidden" id="stepB">
+      <div class="step-h"><span class="step-no">02</span> SELECT BASE CLASS <span class="step-rule"></span></div>
+      <div class="class-grid" id="classGrid"></div>
+    </div>
+
+    <div class="step hidden" id="stepC">
+      <div class="step-h"><span class="step-no">03</span> CALLSIGN <span class="step-rule"></span></div>
+      <div class="name-row">
+        <input id="nameInput" maxlength="16" value="Commander" spellcheck="false" autocomplete="off">
+        <button id="deployBtn" class="btn-deploy" disabled>DEPLOY ▸</button>
+      </div>
+      <div class="deploy-note mono" id="deployNote">// select race and class to enable deployment</div>
+    </div>
+
+    <div class="ticker"><span id="tickerText"></span></div>
+  </div>
+</div>
+
+<!-- ════════════ MAIN GAME ════════════ -->
+<div id="game" class="hidden">
+  <header id="topbar">
+    <div class="tb-in">
+      <div class="tb-row1">
+        <div class="tb-id">
+          <div class="tb-ava" id="tbIcon">🤖</div>
+          <div>
+            <div class="tb-name" id="tbName">Commander</div>
+            <div class="tb-title mono hidden" id="tbTitle"></div>
+          </div>
+        </div>
+        <div class="tb-lv"><span class="l">LV</span><b class="mono" id="tbLv">1</b></div>
+        <div class="bar exp"><div class="fill" id="expFill"></div><span class="btxt" id="expText"></span></div>
+      </div>
+      <div class="tb-row2 mono">
+        <span class="chip gold" title="Gold">🪙 <b id="goldVal">0</b></span>
+        <span class="chip ore" id="oreChip" title="Ores">⛏ <b id="oreVal">0</b></span>
+        <span class="chip cpc" title="Chip Points — prestige currency">💠 <b id="cpVal">0</b></span>
+        <span class="chip war" id="warChip" title="Next Chip War">⚡ WAR <b id="warTime">10:00</b></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card char-card" id="charCard">
+      <div id="floats"></div>
+      <div class="cc-grid">
+        <div class="avatar-wrap">
+          <div class="avatar-ring"></div>
+          <div id="avatar">🤖</div>
+          <div class="avatar-sub" id="avatarSub">⚔️</div>
+        </div>
+        <div>
+          <div class="cc-class"><span class="stars" id="tierStars"></span><span id="className">Warrior</span></div>
+          <div class="cc-race mono" id="ccRace">ACCRETIA</div>
+          <div class="cc-passive" id="ccPassive"></div>
+        </div>
+      </div>
+      <div class="cc-hp">
+        <div class="bar hp" id="hpBar"><div class="fill" id="hpFill"></div><span class="btxt" id="hpText"></span></div>
+      </div>
+      <div class="stat-row">
+        <div class="stat"><div class="k">ATK</div><div class="v" id="stAtk">0</div></div>
+        <div class="stat"><div class="k">DEF</div><div class="v" id="stDef">0</div></div>
+        <div class="stat"><div class="k">SPD</div><div class="v" id="stSpd">0</div></div>
+        <div class="stat"><div class="k">CRIT</div><div class="v" id="stCrit">0%</div></div>
+      </div>
+      <div class="cc-task" id="taskBox">
+        <div class="task-head"><span id="taskIcon">🗡️</span><span id="taskLabel">HUNT</span><span class="mono" id="taskPct"></span></div>
+        <div class="bar task"><div class="fill stripes" id="taskFill"></div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h">ORDERS // SELECT TASK</div>
+      <div class="tasks-grid" id="taskGrid"></div>
+      <div class="fuel-row hidden" id="mauRow">FUEL <div class="bar fuel"><div class="fill" id="fuelFill"></div></div><span class="mono" id="fuelVal"></span></div>
+      <div class="fuel-row hidden" id="summonRow">SUMMON MODE
+        <button id="summonModeBtn" title="Toggle what your summon does">🗡 HUNT</button>
+        <span class="mono" style="font-size:10px;color:var(--dim)" id="summonHint"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h">OPERATION ZONE <span class="zone-kills mono">KILLS <b id="killCount">0</b></span></div>
+      <div class="zone-chips" id="zoneChips"></div>
+      <div class="mob-row">
+        <div id="mobIcon">🦎</div>
+        <div>
+          <div class="mob-name"><span id="mobName">—</span><span class="mono" id="mobTag"></span></div>
+          <div class="bar mob"><div class="fill" id="mobFill"></div><span class="btxt" id="mobHpText"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="tab-row" id="tabRow"></div>
+      <div class="tab-panel" id="tabEquip"></div>
+      <div class="tab-panel hidden" id="tabSkills"></div>
+      <div class="tab-panel hidden" id="tabStats"></div>
+      <div class="tab-panel hidden" id="tabLog"></div>
+      <div class="tab-panel hidden" id="tabShop"></div>
+    </section>
+
+    <footer class="foot mono">
+      <span id="saveInd">autosave 15s</span><span>·</span>
+      <button id="saveNow">SAVE NOW</button><span>·</span>
+      <span>RF IDLE v1.0</span>
+    </footer>
+  </main>
+</div>
+
+<!-- ════════════ MODALS ════════════ -->
+<div class="modal hidden" id="advModal">
+  <div class="m-panel">
+    <div class="m-kicker mono" id="advKicker">CLASS ADVANCEMENT AVAILABLE</div>
+    <div class="m-title" id="advTitle">CHOOSE YOUR PATH</div>
+    <div class="m-sub" id="advSub"></div>
+    <div class="adv-cards" id="advCards"></div>
+    <div class="m-actions"><button class="btn-main" id="advConfirm" disabled>CONFIRM ▸</button></div>
+  </div>
+</div>
+
+<div class="modal hidden" id="offlineModal">
+  <div class="m-panel">
+    <div class="m-kicker mono">UPLINK RESTORED</div>
+    <div class="m-title">WELCOME BACK, COMMANDER</div>
+    <div class="m-sub" id="offSub"></div>
+    <div class="off-grid" id="offGrid"></div>
+    <div class="m-actions"><button class="btn-main" id="offClose">COLLECT ▸</button></div>
+  </div>
+</div>
+
+<div class="modal hidden" id="confirmModal">
+  <div class="m-panel" style="width:min(420px,94vw)">
+    <div class="m-kicker mono" style="color:#ff8a7a">WARNING</div>
+    <div class="m-title" style="font-size:20px" id="cfTitle">CONFIRM</div>
+    <div class="m-sub" id="cfBody"></div>
+    <div class="m-actions">
+      <button class="btn-ghost" id="cfNo">CANCEL</button>
+      <button class="btn-red" id="cfYes">CONFIRM</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ CHIP WAR OVERLAY ════════════ -->
+<div id="warOverlay" class="hidden">
+  <div class="war-frame" id="warFrame">
+    <div class="war-alert">⚠ CHIP WAR INITIATED ⚠</div>
+    <div class="war-sub mono">DEFEND THE SECTOR · ELIMINATE THE COMMAND UNIT</div>
+    <div class="war-boss">
+      <div id="warBossIcon">🤖</div>
+      <div>
+        <div id="warBossName">—</div>
+        <div class="bar bossbar"><div class="fill" id="warBossFill"></div><span class="btxt mono" id="warBossHp"></span></div>
+      </div>
+    </div>
+    <div class="bar war-timer"><div class="fill" id="warTimeFill"></div></div>
+    <div class="war-meta mono"><span>TIME <b id="warClock">60.0</b>s</span><span>DPS <b id="warDps">0</b></span></div>
+    <div id="warResult" class="hidden"></div>
+  </div>
+</div>
+
+<script type="module">
+// ═══════════════════════════════════════════════════════════════
+//  RF IDLE: CHIP WAR COMMANDER — single-file idle game
+// ═══════════════════════════════════════════════════════════════
+
+// ═══ CLASS DATA ═══
+const RACES = {
+  accretia:{ name:'Accretia', icon:'🤖', color:'#ff4422', tag:'Cyborg legionnaires forged from iron and ember.',
+    bonus:'+20% Mining Speed', bonusNote:'Industrial mining rig boosts ore extraction.' },
+  bellato:{ name:'Bellato', icon:'⚙️', color:'#22ccff', tag:'Small tech-geniuses piloting MAU war mechs.',
+    bonus:'+15% Gold Find', bonusNote:'Salvage contracts squeeze extra gold from every kill.' },
+  cora:{ name:'Cora', icon:'✨', color:'#44ff88', tag:'Mystic holy race channeling Decem\'s light.',
+    bonus:'+20% EXP Gain', bonusNote:'Faith accelerates the ascent through the ranks.' }
+};
+
+const BASE_CLASSES = {
+  accretia:{
+    warrior:{ icon:'⚔️', name:'Warrior', arch:'melee', desc:'Frontline siege unit. Crushes anything with two arms.',
+      stats:{str:9,dex:4,int:1,hp:70,def:4}, growth:{str:2.6,dex:1.0,int:0.2,hp:16,def:1.4} },
+    ranger:{ icon:'🏹', name:'Ranger', arch:'ranged', desc:'Long-range elimination platform. Never misses twice.',
+      stats:{str:6,dex:9,int:2,hp:55,def:3}, growth:{str:1.7,dex:2.4,int:0.4,hp:12,def:1.0} }
+  },
+  bellato:{
+    warrior:{ icon:'⚔️', name:'Warrior', arch:'melee', desc:'Compact brawler with oversized hardware.',
+      stats:{str:8,dex:5,int:2,hp:62,def:4}, growth:{str:2.3,dex:1.3,int:0.4,hp:14,def:1.3} },
+    mage:{ icon:'🔮', name:'Mage', arch:'mage', desc:'Forces animator bending ether through gauntlets.',
+      stats:{str:3,dex:5,int:9,hp:48,def:2}, growth:{str:0.7,dex:1.2,int:2.6,hp:10,def:0.8} },
+    specialist:{ icon:'🧪', name:'Specialist', arch:'healer', desc:'Field engineer keeping the line alive with chems.',
+      stats:{str:4,dex:6,int:7,hp:52,def:2}, growth:{str:1.0,dex:1.5,int:2.0,hp:11,def:0.9} }
+  },
+  cora:{
+    warrior:{ icon:'⚔️', name:'Warrior', arch:'melee', desc:'Holy blade sworn to the temple\'s defense.',
+      stats:{str:8,dex:6,int:3,hp:58,def:3}, growth:{str:2.2,dex:1.6,int:0.6,hp:13,def:1.1} },
+    mage:{ icon:'🔮', name:'Mage', arch:'mage', desc:'Decem\'s fury given a voice and a target.',
+      stats:{str:3,dex:4,int:9,hp:46,def:2}, growth:{str:0.6,dex:1.1,int:2.7,hp:10,def:0.8} },
+    priestess:{ icon:'🕊️', name:'Priestess', arch:'healer', desc:'Oracle of the holy water. Death is a rumor.',
+      stats:{str:3,dex:5,int:8,hp:50,def:2}, growth:{str:0.6,dex:1.3,int:2.4,hp:11,def:0.9} }
+  }
+};
+
+// Full advancement trees. mods stack additively unless noted (fuelCost/cd multiply, offline takes max).
+const CLASS_TREE = {
+  accretia:{
+    warrior:{
+      adv1:{
+        striker:{ icon:'🔥', tag:'OFFENSE', desc:'Overclocked servo-arms tuned for one thing: output.', passive:'+15% ATK', mods:{atk:0.15} },
+        defender:{ icon:'🛡️', tag:'TANK', desc:'Bolted plating and hydraulic roots. Nothing gets through.', passive:'+30% DEF', mods:{def:0.30} }
+      },
+      adv2:{
+        striker:{
+          destroyer:{ icon:'💥', tag:'MASSIVE DPS', desc:'Walking artillery platform. The ground files complaints.', passive:'+35% ATK · +15% Skill DMG', mods:{atk:0.35,skillDmg:0.15} },
+          punisher:{ icon:'🎯', tag:'CRIT FOCUSED', desc:'Every strike aims for the seam in the armor.', passive:'+15% CRIT · Crit DMG ×2.6', mods:{crit:15,critDmg:0.6} }
+        },
+        defender:{
+          guardian:{ icon:'🔰', tag:'HP SHIELD', desc:'A fortress that walks. Nanite welders seal every crack.', passive:'+50% Max HP · Regen 1.5%/s', mods:{hp:0.5,regen:0.015} },
+          colossus:{ icon:'🗿', tag:'REFLECT', desc:'Kinetic mirror plating returns pain to the sender.', passive:'Reflect 40% damage taken · +20% HP', mods:{reflect:0.4,hp:0.2} }
         }
-      })();
-    </script>
-      <script>
-      (function () {
-        if (window.self === window.top) return;
-        var reported = {};
-        window.addEventListener("error", function (event) {
-          // 资源加载失败的 error 事件没有 message，此处仅上报 JS 运行时错误
-          if (!event || !event.message) return;
-          var key =
-            event.message + "|" + (event.filename || "") + "|" + (event.lineno || 0);
-          if (reported[key]) return; // 相同错误只上报一次，避免渲染循环刷屏
-          reported[key] = true;
-          try {
-            window.parent.postMessage(
-              {
-                type: "sandbox-runtime-error",
-                payload: {
-                  message: String(event.message).slice(0, 500),
-                  filename: event.filename || "",
-                  lineno: event.lineno || 0,
-                  colno: event.colno || 0,
-                  stack:
-                    event.error && event.error.stack
-                      ? String(event.error.stack).slice(0, 2000)
-                      : ""
-                }
-              },
-              "*"
-            );
-          } catch (e) {
-            /* 上报失败不影响页面运行 */
-          }
-        });
-      })();
-    </script>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+      }
+    },
+    ranger:{
+      adv1:{
+        gunner:{ icon:'🔫', tag:'RANGED DPS', desc:'Heavy autocannon doctrine. Suppressive everything.', passive:'+12% ATK · +10% SPD', mods:{atk:0.12,spd:0.10} },
+        scout:{ icon:'🥾', tag:'SPEED / CRIT', desc:'First shot, last shot, gone before the echo.', passive:'+10% CRIT · +10% SPD', mods:{crit:10,spd:0.10} }
+      },
+      adv2:{
+        gunner:{
+          artillerist:{ icon:'🚀', tag:'AOE DAMAGE', desc:'Cluster payloads. Every kill showers bonus salvage.', passive:'AoE: +25% Gold per kill · +15% ATK', mods:{gold:0.25,atk:0.15} },
+          railgunner:{ icon:'⚡', tag:'SINGLE-NUKE', desc:'One slug, one verdict, hypersonic delivery.', passive:'+30% Skill DMG · +10% CRIT', mods:{skillDmg:0.30,crit:10} }
+        },
+        scout:{
+          phantom:{ icon:'👤', tag:'STEALTH GOLD', desc:'Cloaked recon. Loots the battlefield unnoticed.', passive:'Stealth: +30% Gold find · +10% dodge', mods:{gold:0.30,dodge:0.10} },
+          hawkeye:{ icon:'🦅', tag:'DOUBLE HIT', desc:'Optic suite that fires the moment you blink.', passive:'25% chance to double-hit', mods:{doubleHit:0.25} }
+        }
+      }
+    }
+  },
+  bellato:{
+    warrior:{
+      adv1:{
+        gladiator:{ icon:'🗡️', tag:'ARENA DPS', desc:'Pit-forged brawler who treats war as sport.', passive:'+12% ATK · +10% DEF', mods:{atk:0.12,def:0.10} },
+        champion:{ icon:'🏆', tag:'VANGUARD', desc:'Banner-carrier. The line holds because he does.', passive:'+20% DEF · +15% Max HP', mods:{def:0.20,hp:0.15} }
+      },
+      adv2:{
+        gladiator:{
+          warlord:{ icon:'👑', tag:'COMMAND DPS', desc:'Takes the hill, then taxes it. +25% ATK.', passive:'+25% ATK · +10% Gold from kills', mods:{atk:0.25,gold:0.10} },
+          berserker:{ icon:'😤', tag:'RAGE', desc:'Damage limiters removed. Pain is just data.', passive:'+35% ATK while HP below 50%', mods:{berserk:0.35} }
+        },
+        champion:{
+          paladin:{ icon:'🛡️', tag:'MAU TANK', desc:'Blessed chassis. The MAU burns half the fuel.', passive:'MAU fuel cost −50% · +25% HP · +15% DEF', mods:{fuelCost:0.5,hp:0.25,def:0.15} },
+          commander:{ icon:'🎖️', tag:'MAU DPS', desc:'Runs the sortie like a spreadsheet of explosions.', passive:'MAU rewards +40% · +15% ATK', mods:{mauReward:0.40,atk:0.15} }
+        }
+      }
+    },
+    mage:{
+      adv1:{
+        elementalist:{ icon:'🌩️', tag:'ELEMENTS', desc:'Fire, ice and grudges — all at high voltage.', passive:'+15% Skill DMG · +10% ATK', mods:{skillDmg:0.15,atk:0.10} },
+        mentalist:{ icon:'🧠', tag:'PSIONIC', desc:'Reads the battlefield before it happens.', passive:'+8% CRIT · +10% ATK', mods:{crit:8,atk:0.10} }
+      },
+      adv2:{
+        elementalist:{
+          archmage:{ icon:'📚', tag:'CASTER', desc:'Rewrites spell lattices on the fly. Faster everything.', passive:'−30% Skill cooldowns · +15% Skill DMG', mods:{cd:0.70,skillDmg:0.15} },
+          stormcaller:{ icon:'🌪️', tag:'BURST', desc:'The sky is a weapon and it answers to him.', passive:'+35% Skill DMG · 25% ATK/s storm DoT', mods:{skillDmg:0.35,dot:0.25} }
+        },
+        mentalist:{
+          psychic:{ icon:'👁️', tag:'PRECISION', desc:'Collapses probability into a single clean wound.', passive:'+12% CRIT · Crit DMG ×2.4', mods:{crit:12,critDmg:0.4} },
+          illusionist:{ icon:'🎭', tag:'EVADE', desc:'Enemies fight a mirror while the real one reloads.', passive:'18% chance to dodge attacks', mods:{dodge:0.18} }
+        }
+      }
+    },
+    specialist:{
+      adv1:{
+        medic:{ icon:'💉', tag:'HEALER', desc:'Patches holes in people and schedules alike.', passive:'Regen 2%/s · +10% Max HP', mods:{regen:0.02,hp:0.10} },
+        alchemist:{ icon:'⚗️', tag:'SUPPORT', desc:'Turns raw ore into reasons to keep fighting.', passive:'−15% Forge costs · +10% Mining', mods:{craft:0.15,mine:0.10} }
+      },
+      adv2:{
+        medic:{
+          saint:{ icon:'😇', tag:'HEAL = EXP', desc:'Every wound closed is a lesson learned.', passive:'Healing grants 50% of amount as EXP', mods:{healExp:0.5} },
+          bioengineer:{ icon:'🧬', tag:'HEAL = HP', desc:'Grafted plating. Healing overshoots into armor.', passive:'+30% Max HP · Regen 3%/s', mods:{hp:0.30,regen:0.03} }
+        },
+        alchemist:{
+          scientist:{ icon:'🔬', tag:'BUFF ATK', desc:'Combat stims, peer-reviewed and weaponized.', passive:'+20% ATK (combat stims)', mods:{atk:0.20} },
+          demolitionist:{ icon:'💣', tag:'BOMB DOT', desc:'Leaves a burning argument on every target.', passive:'Bomb DoT: 35% ATK/s on hit', mods:{dot:0.35} }
+        }
+      }
+    }
+  },
+  cora:{
+    warrior:{
+      adv1:{
+        ranger:{ icon:'🏹', tag:'RANGED', desc:'Temple archer. Her arrows pray on impact.', passive:'+8% CRIT · +8% ATK', mods:{crit:8,atk:0.08} },
+        assassin:{ icon:'🗡️', tag:'BURST', desc:'The liturgy of the quiet blade.', passive:'+12% CRIT · +10% ATK', mods:{crit:12,atk:0.10} }
+      },
+      adv2:{
+        ranger:{
+          sniper:{ icon:'🎯', tag:'MARKSMAN', desc:'One breath, one trigger, one less heretic.', passive:'+20% CRIT · Crit DMG ×2.5', mods:{crit:20,critDmg:0.5} },
+          windwalker:{ icon:'🍃', tag:'TEMPO', desc:'Moves between heartbeats. Strikes in both.', passive:'15% double-hit · +15% ATK', mods:{doubleHit:0.15,atk:0.15} }
+        },
+        assassin:{
+          shadowlord:{ icon:'🌑', tag:'SHADOW GOLD', desc:'Collects souls and their wallets.', passive:'+25% Gold on kills · +10% CRIT', mods:{gold:0.25,crit:10} },
+          bladedancer:{ icon:'💃', tag:'FLURRY', desc:'A waltz written in edge trajectories.', passive:'+20% ATK · 12% double-hit', mods:{atk:0.20,doubleHit:0.12} }
+        }
+      }
+    },
+    mage:{
+      adv1:{
+        summoner:{ icon:'📖', tag:'SUMMONER', desc:'Unlocks the SUMMON task — a servant fights or mines for you.', passive:'Summon task: +15% DMG or +65% mine rate', mods:{summon:true,sDmgT:0.15} },
+        enchanter:{ icon:'🪄', tag:'SUPPORT', desc:'Bends holy script into faster incantations.', passive:'−15% Skill cooldowns · +15% Skill DMG', mods:{cd:0.85,skillDmg:0.15} }
+      },
+      adv2:{
+        summoner:{
+          darklord:{ icon:'😈', tag:'SUMMON = DPS', desc:'His legion fights beside you in every battle.', passive:'Summon auto-kills: +40% damage always', mods:{summon:true,sDmgA:0.40,atk:0.15} },
+          necromancer:{ icon:'💀', tag:'SUMMON = MINE', desc:'The dead dig so the living don\'t have to.', passive:'Auto-mines at 60% rate in background · +20% mining', mods:{summon:true,sMineA:0.60,mine:0.20} }
+        },
+        enchanter:{
+          spiritualist:{ icon:'🕯️', tag:'WISE', desc:'Whispers to the ether and it takes notes.', passive:'+25% Skill DMG · +10% EXP', mods:{skillDmg:0.25,exp:0.10} },
+          hexmaster:{ icon:'☠️', tag:'CURSES', passive:'Curses shred 25% DEF · 25% ATK/s hex DoT', desc:'Her curses peel armor like parchment.', mods:{defBreak:0.25,dot:0.25} }
+        }
+      }
+    },
+    priestess:{
+      adv1:{
+        oracle:{ icon:'🔭', tag:'SEER', desc:'Reads the future and grades it.', passive:'+15% EXP gain', mods:{exp:0.15} },
+        shaman:{ icon:'🥁', tag:'RITUAL', desc:'Drums up strength for the whole warband.', passive:'+5% ATK/DEF/HP/Mining', mods:{atk:0.05,def:0.05,hp:0.05,mine:0.05} }
+      },
+      adv2:{
+        oracle:{
+          highpriestess:{ icon:'👼', tag:'MASSIVE EXP', desc:'Her sermons are worth ten battles each.', passive:'+40% EXP gain', mods:{exp:0.40} },
+          prophet:{ icon:'🌠', tag:'OFFLINE', desc:'Sees victories before you log in to claim them.', passive:'Offline earnings at 100% (not 50%) · +10% EXP', mods:{offline:1.0,exp:0.10} }
+        },
+        shaman:{
+          totemmaster:{ icon:'🗿', tag:'BUFF ALL', desc:'Plants a totem and the stats grow on it.', passive:'+15% ATK · +15% DEF · +15% HP', mods:{atk:0.15,def:0.15,hp:0.15} },
+          bloodwitch:{ icon:'🩸', tag:'LIFESTEAL', desc:'The altar is thirsty. The battlefield provides.', passive:'Lifesteal: heal 12% of damage dealt', mods:{lifesteal:0.12,atk:0.10} }
+        }
+      }
+    }
+  }
+};
+
+// ═══ DATA: ZONES & MOBS ═══
+// Rewards & stats are multiplied by (1 + 0.12 × zoneLevel) at spawn.
+const ZONES = [
+  { name:'Sette Desert', lvl:1, icon:'🏜️',
+    mobs:[{n:'Sand Lurker',i:'🦎',hp:20,atk:4,def:0,g:4,x:8},{n:'Dune Stalker',i:'🕷️',hp:32,atk:6,def:1,g:7,x:11},{n:'Cursed Scorpion',i:'🦂',hp:55,atk:9,def:2,g:13,x:20}],
+    ores:[['iron',100]] },
+  { name:'Crag Mine', lvl:8, icon:'⛰️',
+    mobs:[{n:'Ore Rat',i:'🐀',hp:90,atk:11,def:3,g:11,x:20},{n:'Crag Golem',i:'🗿',hp:150,atk:15,def:6,g:16,x:29},{n:'Mine Wraith',i:'👻',hp:240,atk:21,def:5,g:27,x:47}],
+    ores:[['iron',65],['limestone',30],['holy',5]] },
+  { name:'Vantage Pass', lvl:16, icon:'🏔️',
+    mobs:[{n:'Cliff Harpy',i:'🦅',hp:240,atk:20,def:7,g:20,x:37},{n:'Wind Serpent',i:'🐍',hp:320,atk:25,def:9,g:26,x:47},{n:'Pass Guardian',i:'🛡️',hp:500,atk:33,def:11,g:44,x:78}],
+    ores:[['iron',30],['limestone',55],['holy',13],['mythril',2]] },
+  { name:'Ether Dungeon', lvl:24, icon:'🔮',
+    mobs:[{n:'Ether Shade',i:'🌫️',hp:620,atk:36,def:12,g:38,x:72},{n:'Mana Fiend',i:'😈',hp:820,atk:45,def:14,g:48,x:90},{n:'Dungeon Keeper',i:'🗝️',hp:1300,atk:58,def:18,g:80,x:142}],
+    ores:[['limestone',40],['holy',55],['mythril',5]] },
+  { name:'Battlefield D', lvl:32, icon:'🎖️',
+    mobs:[{n:'War Construct',i:'🤖',hp:1550,atk:52,def:19,g:85,x:155},{n:'Siege Horror',i:'🕷️',hp:2000,atk:64,def:22,g:105,x:190},{n:'D-Sector Captain',i:'🎖️',hp:3100,atk:82,def:28,g:170,x:290}],
+    ores:[['holy',55],['mythril',40],['dark',5]] },
+  { name:'Frozen Abyss', lvl:40, icon:'❄️',
+    mobs:[{n:'Frost Wraith',i:'🥶',hp:3800,atk:72,def:32,g:190,x:330},{n:'Glacier Beast',i:'🦬',hp:5100,atk:88,def:39,g:240,x:415},{n:'Abyss Tyrant',i:'🐙',hp:7900,atk:110,def:47,g:380,x:620}],
+    ores:[['holy',35],['mythril',55],['dark',10]] },
+  { name:'Burning Citadel', lvl:48, icon:'🔥',
+    mobs:[{n:'Ember Imp',i:'👹',hp:8800,atk:95,def:53,g:410,x:710},{n:'Magma Colossus',i:'🌋',hp:12000,atk:115,def:63,g:530,x:890},{n:'Citadel Overlord',i:'🏰',hp:17500,atk:140,def:76,g:770,x:1200}],
+    ores:[['holy',15],['mythril',60],['dark',25]] },
+  { name:'Void Rift', lvl:56, icon:'🌌',
+    mobs:[{n:'Void Spawn',i:'🦠',hp:20500,atk:130,def:84,g:840,x:1360},{n:'Rift Devourer',i:'🐛',hp:28000,atk:155,def:100,g:1050,x:1680},{n:'Entropy Lord',i:'♾️',hp:42000,atk:190,def:116,g:1550,x:2400}],
+    ores:[['mythril',45],['dark',55]] }
+];
+
+// ═══ DATA: ORES & EQUIPMENT ═══
+const ORES = {
+  iron:{ name:'Iron Ore', icon:'🪨', color:'#b8b8b8' },
+  limestone:{ name:'Limestone', icon:'🦴', color:'#d8c9a0' },
+  holy:{ name:'Holy Stone', icon:'💎', color:'#8ae4ff' },
+  mythril:{ name:'Mythril', icon:'🔷', color:'#9d8cff' },
+  dark:{ name:'Dark Ore', icon:'🌑', color:'#c06bff' }
+};
+const TIER_NAMES = ['Stock','Reinforced','Tempered','Forged','Refined','Sacred','Glorious','Mythric','Void-touched','Archon','CHIPFORGED'];
+const EQUIP = {
+  weapon:{ icon:'🗡️', label:'WEAPON', base:60, bonus:t=>({atk:6*t+2*t*t}) },
+  armor:{ icon:'🛡️', label:'ARMOR', base:55, bonus:t=>({def:5*t+Math.round(1.5*t*t), hp:25*t+8*t*t}) },
+  accessory:{ icon:'💍', label:'ACCESSORY', base:70, bonus:t=>({atk:3*t, spd:2*t, crit:1.2*t}) }
+};
+function oreForTier(t){ if(t<=2)return 'iron'; if(t<=4)return 'limestone'; if(t<=6)return 'holy'; if(t<=8)return 'mythril'; return 'dark'; }
+function forgeCost(slot, curTier, m){
+  const gold = Math.round(EQUIP[slot].base*Math.pow(1.18,curTier)*(1-(m.craft||0)));
+  const ore = oreForTier(curTier+1);
+  const count = Math.max(1, Math.round((2+curTier)*(1-(m.craft||0))));
+  return { gold, ore, count };
+}
+
+// ═══ DATA: SKILLS (3 per archetype, unlocked at Lv 10 / 20 / 35) ═══
+const SKILLS = {
+  melee:[
+    { name:'Power Strike', icon:'💥', lv:10, cd:7, type:'dmg', mult:2.3, desc:'Overcharged servo strike — 230% ATK damage.' },
+    { name:'War Cry', icon:'📢', lv:20, cd:20, type:'buffAtk', pct:0.30, dur:9, desc:'+30% ATK for 9 seconds.' },
+    { name:'Execute Protocol', icon:'🗡️', lv:35, cd:15, type:'dmg', mult:3.2, exec:true, desc:'320% ATK; doubled vs targets below 30% HP.' }
+  ],
+  ranged:[
+    { name:'Piercing Bolt', icon:'🎯', lv:10, cd:7, type:'dmg', mult:2.1, pierce:true, desc:'210% ATK damage, ignores 70% DEF.' },
+    { name:'Rapid Fire', icon:'🌪️', lv:20, cd:18, type:'hits', mult:0.85, hits:5, desc:'5 shots at 85% ATK each.' },
+    { name:'Sniper Round', icon:'🔫', lv:35, cd:16, type:'dmg', mult:4.2, gCrit:true, desc:'420% ATK damage, guaranteed crit.' }
+  ],
+  mage:[
+    { name:'Fireball', icon:'🔥', lv:10, cd:7, type:'dmg', mult:2.4, burn:0.4, dur:4, desc:'240% ATK + burn (40% ATK/s for 4s).' },
+    { name:'Frost Nova', icon:'❄️', lv:20, cd:20, type:'slow', mult:1.8, dur:8, desc:'180% ATK; slows enemy attacks for 8s.' },
+    { name:'Meteor Storm', icon:'☄️', lv:35, cd:30, type:'dmg', mult:6.0, desc:'Calls down the sky. 600% ATK damage.' }
+  ],
+  healer:[
+    { name:'Healing Light', icon:'💚', lv:10, cd:9, type:'heal', pct:0.30, desc:'Restores 30% Max HP instantly.' },
+    { name:'Blessing', icon:'✨', lv:20, cd:22, type:'buffBoth', pct:0.25, dur:10, desc:'+25% ATK and DEF for 10 seconds.' },
+    { name:'Holy Wrath', icon:'⚡', lv:35, cd:16, type:'dmg', mult:3.8, desc:'380% ATK holy damage.' }
+  ]
+};
+
+// ═══ DATA: CHIP WAR BOSS SCALING TABLE ═══
+const CHIP_BOSSES = [
+  { name:'Accretia Siege Golem', icon:'🤖' },
+  { name:'Bellato MAU Titan', icon:'🦾' },
+  { name:'Cora Fallen Avatar', icon:'😇' },
+  { name:'Chip Guardian Prime', icon:'🛸' },
+  { name:'Ore Devourer King', icon:'🐛' },
+  { name:'Patriarch Warlord', icon:'👑' },
+  { name:'Void Chip Harbinger', icon:'🌑' },
+  { name:'THE UNMAKER', icon:'💀' }
+];
+// boss hp = level × 500 × (1 + 0.5×tier) · boss atk = level × 6 × (1 + 0.18×tier) · cp = 20 + level/2 + 10×tier
+const WAR = { cycle:600, duration:60, baseHpPerLevel:500 };
+function warSpec(tier){ return { hpMult:1+0.5*tier, atkMult:1+0.18*tier, defMult:1+0.12*tier, cpBase:20+10*tier }; }
+
+// ═══ DATA: PATRIARCH SHOP ═══
+const TITLES = ["Patriarch's Blade",'Chip Baron','Nova Warlord','Eternal Commander'];
+const SHOP_ITEMS = [
+  { id:'atk', icon:'⚔️', name:'Combat Protocol', desc:'+10% ATK per level', base:50, max:25 },
+  { id:'gold', icon:'🪙', name:'Chip Dividends', desc:'+10% Gold find per level', base:50, max:25 },
+  { id:'exp', icon:'📘', name:'Neural Archives', desc:'+5% EXP gain per level', base:60, max:25 },
+  { id:'mine', icon:'⛏️', name:'Deep Drill License', desc:'+10% Mining speed per level', base:60, max:20 },
+  { id:'hp', icon:'❤️', name:'Nanite Plating', desc:'+10% Max HP per level', base:50, max:20 },
+  { id:'crit', icon:'🎯', name:'Targeting Chip', desc:'+3% CRIT per level', base:70, max:15 },
+  { id:'fuel', icon:'⛽', name:'Fuel Reserves', desc:'+25 Max Fuel & +30% regen (Bellato)', base:80, max:10 },
+  { id:'offline', icon:'💤', name:'Auto-Pilot Core', desc:'+10% offline earnings per level', base:90, max:5 },
+  { id:'title', icon:'👑', name:'War Title', desc:'Unlock a title: +2% ALL gains each', base:150, max:4 }
+];
+function shopCost(item, lvl){ return Math.round(item.base*Math.pow(1.55,lvl)); }
+
+const TASKS = [
+  { id:'hunt', icon:'🗡️', label:'HUNT', hint:'Kill mobs · Gold + EXP' },
+  { id:'mine', icon:'⛏️', label:'MINE', hint:'Gather ores + small EXP' },
+  { id:'craft', icon:'🔨', label:'CRAFT', hint:'Forge gear in Equipment' },
+  { id:'rest', icon:'💤', label:'REST', hint:'Regenerate HP' },
+  { id:'mau', icon:'🤖', label:'MAU', hint:'Bellato mech sortie · burns fuel', race:'bellato' },
+  { id:'summon', icon:'🌑', label:'SUMMON', hint:'Cora summoning · auto hunt/mine', needSummon:true }
+];
+const TABS = [ ['equip','EQUIPMENT'],['skills','SKILLS'],['stats','STATS'],['log','LOG'],['shop','PATRIARCH SHOP'] ];
+
+// ═══ STATE ═══
+const SAVE_KEY = 'rfIdleSave';
+let S = null;            // gameState
+let RT = {};             // runtime (non-persisted) accumulators
+let advOpen = false, advTier = 0, advPick = null;
+let inWar = false, warBoss = null;
+let confirmCb = null;
+let tickN = 0;
+
+function defaultState(race, base, name){
+  return {
+    name, race, baseClass:base, adv1:null, adv2:null,
+    level:1, exp:0, hp:50, maxHp:50,
+    gold:0, chipPoints:0,
+    ores:{ iron:0, limestone:0, holy:0, mythril:0, dark:0 },
+    equip:{ weapon:0, armor:0, accessory:0 },
+    skillCd:[0,0,0],
+    task:'hunt', summonMode:'hunt',
+    zone:0, mob:null, killCount:0,
+    buffs:{ atk:0, atkT:0, def:0, defT:0 },
+    fuel:60,
+    chipTimer:WAR.cycle, warsFought:0, warsWon:0,
+    dead:false, deadT:0,
+    shop:{}, titles:0,
+    stats:{ goldEarned:0, expEarned:0, oresMined:0, kills:0, wars:0, wins:0, deaths:0, crafts:0 },
+    log:[],
+    lastSave:Date.now(), createdAt:Date.now(), settings:{}
+  };
+}
+
+// ═══ HELPERS ═══
+const $ = id => document.getElementById(id);
+function fmt(n){
+  n = Math.floor(n);
+  if(n < 1000) return ''+n;
+  if(n < 1e6) return (n/1e3).toFixed(n < 1e4 ? 2 : 1)+'K';
+  if(n < 1e9) return (n/1e6).toFixed(2)+'M';
+  return (n/1e9).toFixed(2)+'B';
+}
+function fmtTime(s){ s=Math.max(0,Math.ceil(s)); const m=Math.floor(s/60); return m+':'+(''+(s%60)).padStart(2,'0'); }
+function nowTime(){ const d=new Date(); return [d.getHours(),d.getMinutes(),d.getSeconds()].map(x=>(''+x).padStart(2,'0')).join(':'); }
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+// ═══ CLASS CHAIN & MODS ═══
+function chain(){
+  const c=[BASE_CLASSES[S.race][S.baseClass]];
+  const t=CLASS_TREE[S.race][S.baseClass];
+  if(S.adv1) c.push(t.adv1[S.adv1]);
+  if(S.adv1 && S.adv2) c.push(t.adv2[S.adv1][S.adv2]);
+  return c;
+}
+function currentClass(){ return chain()[chain().length-1]; }
+function arch(){ return BASE_CLASSES[S.race][S.baseClass].arch; }
+
+function defaultMods(){
+  return { atk:0,def:0,hp:0,spd:0,crit:0,critDmg:0,gold:0,exp:0,mine:0,dodge:0,lifesteal:0,doubleHit:0,
+    dot:0,reflect:0,fuelCost:1,mauReward:0,sDmgT:0,sDmgA:0,sMineA:0,offline:0.5,cd:1,skillDmg:0,craft:0,
+    regen:0,healExp:0,defBreak:0,berserk:0,summon:false };
+}
+function mods(){
+  const m = defaultMods();
+  if(S.race==='accretia') m.mine += 0.20;
+  if(S.race==='bellato')  m.gold += 0.15;
+  if(S.race==='cora')     m.exp  += 0.20;
+  for(const node of chain()){
+    const md = node.mods; if(!md) continue;
+    for(const k in md){
+      if(k==='fuelCost'||k==='cd') m[k] *= md[k];
+      else if(k==='offline') m[k] = Math.max(m[k], md[k]);
+      else if(k==='summon') m.summon = true;
+      else m[k] = (m[k]||0) + md[k];
+    }
+  }
+  // Patriarch shop levels
+  const sl = id => S.shop[id]||0;
+  m.atk += 0.10*sl('atk'); m.gold += 0.10*sl('gold'); m.exp += 0.05*sl('exp');
+  m.mine += 0.10*sl('mine'); m.hp += 0.10*sl('hp'); m.crit += 3*sl('crit');
+  m.offline = Math.max(m.offline, 0.5 + 0.10*sl('offline'));
+  const tt = Math.min(S.titles, TITLES.length);
+  m.atk += 0.02*tt; m.gold += 0.02*tt; m.exp += 0.02*tt;
+  return m;
+}
+
+// ═══ STATS ═══
+function equipStats(){
+  const out={atk:0,def:0,hp:0,spd:0,crit:0};
+  for(const slot in EQUIP){
+    const b=EQUIP[slot].bonus(S.equip[slot]||0);
+    for(const k in b) out[k]=(out[k]||0)+b[k];
+  }
+  return out;
+}
+function refresh(){
+  const b=BASE_CLASSES[S.race][S.baseClass], g=b.growth, m=mods(), L=S.level;
+  const prevMax = S.maxHp || 1;
+  const ratio = clamp(S.hp/prevMax, 0, 1);
+  const str=b.stats.str+g.str*(L-1), dex=b.stats.dex+g.dex*(L-1), int=b.stats.int+g.int*(L-1);
+  const es=equipStats(); const a=arch();
+  const primary = a==='mage' ? int*2.3+dex*0.4 : a==='ranged' ? dex*1.9+str*0.7
+    : a==='healer' ? int*1.9+str*0.5 : str*2.2+dex*0.5;
+  S.baseAtk = (primary*1.05 + (es.atk||0) + L) * (1+m.atk);
+  S.maxHp = Math.round((b.stats.hp + g.hp*(L-1) + (es.hp||0)) * (1+m.hp));
+  S.defBase = (b.stats.def + g.def*(L-1) + (es.def||0)) * (1+m.def);
+  S.spd = Math.round(dex + (es.spd||0) + m.spd*10);
+  S.crit = clamp(5 + dex*0.5 + m.crit + (es.crit||0), 0, 75);
+  S.critDmg = 2 + m.critDmg;
+  S.miningDur = 4 / ((1+dex*0.008)*(1+m.mine));
+  S.hp = clamp(Math.round(S.maxHp*ratio), 1, S.maxHp);
+}
+function atkEff(m){
+  let v = S.baseAtk * (1 + (S.buffs.atkT>0 ? S.buffs.atk : 0));
+  if(m.berserk>0 && S.hp < S.maxHp*0.5) v *= 1+m.berserk;
+  return v;
+}
+function defEff(m){ return S.defBase * (1 + (S.buffs.defT>0 ? S.buffs.def : 0)); }
+function dmgMult(m){
+  let v = 1 + (m.sDmgA||0);
+  if(S.task==='summon' && S.summonMode==='hunt') v += 0.35 + (m.sDmgT||0);
+  return v;
+}
+function fuelMax(m){ return 100 + 25*(S.shop.fuel||0); }
+function fuelRegen(m){ return 2*(1+0.3*(S.shop.fuel||0)); }
+function expNeed(l){ return Math.floor(100*Math.pow(l,1.8)); }
+
+// ═══ LOG & FLOATS ═══
+function log(msg, cls){
+  S.log.unshift({ t:nowTime(), msg, cls:cls||'' });
+  if(S.log.length>60) S.log.length=60;
+  renderLog();
+}
+function float(cls, txt){
+  const box=$('floats'); if(!box) return;
+  const el=document.createElement('span');
+  el.className='fnum '+cls; el.textContent=txt;
+  el.style.left=(18+Math.random()*64)+'%';
+  el.style.top=(22+Math.random()*40)+'%';
+  box.appendChild(el);
+  setTimeout(()=>el.remove(), 950);
+}
+function levelFlash(){
+  const f=$('levelFlash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+}
+
+// ═══ CHARACTER CREATION ═══
+let selRace=null, selClass=null;
+function showCreation(){
+  $('creation').classList.remove('hidden');
+  $('game').classList.add('hidden');
+  buildRaceGrid();
+  const tick='/// SETTE DESERT SECTOR ONLINE /// CHIP WAR PROTOCOL ARMED /// HOLY STONE FUTURES UP 12% /// MAU FUEL PRICES UNSTABLE /// NOVUS AWAITS ITS COMMANDER ';
+  $('tickerText').textContent = tick.repeat(3);
+}
+function buildRaceGrid(){
+  const grid=$('raceGrid'); grid.innerHTML='';
+  for(const id in RACES){
+    const r=RACES[id];
+    const el=document.createElement('button');
+    el.className='race-card reveal'; el.style.setProperty('--rc', r.color);
+    el.innerHTML =
+      '<span class="rc-sel-mark mono">[ LOCKED IN ]</span>'+
+      '<div class="rc-icon">'+r.icon+'</div>'+
+      '<div class="rc-name">'+r.name+'</div>'+
+      '<div class="rc-tag">'+r.tag+'</div>'+
+      '<span class="rc-bonus">'+r.bonus+'</span>';
+    el.onclick=()=>selectRace(id);
+    grid.appendChild(el);
+  }
+}
+function selectRace(id){
+  selRace=id; selClass=null;
+  document.documentElement.style.setProperty('--accent', RACES[id].color);
+  [...$('raceGrid').children].forEach((c,i)=>c.classList.toggle('sel', Object.keys(RACES)[i]===id));
+  buildClassGrid();
+  $('stepB').classList.remove('hidden');
+  $('stepC').classList.remove('hidden');
+  $('stepB').classList.add('reveal'); $('stepC').classList.add('reveal');
+  updateDeploy();
+}
+function buildClassGrid(){
+  const grid=$('classGrid'); grid.innerHTML='';
+  const list=BASE_CLASSES[selRace];
+  for(const id in list){
+    const c=list[id];
+    const el=document.createElement('button');
+    el.className='class-card reveal';
+    const mx=Math.max(c.stats.str,c.stats.dex,c.stats.int,1);
+    const bar=(k,v)=>'<div class="sb"><span>'+k+'</span><div class="tr"><div class="fl" style="width:'+Math.round(v/mx*100)+'%"></div></div><span>'+v+'</span></div>';
+    el.innerHTML =
+      '<div class="cc-top"><span class="cc-ico">'+c.icon+'</span><span class="cc-nm">'+c.name+'</span></div>'+
+      '<div class="cc-ds">'+c.desc+'</div>'+
+      '<div class="cc-bars">'+bar('STR',c.stats.str)+bar('DEX',c.stats.dex)+bar('INT',c.stats.int)+bar('HP',Math.round(c.stats.hp/8))+'</div>';
+    el.onclick=()=>{ selClass=id; [...grid.children].forEach(x=>x.classList.remove('sel')); el.classList.add('sel'); updateDeploy(); };
+    grid.appendChild(el);
+  }
+}
+function updateDeploy(){
+  const ok = selRace && selClass;
+  $('deployBtn').disabled = !ok;
+  $('deployNote').textContent = ok
+    ? '// deploying as '+RACES[selRace].name+' '+BASE_CLASSES[selRace][selClass].name+' — '+RACES[selRace].bonus
+    : '// select race and class to enable deployment';
+}
+function deploy(){
+  const name = ($('nameInput').value||'').trim().slice(0,16) || 'Commander';
+  S = defaultState(selRace, selClass, name);
+  refresh(); S.hp = S.maxHp;
+  spawnMob();
+  $('creation').classList.add('bye');
+  setTimeout(()=>{
+    $('creation').classList.add('hidden');
+    enterGame(false);
+    log('Deployment complete. Welcome to Novus, '+S.name+'.', 'epic');
+    log('Race bonus active: '+RACES[S.race].bonus, 'good');
+    save();
+  }, 520);
+}
+
+// ═══ GAME LOOP ═══
+let lastT = Date.now();
+function startLoop(){
+  lastT = Date.now();
+  setInterval(()=>{
+    const now=Date.now(); let dt=(now-lastT)/1000; lastT=now;
+    if(dt>2) dt=2;
+    tick(dt);
+  },100);
+  setInterval(()=>save(),15000);
+  window.addEventListener('beforeunload',()=>save());
+}
+function tick(dt){
+  if(!S) return;
+  tickN++;
+  if(advOpen){ render(); return; }          // pause during advancement choice
+  const m = mods();
+
+  // chip war countdown
+  if(inWar){ warTick(dt,m); }
+  else { S.chipTimer -= dt; if(S.chipTimer<=0) startWar(m); }
+
+  // fuel regen (Bellato)
+  if(S.race==='bellato') S.fuel = clamp(S.fuel + dt*fuelRegen(m), 0, fuelMax(m));
+
+  // buffs & skill cooldowns
+  if(S.buffs.atkT>0) S.buffs.atkT-=dt;
+  if(S.buffs.defT>0) S.buffs.defT-=dt;
+  for(let i=0;i<3;i++) S.skillCd[i]=Math.max(0,S.skillCd[i]-dt);
+
+  // passive regen (Guardian / Medic lines)
+  if(m.regen>0 && !S.dead) healPlayer(S.maxHp*m.regen*dt, m);
+
+  // death / tasks
+  if(S.dead){
+    S.deadT -= dt;
+    healPlayer(S.maxHp*0.10*dt, m);
+    if(S.hp>=S.maxHp || S.deadT<=0){ S.dead=false; setTask('hunt'); log('Systems restored — returning to the hunt.'); }
+  } else if(!inWar) {
+    switch(S.task){
+      case 'hunt':   combat(dt,m,1); break;
+      case 'mau':
+        if(S.fuel>0.05){ S.fuel-=dt*4*m.fuelCost; combat(dt,m,1); }
+        else { setTask('hunt'); log('MAU fuel depleted — mech returned to bay.','warn'); }
+        break;
+      case 'mine':   mineStep(dt,m,1); break;
+      case 'summon':
+        if(S.summonMode==='hunt') combat(dt,m,0.75);
+        else mineStep(dt,m,1);
+        break;
+      case 'rest':
+        healPlayer(S.maxHp*0.12*dt,m);
+        if(S.hp>=S.maxHp){ setTask('hunt'); log('Fully rested. Back to work.'); }
+        break;
+    }
+  }
+
+  // Necromancer-style background auto-mining (always on)
+  if(m.sMineA>0 && !inWar){
+    RT.mineCredit = (RT.mineCredit||0) + dt*m.sMineA/S.miningDur;
+    while(RT.mineCredit>=1){ RT.mineCredit-=1; grantOre(m,true); }
+  }
+
+  // auto zone unlock log
+  if(tickN%10===0) refreshZoneLocks();
+  render();
+  if(tickN%5===0) heavyRender();
+}
+
+// ═══ COMBAT ═══
+function spawnMob(){
+  const z=ZONES[S.zone];
+  const elite = (S.killCount+1)%10===0;
+  const idx = elite ? 2 : Math.floor(Math.random()*2);
+  const mult = 1 + 0.12*z.lvl;
+  const b=z.mobs[idx];
+  S.mob = {
+    name:b.n, icon:b.i, elite,
+    maxHp:Math.round(b.hp*mult*(elite?2.5:1)),
+    atk:Math.round(b.atk*mult*(elite?1.4:1)),
+    def:Math.round(b.def*mult),
+    gold:Math.round(b.g*mult), exp:Math.round(b.x*mult),
+    slowT:0, dotT:0, dotDps:0
+  };
+  S.mob.hp = S.mob.maxHp;
+  RT.atkAcc=0; RT.mobAcc=0;
+}
+function combat(dt,m,mult){
+  const mob=S.mob; if(!mob){ spawnMob(); return; }
+  RT.atkAcc=(RT.atkAcc||0)+dt;
+  while(RT.atkAcc>=0.1){ RT.atkAcc-=0.1; if(S.dead||!S.mob) break; playerAttack(m,mult); }
+  if(!S.mob) return;
+  // damage-over-time on mob
+  if(S.mob.dotT>0){ S.mob.dotT-=dt; damageMob(S.mob.dotDps*dt, false, true); }
+  if(!S.mob) return;
+  if(S.mob.slowT>0) S.mob.slowT-=dt;
+  // mob retaliation
+  const interval = Math.max(1.2, 2.4 - S.spd*0.008) + (S.mob.slowT>0 ? 1.2 : 0);
+  RT.mobAcc=(RT.mobAcc||0)+dt;
+  if(RT.mobAcc>=interval){ RT.mobAcc=0; if(S.mob && !S.dead) mobAttack(m); }
+}
+function playerAttack(m,mult){
+  castSkills(m);
+  if(!S.mob) return;
+  const mob=S.mob;
+  let base = atkEff(m)*mult*dmgMult(m);
+  const def = mob.def*(1-m.defBreak);
+  let dmg = Math.max(1, base-def)*(0.9+Math.random()*0.2);
+  let crit=false;
+  if(Math.random()*100 < S.crit){ dmg*=S.critDmg; crit=true; }
+  if(Math.random() < m.doubleHit){ dmg*=2; float('sk','DOUBLE HIT'); }
+  // Demolitionist / Stormcaller / Hex Master: apply DoT on hit
+  if(m.dot>0){ mob.dotDps=atkEff(m)*m.dot; mob.dotT=3; }
+  damageMob(dmg, crit, false);
+}
+function damageMob(dmg, crit, silent){
+  const mob=S.mob; if(!mob) return;
+  mob.hp -= dmg;
+  if(!silent){
+    if(dmg>=1) float(crit?'crit':'dmg', (crit?'✸':'')+fmt(dmg));
+  }
+  const m=mods();
+  if(m.lifesteal>0) healPlayer(dmg*m.lifesteal, m);
+  if(mob.hp<=0) killMob(m);
+}
+function killMob(m){
+  const mob=S.mob; const elite=mob.elite?3:1;
+  let g = mob.gold*elite*(1+m.gold);
+  let x = mob.exp*elite*(1+m.exp);
+  if(S.task==='mau'){ g*=2.4+m.mauReward; x*=1.7; }
+  S.gold+=g; S.stats.goldEarned+=g; S.stats.kills++; S.killCount++;
+  gainExp(x);
+  float('gold','+'+fmt(g)+' 🪙'); float('xp','+'+fmt(x)+' XP');
+  if(Math.random()<0.20) grantOre(m,true);
+  if(mob.elite) log('ELITE down: '+mob.name+' → +'+fmt(g)+' Gold, +'+fmt(x)+' EXP','warn');
+  else if(S.stats.kills%25===0) log('Killed '+mob.name+' → +'+fmt(g)+' Gold, +'+fmt(x)+' EXP');
+  spawnMob();
+}
+function mobAttack(m){
+  if(Math.random() < m.dodge){ float('miss','MISS'); return; }
+  const dmg = Math.max(1, S.mob.atk - defEff(m));
+  S.hp -= dmg;
+  float('dmg','-'+fmt(dmg));
+  const cc=$('charCard'); cc.classList.remove('hit'); void cc.offsetWidth; cc.classList.add('hit');
+  if(m.reflect>0){ damageMob(dmg*m.reflect, false, true); float('sk','REFLECT'); }
+  if(S.hp<=0) die(m);
+}
+function die(m){
+  S.hp=0; S.dead=true; S.deadT=10; S.stats.deaths++;
+  const lost=Math.floor(S.gold*0.05); S.gold-=lost;
+  setTask('rest');
+  log('DEFEATED — auto-rest 10s, lost '+fmt(lost)+' Gold (5%).','bad');
+  if(inWar) endWar(false,'UNIT DESTROYED');
+}
+function healPlayer(amt,m){
+  if(S.hp>=S.maxHp || amt<=0) return;
+  const before=S.hp;
+  S.hp=clamp(S.hp+amt,0,S.maxHp);
+  const healed=S.hp-before;
+  if(healed>1 && Math.random()<0.15) float('heal','+'+fmt(healed));
+  if(m.healExp>0 && healed>0) gainExp(healed*m.healExp, true);
+}
+function gainExp(x, quiet){
+  if(x<=0) return;
+  S.exp+=x; S.stats.expEarned+=x;
+  let ups=0;
+  while(S.exp>=expNeed(S.level)){ S.exp-=expNeed(S.level); S.level++; ups++; onLevelUp(); }
+  if(ups>0 && !quiet) float('xp','LEVEL '+S.level+'!');
+}
+function onLevelUp(){
+  refresh(); S.hp=S.maxHp; levelFlash();
+  log('LEVEL UP → '+S.level+'! Stats increased, HP restored.','good');
+  if(S.level>=30 && !S.adv1) setTimeout(()=>openAdv(1), 650);
+  if(S.level>=40 && S.adv1 && !S.adv2) setTimeout(()=>openAdv(2), 650);
+}
+
+// ═══ SKILLS (auto-cast while hunting and during Chip Wars) ═══
+function castSkills(m){
+  const list=SKILLS[arch()];
+  for(let i=0;i<list.length;i++){
+    const sk=list[i];
+    if(S.level<sk.lv || S.skillCd[i]>0) continue;
+    if(!inWar && !S.mob) continue;
+    let cast=false;
+    if(sk.type==='heal') cast = S.hp < S.maxHp*0.75;
+    else if(sk.type==='buffAtk' || sk.type==='buffBoth') cast = S.buffs.atkT<=0;
+    else cast = true;
+    if(cast) castSkill(i,sk,m);
+  }
+}
+function hitBoss(d){
+  const b=warBoss; if(!b) return;
+  b.hp-=d; b.dealt+=d;
+  warFloat('✦'+fmt(d));
+  if(b.hp<=0){ b.hp=0; endWar(true,'SECTOR SECURED'); }
+}
+function castSkill(i,sk,m){
+  S.skillCd[i]=sk.cd*m.cd;
+  float('sk',sk.icon+' '+sk.name.toUpperCase());
+  const power=atkEff(m)*(1+m.skillDmg);
+  const toBoss=inWar && warBoss;
+  switch(sk.type){
+    case 'dmg':{
+      let d=power*sk.mult;
+      const ratio = toBoss ? warBoss.hp/warBoss.maxHp : (S.mob ? S.mob.hp/S.mob.maxHp : 1);
+      if(sk.exec && ratio<0.3) d*=2;
+      if(sk.gCrit) d*=S.critDmg;
+      if(toBoss){
+        hitBoss(d);
+        if(sk.burn && warBoss) RT.warDot={ dps:atkEff(m)*sk.burn, t:sk.dur };
+      } else {
+        damageMob(d,true,false);
+        if(sk.burn && S.mob){ S.mob.dotDps=atkEff(m)*sk.burn; S.mob.dotT=sk.dur; }
+      }
+      break;
+    }
+    case 'hits':{
+      for(let h=0;h<sk.hits;h++){
+        if(toBoss){ if(!warBoss) break; hitBoss(power*sk.mult); }
+        else { if(!S.mob) break; damageMob(power*sk.mult,false,false); }
+      }
+      break;
+    }
+    case 'buffAtk': S.buffs.atk=sk.pct; S.buffs.atkT=sk.dur; break;
+    case 'buffBoth': S.buffs.atk=sk.pct; S.buffs.def=sk.pct; S.buffs.atkT=sk.dur; S.buffs.defT=sk.dur; break;
+    case 'heal': healPlayer(S.maxHp*sk.pct, m); break;
+    case 'slow':
+      if(toBoss){ hitBoss(power*sk.mult); }
+      else { damageMob(power*sk.mult,true,false); if(S.mob) S.mob.slowT=sk.dur; }
+      break;
+  }
+}
+
+// ═══ TASKS ═══
+function setTask(id){
+  if(id==='craft'){ setTab('equip'); log('Fabricator online — choose a slot to forge.','epic'); return; }
+  if(id==='mau' && S.race!=='bellato') return;
+  if(id==='summon' && !mods().summon) return;
+  if(S.task===id) return;
+  S.task=id; RT.mineAcc=0; RT.atkAcc=0; RT.mobAcc=0;
+  if(id==='hunt') log('Orders received: HUNT in '+ZONES[S.zone].name+'.');
+  if(id==='mine') log('Orders received: MINE in '+ZONES[S.zone].name+'.');
+  if(id==='summon') log('Summoning ritual complete — servant dispatched ('+S.summonMode+').','epic');
+  renderTasks();
+}
+function mineStep(dt,m,rate){
+  RT.mineAcc=(RT.mineAcc||0)+dt*rate*(S.task==='summon'&&S.summonMode==='mine' ? 1.65+m.sMineA : 1);
+  while(RT.mineAcc>=S.miningDur){
+    RT.mineAcc-=S.miningDur;
+    grantOre(m,false);
+    gainExp(Math.round(avgZoneExp()*0.35), true);
+  }
+}
+function avgZoneExp(){ const z=ZONES[S.zone]; const mult=1+0.12*z.lvl; return z.mobs[1].x*mult; }
+function grantOre(m, silentDrop){
+  const table=ZONES[S.zone].ores;
+  let tot=0; for(const o of table) tot+=o[1];
+  let r=Math.random()*tot, ore=table[0][0];
+  for(const o of table){ r-=o[1]; if(r<=0){ ore=o[0]; break; } }
+  S.ores[ore]++; S.stats.oresMined++;
+  if(!silentDrop) float('ore','+1 '+ORES[ore].icon+' '+ORES[ore].name);
+  else if(Math.random()<0.3) float('ore','+1 '+ORES[ore].icon);
+}
+
+// ═══ EQUIPMENT FORGING ═══
+function forge(slot){
+  const m=mods(); const tier=S.equip[slot];
+  if(tier>=10) return;
+  const c=forgeCost(slot,tier,m);
+  if(S.gold<c.gold || S.ores[c.ore]<c.count){ log('Cannot forge — resources short.','warn'); return; }
+  S.gold-=c.gold; S.ores[c.ore]-=c.count;
+  S.equip[slot]++; S.stats.crafts++;
+  refresh();
+  levelFlash();
+  log(EQUIP[slot].label+' forged → T'+S.equip[slot]+' '+TIER_NAMES[S.equip[slot]]+'!','epic');
+  float('ore','⚒ '+TIER_NAMES[S.equip[slot]]);
+  heavyRender(); render();
+}
+
+// ═══ CLASS ADVANCEMENT ═══
+function openAdv(tier){
+  if(advOpen || !S) return;
+  if(tier===1 && S.adv1) return;
+  if(tier===2 && (!S.adv1 || S.adv2)) return;
+  advOpen=true; advTier=tier; advPick=null;
+  $('advKicker').textContent = tier===1 ? '// CLASS ADVANCEMENT AVAILABLE — LEVEL 30' : '// FINAL CLASS ADVANCEMENT — LEVEL 40';
+  $('advTitle').textContent = tier===1 ? 'CHOOSE YOUR PATH' : 'FINAL ASCENSION';
+  $('advSub').textContent = tier===1
+    ? 'Your deeds have earned a specialization. This choice is permanent, Commander.'
+    : 'One path remains to mastery. Your final class rewrites the rules of war.';
+  const tree=CLASS_TREE[S.race][S.baseClass];
+  const opts = tier===1 ? tree.adv1 : tree.adv2[S.adv1];
+  const box=$('advCards'); box.innerHTML='';
+  for(const id in opts){
+    const o=opts[id];
+    const el=document.createElement('button');
+    el.className='adv-card';
+    el.innerHTML =
+      '<span class="adv-check">[ ✓ ]</span>'+
+      '<div class="ai">'+o.icon+'</div>'+
+      '<div class="an">'+o.name+'</div>'+
+      '<div class="at">'+o.tag+'</div>'+
+      '<div class="ad">'+o.desc+'</div>'+
+      '<div class="ap">PASSIVE ▸ '+o.passive+'</div>';
+    el.onclick=()=>{ advPick=id; [...box.children].forEach(x=>x.classList.remove('sel')); el.classList.add('sel'); $('advConfirm').disabled=false; };
+    box.appendChild(el);
+  }
+  $('advConfirm').disabled=true;
+  $('advModal').classList.remove('hidden');
+}
+function confirmAdv(){
+  if(!advPick) return;
+  if(advTier===1) S.adv1=advPick; else S.adv2=advPick;
+  const node=currentClass();
+  refresh(); S.hp=S.maxHp; levelFlash();
+  log('CLASS ADVANCED → '+node.name+'! Passive: '+node.passive,'epic');
+  closeAdv();
+  renderTasks(); heavyRender(); render();
+  save();
+}
+function closeAdv(){ advOpen=false; advPick=null; $('advModal').classList.add('hidden'); }
+
+// ═══ CHIP WAR ═══
+function startWar(m){
+  if(inWar || advOpen) { S.chipTimer=0.5; return; }
+  const tier=Math.floor(S.warsFought/2);
+  const spec=warSpec(tier);
+  const boss=CHIP_BOSSES[S.warsFought % CHIP_BOSSES.length];
+  S.warsFought++; S.stats.wars++;
+  inWar=true;
+  RT.warDot=null;
+  warBoss={
+    name:boss.name+'  ·  T'+(tier+1), icon:boss.icon, tier,
+    maxHp:Math.round(S.level*WAR.baseHpPerLevel*spec.hpMult),
+    atk:Math.round(S.level*6*spec.atkMult),
+    def:Math.round(S.level*1.2*spec.defMult),
+    t:WAR.duration, dealt:0, acc:0, bAcc:0
+  };
+  warBoss.hp=warBoss.maxHp;
+  $('warBossIcon').textContent=boss.icon;
+  $('warBossName').textContent=warBoss.name;
+  $('warResult').classList.add('hidden');
+  $('warOverlay').classList.remove('hidden');
+  log('⚠ CHIP WAR INITIATED — '+warBoss.name+' detected!','bad');
+  renderWar();
+}
+function warTick(dt,m){
+  const b=warBoss; if(!b) return;
+  b.t-=dt;
+  // burn DoT on boss (Fireball etc.)
+  if(RT.warDot && RT.warDot.t>0){
+    RT.warDot.t-=dt;
+    b.hp-=RT.warDot.dps*dt; b.dealt+=RT.warDot.dps*dt;
+    if(b.hp<=0){ b.hp=0; endWar(true,'SECTOR SECURED'); return; }
+  }
+  b.acc+=dt;
+  while(b.acc>=0.1){
+    b.acc-=0.1;
+    castSkills(m);
+    let base=atkEff(m)*dmgMult(m);
+    let dmg=Math.max(1, base - b.def)*(0.9+Math.random()*0.2);
+    if(Math.random()*100<S.crit) dmg*=S.critDmg;
+    if(Math.random()<m.doubleHit) dmg*=2;
+    b.hp-=dmg; b.dealt+=dmg;
+    warFloat((Math.random()*100<S.crit?'✸':'')+fmt(dmg));
+    if(m.dot>0) b.hp-=atkEff(m)*m.dot*0.1;
+    if(b.hp<=0){ b.hp=0; endWar(true,'SECTOR SECURED'); return; }
+  }
+  // boss retaliation
+  b.bAcc+=dt;
+  if(b.bAcc>=1.5){
+    b.bAcc=0;
+    if(Math.random()>=m.dodge){
+      const dmg=Math.max(1, b.atk - defEff(m));
+      S.hp-=dmg;
+      if(m.reflect>0){ b.hp=Math.max(0,b.hp-dmg*m.reflect); if(b.hp<=0){ endWar(true,'SECTOR SECURED'); return; } }
+      if(S.hp<=0){ die(m); return; }
+    }
+  }
+  if(b.t<=0) endWar(false,'TIME EXPIRED');
+}
+function warFloat(txt){
+  const f=document.createElement('span');
+  f.className='war-fnum'; f.textContent=txt;
+  const fr=$('warFrame');
+  f.style.left=(20+Math.random()*60)+'%'; f.style.top=(25+Math.random()*30)+'%';
+  fr.appendChild(f); setTimeout(()=>f.remove(),800);
+}
+function endWar(win, headline){
+  const b=warBoss; if(!b) return;
+  const m=mods();
+  const res=$('warResult');
+  res.classList.remove('hidden','win','lose');
+  if(win){
+    const cp=b.cpBase + Math.floor(S.level/2);
+    S.chipPoints+=cp; S.warsWon++; S.stats.wins++;
+    res.classList.add('win');
+    res.innerHTML='✔ '+headline+'<span class="rw">+'+cp+' 💠 CHIP POINTS · visit the Patriarch Shop</span>';
+    log('CHIP WAR WON — '+b.name+' destroyed. +'+cp+' Chip Points!','epic');
+    levelFlash();
+  } else {
+    res.classList.add('lose');
+    res.innerHTML='✘ WAR FAILED<span class="rw">'+headline+' — no Chip Points awarded</span>';
+    log('CHIP WAR FAILED — '+headline+'. The chip slips away...','bad');
+  }
+  inWar=false; warBoss=null;
+  S.chipTimer=WAR.cycle;
+  setTimeout(()=>{ $('warOverlay').classList.add('hidden'); }, 2400);
+  save();
+}
+
+// ═══ SAVE / LOAD ═══
+function save(){
+  if(!S) return;
+  try{
+    S.lastSave=Date.now();
+    localStorage.setItem(SAVE_KEY, JSON.stringify(S));
+    const ind=$('saveInd');
+    if(ind){ ind.textContent='saved '+nowTime(); ind.classList.add('saved');
+      setTimeout(()=>{ ind.textContent='autosave 15s'; ind.classList.remove('saved'); },1400); }
+  }catch(e){}
+}
+function load(){
+  try{
+    const raw=localStorage.getItem(SAVE_KEY);
+    if(!raw) return null;
+    const d=JSON.parse(raw);
+    const fresh=defaultState(d.race||'accretia', d.baseClass||'warrior', d.name||'Commander');
+    // deep-ish merge so new fields never break old saves
+    for(const k in fresh){ if(d[k]===undefined) d[k]=fresh[k]; }
+    d.ores=Object.assign(fresh.ores, d.ores||{});
+    d.equip=Object.assign(fresh.equip, d.equip||{});
+    d.stats=Object.assign(fresh.stats, d.stats||{});
+    d.buffs=Object.assign(fresh.buffs, d.buffs||{});
+    d.skillCd=d.skillCd||[0,0,0];
+    d.shop=d.shop||{};
+    return d;
+  }catch(e){ return null; }
+}
+function applyOffline(){
+  const away=(Date.now()-S.lastSave)/1000;
+  if(away<90) return;
+  const t=Math.min(away, 8*3600);
+  const m=mods();
+  refresh();
+  const z=ZONES[S.zone]; const mult=1+0.12*z.lvl;
+  const mob=z.mobs[1];
+  const mobHp=mob.hp*mult, mobGold=mob.g*mult, mobExp=mob.x*mult;
+  const dps=Math.max(1, S.baseAtk - mob.def*mult);
+  const kills=t / (mobHp/dps + 0.35);
+  const offMult=m.offline;
+  const g=Math.floor(kills*mobGold*(1+m.gold)*offMult);
+  const x=Math.floor(kills*mobExp*(1+m.exp)*offMult);
+  let oreGain=0;
+  if(m.sMineA>0){ oreGain=Math.floor(t*m.sMineA/S.miningDur); if(oreGain>0){ const o=ZONES[S.zone].ores; const best=o[o.length-1][0]; S.ores[best]+=oreGain; S.stats.oresMined+=oreGain; } }
+  S.gold+=g; S.stats.goldEarned+=g; S.stats.kills+=Math.floor(kills);
+  gainExp(x, true);
+  S.hp=S.maxHp; S.fuel=fuelMax(m);
+  $('offSub').textContent='You were offline for '+fmtTime(t)+' · Auto-Pilot operated at '+Math.round(offMult*100)+'% efficiency.';
+  $('offGrid').innerHTML =
+    '<div class="off-cell g"><div class="ov">+'+fmt(g)+'</div><div class="ok">GOLD</div></div>'+
+    '<div class="off-cell x"><div class="ov">+'+fmt(x)+'</div><div class="ok">EXP</div></div>'+
+    '<div class="off-cell o"><div class="ov">+'+fmt(oreGain)+'</div><div class="ok">ORE (AUTO)</div></div>';
+  $('offlineModal').classList.remove('hidden');
+  log('Welcome back — collected '+fmt(g)+' Gold and '+fmt(x)+' EXP while offline.','epic');
+}
+function resetGame(){
+  openConfirm('WIPE COMMANDER?', 'This permanently deletes your save, including Chip Points and class progress. There is no undo.', ()=>{
+    try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
+    location.reload();
+  });
+}
+
+// ═══ UI RENDER ═══
+function enterGame(withOffline){
+  document.documentElement.style.setProperty('--accent', RACES[S.race].color);
+  $('game').classList.remove('hidden');
+  refresh();
+  if(!S.mob) spawnMob();
+  buildTasks(); renderTasks();
+  buildZones(); refreshZoneLocks();
+  buildTabs(); setTab('equip');
+  bindGameEvents();
+  startLoop();
+  if(withOffline) applyOffline();
+  if(S.level>=30 && !S.adv1) setTimeout(()=>openAdv(1), 900);
+  else if(S.level>=40 && S.adv1 && !S.adv2) setTimeout(()=>openAdv(2), 900);
+  heavyRender(); render();
+}
+function buildTasks(){
+  const grid=$('taskGrid'); grid.innerHTML='';
+  for(const t of TASKS){
+    const el=document.createElement('button');
+    el.className='task-btn'; el.dataset.task=t.id; el.title=t.hint;
+    let locked=false, lockTxt='';
+    if(t.race && S.race!==t.race){ locked=true; lockTxt='🔒'; }
+    if(t.needSummon && !mods().summon){ locked=true; lockTxt='🔒'; }
+    el.classList.toggle('locked', locked);
+    el.innerHTML='<span class="ti">'+t.icon+'</span><span class="tl">'+t.label+'</span>'+(locked?'<span class="lk">'+lockTxt+'</span>':'');
+    el.onclick=()=>setTask(t.id);
+    grid.appendChild(el);
+  }
+}
+function renderTasks(){
+  [...$('taskGrid').children].forEach(el=>el.classList.toggle('on', el.dataset.task===S.task));
+  $('mauRow').classList.toggle('hidden', S.race!=='bellato');
+  const hasSummon=mods().summon;
+  $('summonRow').classList.toggle('hidden', !hasSummon);
+  if(hasSummon){
+    $('summonModeBtn').textContent = S.summonMode==='hunt' ? '🗡 HUNT MODE' : '⛏ MINE MODE';
+    const m=mods();
+    $('summonHint').textContent = S.summonMode==='hunt' ? 'DMG ×'+((1+(m.sDmgA||0)+0.35+(m.sDmgT||0)).toFixed(2)) : 'rate ×'+((1.65+(m.sMineA||0)).toFixed(2));
+  }
+}
+function buildZones(){
+  const box=$('zoneChips'); box.innerHTML='';
+  ZONES.forEach((z,i)=>{
+    const el=document.createElement('button');
+    el.className='zchip'; el.dataset.z=i;
+    el.innerHTML=z.icon+' '+z.name+' <span style="opacity:.6">L'+z.lvl+'</span>';
+    el.onclick=()=>{
+      if(S.level<z.lvl){ log(ZONES[i].name+' is locked — requires Level '+z.lvl+'.','warn'); return; }
+      if(S.zone===i) return;
+      S.zone=i; S.killCount=0; spawnMob(); RT.mineAcc=0;
+      log('Redeployed to '+z.name+'.');
+      refreshZoneLocks(); render();
+    };
+    box.appendChild(el);
+  });
+}
+let lastLockRender=-1;
+function refreshZoneLocks(){
+  if(lastLockRender===S.level && tickN%50!==0) { [...$('zoneChips').children].forEach((el,i)=>el.classList.toggle('on', i===S.zone)); return; }
+  lastLockRender=S.level;
+  [...$('zoneChips').children].forEach((el,i)=>{
+    const locked=S.level<ZONES[i].lvl;
+    el.classList.toggle('locked', locked);
+    el.classList.toggle('on', i===S.zone);
+    if(locked) el.innerHTML=ZONES[i].icon+' '+ZONES[i].name+' 🔒L'+ZONES[i].lvl;
+    else el.innerHTML=ZONES[i].icon+' '+ZONES[i].name+' <span style="opacity:.6">L'+ZONES[i].lvl+'</span>';
+  });
+}
+function buildTabs(){
+  const row=$('tabRow'); row.innerHTML='';
+  TABS.forEach(([id,label])=>{
+    const el=document.createElement('button');
+    el.className='tab-btn'; el.dataset.tab=id; el.textContent=label;
+    el.onclick=()=>setTab(id);
+    row.appendChild(el);
+  });
+}
+function setTab(id){
+  [...$('tabRow').children].forEach(el=>el.classList.toggle('on', el.dataset.tab===id));
+  ['equip','skills','stats','log','shop'].forEach(p=>{
+    const panel=$('tab'+p.charAt(0).toUpperCase()+p.slice(1));
+    panel.classList.toggle('hidden', p!==id);
+  });
+  RT.curTab=id;
+  heavyRender();
+}
+function heavyRender(){
+  if(!S) return;
+  const tab=RT.curTab||'equip';
+  if(tab==='equip') renderEquip();
+  else if(tab==='skills') renderSkills();
+  else if(tab==='stats') renderStats();
+  else if(tab==='shop') renderShop();
+}
+function renderEquip(){
+  const m=mods(); const box=$('tabEquip');
+  let html='';
+  for(const slot in EQUIP){
+    const E=EQUIP[slot]; const tier=S.equip[slot]; const maxed=tier>=10;
+    const cur=E.bonus(tier);
+    const statStr=o=>Object.entries(o).map(([k,v])=>'+'+fmt(v)+' '+k.toUpperCase()).join(' · ');
+    let right;
+    if(maxed){
+      right='<div class="forge-btn" style="opacity:.5;border-color:var(--gold);color:var(--gold)">MAX TIER</div>';
+    } else {
+      const c=forgeCost(slot,tier,m);
+      const okG=S.gold>=c.gold, okO=S.ores[c.ore]>=c.count;
+      right='<button class="forge-btn" data-forge="'+slot+'">FORGE ▸</button>'+
+        '<div class="cost-line"><span class="'+(okG?'ok':'no')+'">'+fmt(c.gold)+' 🪙</span> + <span class="'+(okO?'ok':'no')+'">'+c.count+' '+ORES[c.ore].icon+'</span></div>';
+    }
+    const deltaStr = maxed ? '' : ' → <span class="up">'+statStr(E.bonus(tier+1))+'</span>';
+    html+='<div class="slot-card"><div class="slot-ico">'+E.icon+'</div>'+
+      '<div><div class="slot-nm">'+E.label+' <span class="slot-tier">T'+tier+' · '+TIER_NAMES[tier]+'</span></div>'+
+      '<div class="slot-st">'+statStr(cur)+deltaStr+'</div>'+
+      '<div class="slot-next">Tier '+(tier+1)+' requires '+(tier<10?ORES[oreForTier(tier+1)].name:'—')+'</div></div>'+
+      '<div>'+right+'</div></div>';
+  }
+  box.innerHTML=html;
+  box.querySelectorAll('[data-forge]').forEach(b=>b.onclick=()=>forge(b.dataset.forge));
+}
+function renderSkills(){
+  const list=SKILLS[arch()]; const box=$('tabSkills');
+  let html='<div style="font-size:11px;color:var(--dim);font-family:var(--font-m);margin-bottom:10px">AUTO-CAST ENABLED · skills fire on their own while hunting and during Chip Wars</div>';
+  list.forEach((sk,i)=>{
+    const unlocked=S.level>=sk.lv;
+    const cd=S.skillCd[i], total=sk.cd*mods().cd;
+    const pct=unlocked ? Math.round((1-cd/total)*100) : 0;
+    html+='<div class="skill-card'+(unlocked?'':' locked')+'"><div class="sk-ico">'+sk.icon+'</div>'+
+      '<div><div class="sk-nm">'+sk.name+' <span class="mono" style="font-size:9px;color:var(--dim)">LV'+sk.lv+'</span></div>'+
+      '<div class="sk-ds">'+sk.desc+'</div></div>'+
+      '<div>'+(unlocked
+        ? '<div class="sk-cd"><div class="fill" style="width:'+pct+'%"></div></div><div class="sk-cdt">'+(cd>0?cd.toFixed(1)+'s':'READY')+'</div>'
+        : '<div class="sk-cdt">LOCKED<br>LV '+sk.lv+'</div>')+'</div></div>';
+  });
+  box.innerHTML=html;
+}
+function renderStats(){
+  const m=mods(); const b=BASE_CLASSES[S.race][S.baseClass];
+  const box=$('tabStats');
+  const line=(k,v,cls)=>'<div class="stat-line"><span class="k">'+k+'</span><span class="v '+(cls||'')+'">'+v+'</span></div>';
+  let passives='<div class="passive-box"><div class="pt">RACE · '+RACES[S.race].name.toUpperCase()+'</div><div class="pv">'+RACES[S.race].bonus+' — '+RACES[S.race].bonusNote+'</div></div>';
+  chain().slice(1).forEach(n=>{
+    passives+='<div class="passive-box"><div class="pt">CLASS · '+n.name.toUpperCase()+' ('+n.tag+')</div><div class="pv">'+n.passive+'</div></div>';
+  });
+  if(S.titles>0) passives+='<div class="passive-box"><div class="pt">TITLE</div><div class="pv">'+TITLES[Math.min(S.titles,TITLES.length)-1]+' — +'+(2*Math.min(S.titles,TITLES.length))+'% all gains</div></div>';
+  box.innerHTML =
+    line('ATK (effective)', fmt(atkEff(m)))+
+    line('DEF (effective)', fmt(defEff(m)))+
+    line('Max HP', fmt(S.maxHp))+
+    line('SPD', S.spd)+
+    line('CRIT / CRIT DMG', S.crit.toFixed(1)+'% / ×'+S.critDmg.toFixed(2))+
+    line('Gold bonus', '×'+(1+m.gold).toFixed(2))+
+    line('EXP bonus', '×'+(1+m.exp).toFixed(2))+
+    line('Mining time', S.miningDur.toFixed(2)+'s')+
+    line('Offline efficiency', Math.round(m.offline*100)+'%')+
+    line('Lifetime gold', fmt(S.stats.goldEarned))+
+    line('Lifetime EXP', fmt(S.stats.expEarned))+
+    line('Kills / Elites', fmt(S.stats.kills))+
+    line('Ores mined', fmt(S.stats.oresMined))+
+    line('Gear forged', S.stats.crafts)+
+    line('Chip Wars (won/fought)', S.stats.wins+' / '+S.stats.wars)+
+    line('Deaths', S.stats.deaths)+
+    passives+
+    '<div class="danger-zone"><span class="dz-t">DANGER ZONE</span><button class="danger-btn" id="wipeBtn">WIPE SAVE</button></div>';
+  $('wipeBtn').onclick=resetGame;
+}
+function renderShop(){
+  const box=$('tabShop');
+  let html='<div class="shop-head"><span style="font-family:var(--font-d);font-size:11px;letter-spacing:.22em;color:var(--muted)">PERMANENT MULTIPLIERS</span><span class="shop-bal">💠 '+fmt(S.chipPoints)+'</span></div><div class="shop-grid">';
+  for(const item of SHOP_ITEMS){
+    const lvl=S.shop[item.id]||0; const maxed=lvl>=item.max;
+    const cost=shopCost(item,lvl); const ok=S.chipPoints>=cost;
+    let extra='';
+    if(item.id==='title' && lvl>0) extra=' <span style="color:var(--gold);font-size:9.5px">"'+TITLES[lvl-1]+'"</span>';
+    html+='<div class="shop-item'+(maxed?' maxed':'')+'">'+
+      '<div class="si-top"><span class="si-ico">'+item.icon+'</span><span class="si-nm">'+item.name+extra+'</span><span class="si-lv">Lv'+lvl+'/'+item.max+'</span></div>'+
+      '<div class="si-ds">'+item.desc+'</div>'+
+      (maxed
+        ? '<button class="si-buy" disabled>MAXED OUT</button>'
+        : '<button class="si-buy" data-buy="'+item.id+'" '+(ok?'':'disabled')+'>'+(ok?'BUY':'NEED')+' · '+fmt(cost)+' 💠</button>')+
+      '</div>';
+  }
+  html+='</div><div style="margin-top:10px;font-size:10.5px;color:var(--dim);font-family:var(--font-m)">Earn 💠 Chip Points by winning Chip Wars every 10 minutes.</div>';
+  box.innerHTML=html;
+  box.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buyShop(b.dataset.buy));
+}
+function buyShop(id){
+  const item=SHOP_ITEMS.find(i=>i.id===id);
+  const lvl=S.shop[id]||0; if(lvl>=item.max) return;
+  const cost=shopCost(item,lvl);
+  if(S.chipPoints<cost) return;
+  S.chipPoints-=cost; S.shop[id]=lvl+1;
+  if(id==='title' && S.shop.title<=TITLES.length){
+    log('War Title unlocked: "'+TITLES[S.shop.title-1]+'" (+2% all gains)','epic');
+  } else {
+    log('Patriarch Shop: '+item.name+' → Lv'+S.shop[id],'good');
+  }
+  refresh(); renderShop(); render(); save();
+}
+function renderLog(){
+  const box=$('tabLog');
+  box.innerHTML='<div id="logList">'+S.log.map(e=>'<div class="log-e '+e.cls+'"><span class="lt">'+e.t+'</span>'+e.msg+'</div>').join('')+'</div>';
+}
+function render(){
+  if(!S) return;
+  const m=mods();
+  // top bar
+  $('tbIcon').textContent=RACES[S.race].icon;
+  $('tbName').textContent=S.name;
+  const ttl=$('tbTitle');
+  if(S.titles>0){ ttl.classList.remove('hidden'); ttl.textContent='« '+TITLES[Math.min(S.titles,TITLES.length)-1]+' »'; }
+  else ttl.classList.add('hidden');
+  $('tbLv').textContent=S.level;
+  const need=expNeed(S.level);
+  $('expFill').style.width=clamp(S.exp/need*100,0,100)+'%';
+  $('expText').textContent=fmt(S.exp)+' / '+fmt(need)+' XP';
+  $('goldVal').textContent=fmt(S.gold);
+  const totalOre=Object.values(S.ores).reduce((a,b)=>a+b,0);
+  $('oreVal').textContent=fmt(totalOre);
+  $('oreChip').title=Object.entries(S.ores).map(([k,v])=>ORES[k].name+': '+fmt(v)).join('\n');
+  $('cpVal').textContent=fmt(S.chipPoints);
+  $('warTime').textContent=fmtTime(S.chipTimer);
+  $('warChip').classList.toggle('hot', S.chipTimer<60 && !inWar);
+  // character card
+  const cc=currentClass();
+  $('avatar').textContent=RACES[S.race].icon;
+  $('avatarSub').textContent=cc.icon;
+  $('tierStars').textContent = S.adv2 ? '★★' : S.adv1 ? '★' : '';
+  $('className').textContent=cc.name;
+  $('ccRace').textContent=RACES[S.race].name.toUpperCase()+' · '+BASE_CLASSES[S.race][S.baseClass].name.toUpperCase();
+  $('ccPassive').textContent = S.adv2||S.adv1 ? cc.passive : 'Base class — reach Lv30 to specialize';
+  const hpPct=clamp(S.hp/S.maxHp*100,0,100);
+  $('hpFill').style.width=hpPct+'%';
+  $('hpText').textContent=fmt(S.hp)+' / '+fmt(S.maxHp)+(S.dead?' — REBOOTING':'');
+  $('hpBar').classList.toggle('low', hpPct<30);
+  $('stAtk').textContent=fmt(atkEff(m));
+  $('stDef').textContent=fmt(defEff(m));
+  $('stSpd').textContent=S.spd;
+  $('stCrit').textContent=S.crit.toFixed(1)+'%';
+  // task bar
+  const z=ZONES[S.zone];
+  const taskInfo={ hunt:['🗡️','HUNT · '+z.name], mine:['⛏️','MINE · '+z.name], rest:['💤','REST · REPAIRING'], mau:['🤖','MAU SORTIE · '+z.name], summon:['🌑','SUMMON · '+(S.summonMode==='hunt'?'HUNTING':'MINING')] }[S.task]||['🗡️','HUNT'];
+  if(S.dead) { taskInfo[0]='💀'; taskInfo[1]='DEFEATED · REBOOT '+Math.ceil(S.deadT)+'s'; }
+  $('taskIcon').textContent=taskInfo[0];
+  $('taskLabel').textContent=taskInfo[1];
+  let pct=100;
+  if(S.task==='mine'||(S.task==='summon'&&S.summonMode==='mine')) pct=clamp((RT.mineAcc||0)/S.miningDur*100,0,100);
+  else if(S.task==='rest') pct=hpPct;
+  else if(S.mob && (S.task==='hunt'||S.task==='mau'||(S.task==='summon'))) pct=clamp(100-S.mob.hp/S.mob.maxHp*100,0,100);
+  $('taskPct').textContent=Math.floor(pct)+'%';
+  $('taskFill').style.width=pct+'%';
+  $('taskBox').classList.toggle('active', !S.dead);
+  // fuel + mob
+  if(S.race==='bellato'){
+    $('fuelFill').style.width=clamp(S.fuel/fuelMax(m)*100,0,100)+'%';
+    $('fuelVal').textContent=Math.floor(S.fuel)+'/'+fuelMax(m);
+  }
+  $('killCount').textContent=fmt(S.killCount);
+  if(S.mob){
+    $('mobIcon').textContent=S.mob.icon;
+    $('mobName').textContent=S.mob.name;
+    $('mobTag').textContent=(S.mob.elite?'☠ ELITE · ':'')+'ATK '+fmt(S.mob.atk)+' · DEF '+fmt(S.mob.def);
+    $('mobFill').style.width=clamp(S.mob.hp/S.mob.maxHp*100,0,100)+'%';
+    $('mobHpText').textContent=fmt(Math.max(0,S.mob.hp))+' / '+fmt(S.mob.maxHp);
+  }
+  // war overlay
+  if(inWar && warBoss){ renderWar(); }
+}
+function renderWar(){
+  const b=warBoss; if(!b) return;
+  $('warBossFill').style.width=clamp(b.hp/b.maxHp*100,0,100)+'%';
+  $('warBossHp').textContent=fmt(Math.max(0,b.hp))+' / '+fmt(b.maxHp);
+  $('warTimeFill').style.width=clamp(b.t/WAR.duration*100,0,100)+'%';
+  $('warClock').textContent=Math.max(0,b.t).toFixed(1);
+  const elapsed=WAR.duration-Math.max(0,b.t);
+  $('warDps').textContent= elapsed>1 ? fmt(b.dealt/elapsed) : '0';
+}
+function bindGameEvents(){
+  $('saveNow').onclick=()=>{ save(); log('Progress saved manually.','good'); };
+  $('summonModeBtn').onclick=()=>{
+    S.summonMode = S.summonMode==='hunt' ? 'mine' : 'hunt';
+    RT.mineAcc=0;
+    log('Summon re-tasked: '+(S.summonMode==='hunt'?'hunting':'mining')+'.');
+    renderTasks();
+  };
+  $('advConfirm').onclick=confirmAdv;
+  $('offClose').onclick=()=>$('offlineModal').classList.add('hidden');
+  $('cfYes').onclick=()=>{ $('confirmModal').classList.add('hidden'); if(confirmCb) confirmCb(); confirmCb=null; };
+  $('cfNo').onclick=()=>{ $('confirmModal').classList.add('hidden'); confirmCb=null; };
+}
+function openConfirm(title, body, cb){
+  $('cfTitle').textContent=title; $('cfBody').textContent=body; confirmCb=cb;
+  $('confirmModal').classList.remove('hidden');
+}
+
+// ═══ INIT ═══
+$('deployBtn').addEventListener('click', deploy);
+$('nameInput').addEventListener('keydown', e=>{ if(e.key==='Enter' && !$('deployBtn').disabled) deploy(); });
+
+const saved = load();
+if(saved){
+  S = saved;
+  $('creation').classList.add('hidden');
+  enterGame(true);
+} else {
+  showCreation();
+}
+</script>
+</body>
 </html>
