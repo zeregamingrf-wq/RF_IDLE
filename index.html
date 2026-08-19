@@ -2201,6 +2201,11 @@ function heavyRender(){
 }
 function renderEquip(){
   const m=mods(); const box=$('tabEquip');
+  // signature render: rebuild ONLY when gear/drops change — affordability is patched in place
+  let sig=''; for(const s in S.gear){ const it=S.gear[s]; sig+=s+':'+(it?it.name+'|'+it.tier+'|'+it.power+'|'+it.r:'-')+';'; }
+  sig+='d:'+S.drops.map(d=>d.n+d.p).join(',')+'#'+m.loot;
+  if(sig===RT.equipSig){ equipLive(); return; }
+  RT.equipSig=sig;
   const statStr=o=>Object.entries(o).filter(([k,v])=>v).map(([k,v])=>'+'+fmt(v)+' '+k.toUpperCase()).join(' · ');
   let html='<div class="drop-info">⚔ Gear is <b>farmed from monsters</b> — drop rate <b>'+Math.round(14*(1+m.loot))+'%</b> per kill · Elites always drop.<br>Drops land in your <b>SALVAGE</b> tab sack: <b>you</b> decide what to equip. Forge worn gear with Gold + farmed ore.';
   if(S.drops.length){
@@ -2234,8 +2239,22 @@ function renderEquip(){
   box.innerHTML=html;
   box.querySelectorAll('[data-forge]').forEach(b=>b.onclick=()=>upgradeGear('eq',b.dataset.forge));
 }
+function equipLive(){   // cheap per-tick patch: no DOM rebuild, no animation restarts
+  for(const slot in S.gear){
+    const b=document.querySelector('#tabEquip [data-forge="'+slot+'"]'); if(!b) continue;
+    const it=S.gear[slot]; if(!it||it.tier>=10) continue;
+    const c=gearUpgradeCost(it);
+    const ok=S.gold>=c.gold && (S.ores[c.ore]||0)>=c.count;
+    if(b.disabled===ok) b.disabled=!ok;
+    const label='FORGE T'+(it.tier+1)+'<br>'+fmt(c.gold)+' 🪙 + '+c.count+' '+ORES[c.ore].icon;
+    if(b.dataset.lb!==label){ b.dataset.lb=label; b.innerHTML=label; }
+  }
+}
 function renderSalvage(){
   const m=mods(); const box=$('tabSalv');
+  const sig=S.inv.map(it=>it.name+'|'+it.power+'|'+it.tier+'|'+it.r).join(';')+'#'+S.inv.length+'#'+Object.values(S.gear).map(g=>g?g.power:0).join(',');
+  if(sig===RT.salvSig){ salvLive(); return; }
+  RT.salvSig=sig;
   const cap=S.invCap;
   const sorted=S.inv.map((it,i)=>({it,i})).sort((a,b)=>b.it.power-a.it.power);
   const full=S.inv.length>=cap;
@@ -2273,8 +2292,30 @@ function renderSalvage(){
   box.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>salvageItem(+b.dataset.sv));
   box.querySelectorAll('[data-bulk]').forEach(b=>b.onclick=()=>salvageBulk(+b.dataset.bulk));
 }
+function salvLive(){    // cheap per-tick patch — keeps hover states & animations intact
+  document.querySelectorAll('#tabSalv [data-up]').forEach(b=>{
+    const it=S.inv[+b.dataset.up]; if(!it||it.tier>=10) return;
+    const c=gearUpgradeCost(it);
+    const ok=S.gold>=c.gold && (S.ores[c.ore]||0)>=c.count;
+    if(b.disabled===ok) b.disabled=!ok;
+    const label='FORGE '+fmt(c.gold)+'🪙·'+c.count+ORES[c.ore].icon;
+    if(b.dataset.lb!==label){ b.dataset.lb=label; b.innerHTML=label; }
+  });
+  const counts=[0,0,0,0]; S.inv.forEach(it=>counts[it.r]++);
+  const bases=['SALVAGE ALL STANDARD','…+RARE','…+EPIC'];
+  [0,1,2].forEach(r=>{
+    const b=document.querySelector('#tabSalv [data-bulk="'+r+'"]'); if(!b) return;
+    const n=counts.slice(0,r+1).reduce((a,v)=>a+v,0);
+    b.disabled = n===0;
+    const label=n? bases[r]+' ('+n+')' : bases[r];
+    if(b.textContent!==label) b.textContent=label;
+  });
+}
 function renderSkills(){
   const all=SKILLS[arch()]; const box=$('tabSkills');
+  const sig=S.skillLv.join(',')+'#'+S.level+'#'+arch();
+  if(sig===RT.skillSig){ skillsLive(); return; }
+  RT.skillSig=sig;
   let html='<div style="font-size:11px;color:var(--dim);font-family:var(--font-m);margin-bottom:10px">ACTIVES auto-cast on your turn · PASSIVES are always on · rank up with <span style="color:var(--gold)">GOLD</span> (+ rare ore at Rank 6+)</div>';
   const card=(sk,k,isAct)=>{
     const unlocked=S.level>=sk.lv;
@@ -2289,7 +2330,7 @@ function renderSkills(){
       else fx='+'+Math.round(e.pct*100)+'% <span class="next">→ +'+Math.round(n.pct*100)+'%</span>'+(sk.dur?' · '+sk.dur+'s':'');
       const cd=S.skillCd[isAct? k : 0], total=e.cd*mods().cd;
       const pct=unlocked?Math.round((1-cd/total)*100):0;
-      fx+='<div class="sk-cd"><div class="fill" style="width:'+pct+'%"></div></div><div class="sk-cdt">'+(unlocked?(cd>0?cd.toFixed(1)+'s':'READY'):'')+'</div>';
+      fx+='<div class="sk-cd"><div class="fill" data-cdf="'+k+'" style="width:'+pct+'%"></div></div><div class="sk-cdt" data-cdt="'+k+'">'+(unlocked?(cd>0?cd.toFixed(1)+'s':'READY'):'')+'</div>';
     } else {
       const unit = sk.type==='crit'||sk.type==='spdFlat' ? '' : '%';
       const val = (sk.type==='crit'||sk.type==='spdFlat') ? (sk.per*lv).toFixed(1) : Math.round(sk.per*lv*100);
@@ -2316,6 +2357,24 @@ function renderSkills(){
   all.passive.forEach((sk,i)=>{ html+=card(sk,3+i,false); });
   box.innerHTML=html;
   box.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>upgradeSkill(+b.dataset.up));
+}
+function skillsLive(){  // live cooldown bars + affordability, no rebuild
+  const all=SKILLS[arch()];
+  all.active.forEach((sk,k)=>{
+    if(S.level<sk.lv) return;
+    const lv=S.skillLv[k]||1, e=skillEff(sk,lv);
+    const cd=S.skillCd[k]||0, total=e.cd*mods().cd;
+    const f=document.querySelector('#tabSkills [data-cdf="'+k+'"]');
+    if(f) f.style.width=Math.round((1-cd/total)*100)+'%';
+    const t=document.querySelector('#tabSkills [data-cdt="'+k+'"]');
+    if(t){ const txt=cd>0?cd.toFixed(1)+'s':'READY'; if(t.textContent!==txt) t.textContent=txt; }
+    const b=document.querySelector('#tabSkills [data-up="'+k+'"]');
+    if(b){
+      const gold=skillGoldCost(sk,lv), ore=skillOreCost(lv);
+      const ok=S.gold>=gold && (!ore || (S.ores[ore.type]||0)>=ore.count);
+      if(b.disabled===ok) b.disabled=!ok;
+    }
+  });
 }
 function renderStats(){
   const m=mods();
@@ -2355,6 +2414,9 @@ function renderStats(){
 }
 function renderShop(){
   const box=$('tabShop');
+  const sig=S.chipPoints+'#'+SHOP_ITEMS.map(i=>S.shop[i.id]||0).join(',');
+  if(sig===RT.shopSig) return;
+  RT.shopSig=sig;
   let html='<div class="shop-head"><span style="font-family:var(--font-d);font-size:11px;letter-spacing:.22em;color:var(--muted)">PERMANENT MULTIPLIERS</span><span class="shop-bal">💠 '+fmt(S.chipPoints)+'</span></div><div class="shop-grid">';
   for(const item of SHOP_ITEMS){
     const lvl=S.shop[item.id]||0; const maxed=lvl>=item.max;
