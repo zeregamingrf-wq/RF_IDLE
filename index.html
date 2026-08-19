@@ -1204,9 +1204,9 @@ const NOUNS = {
 };
 const SLOT_ICO = { weapon:'🗡️', armor:'🛡️', accessory:'💍', jetpack:'🚀' };
 const MOB_RANKS = [
-  { label:'NORMAL', tag:'', gold:1, exp:1, drop:0.08 },
-  { label:'RARE', tag:'✦ ', gold:2, exp:1.8, drop:0.30 },
-  { label:'EPIC', tag:'☠ ', gold:3.5, exp:3, drop:0.75 }
+  { label:'NORMAL', tag:'', gold:1, exp:1, drop:0.05 },
+  { label:'RARE', tag:'✦ ', gold:2, exp:1.8, drop:0.12 },
+  { label:'EPIC', tag:'☠ ', gold:3.5, exp:3, drop:0.20 }
 ];
 const SUFFIXES = ['of the Patriarch','of Novus','of the Chip War','of Annihilation','of the Silent Void'];
 
@@ -2651,7 +2651,7 @@ function applyOffline(){
   const offMult=m.offline;
   const g=Math.floor(kills*mobGold*(1+m.gold)*offMult);
   const x=Math.floor(kills*mobExp*(1+m.exp)*offMult);
-  const salvage=Math.floor(kills*0.14*6*(1+m.gold)*offMult);   // estimated salvaged drops
+  const salvage=Math.floor(kills*0.05*6*(1+m.gold)*offMult);   // estimated salvaged drops (5% drop rate)
   let oreGain=0;
   if(m.sMineA>0){ oreGain=Math.floor(t*m.sMineA/S.miningDur); if(oreGain>0){ const o=ZONES[S.zone].ores; const best=o[o.length-1][0]; S.ores[best]+=oreGain; S.stats.oresMined+=oreGain; } }
   S.gold+=g+salvage; S.stats.goldEarned+=g+salvage; S.stats.kills+=Math.floor(kills);
@@ -2778,14 +2778,13 @@ function heavyRender(){
   else if(tab==='shop') renderShop();
 }
 function renderEquip(){
-  const m=mods(); const box=$('tabEquip');
+  const box=$('tabEquip');
   // signature render: rebuild ONLY when gear changes — affordability is patched in place
   let sig=''; for(const s in S.gear){ const it=S.gear[s]; sig+=s+':'+(it?it.name+'|'+it.tier+'|'+it.power+'|'+it.r:'-')+';'; }
-  sig+='l:'+m.loot;
   if(sig===RT.equipSig){ equipLive(); return; }
   RT.equipSig=sig;
   const statStr=o=>Object.entries(o).filter(([k,v])=>v).map(([k,v])=>'+'+fmt(v)+' '+k.toUpperCase()).join(' · ');
-  let html='<div class="drop-info">⚔ Gear is <b>farmed from monsters</b> — drop rate <b>'+Math.round(8*(1+m.loot))+'%</b> per kill · epic-rank mobs 75%.<br>Rarity ladder: <span class="dr0">COMMON</span> · <span class="dr1">RARE</span> · <span class="dr2">UNIQUE (Lv30+)</span> · <span class="dr3">EPIC (Lv40+)</span> · <span class="dr4">LEGENDARY (Lv50+ · 1/1000)</span>.<br>Drops land in your <b>INVENTORY</b>: <b>you</b> decide what to equip. Forge worn gear with Gold + materials.</div>';
+  let html='';
   for(const slot in {weapon:1,armor:1,accessory:1,jetpack:1}){
     const it=S.gear[slot];
     const ico = SLOT_ICO[slot];
@@ -2843,7 +2842,7 @@ function renderSalvage(){
   html+='</div><div class="inv-sect">🗡 GEAR SACK <span class="hint">equip · forge · salvage — your call</span></div>';
   html+='<div class="drop-info">🎁 Farmed gear piles up here. <b>EQUIP</b> to wear it · <b>FORGE</b> with Gold + materials to raise its tier (max T10) · <b>SALVAGE</b> for Gold, with a chance of ore back. <b class="dr4">LEGENDARY</b> & high-tier pieces salvage richest — hoard or scrap, Commander.</div>';
   if(!S.inv.length){
-    html+='<div class="inv-empty">SACK EMPTY — go hunt. Gear is scarce: each kill has only a '+Math.round(8*(1+m.loot))+'% chance to drop · epic-rank mobs are the reliable source.</div>';
+    html+='<div class="inv-empty">SACK EMPTY — go hunt. Gear is scarce: '+Math.round(5*(1+m.loot))+'% per kill · ✦ RARE '+Math.round(12*(1+m.loot))+'% · ☠ EPIC '+Math.round(20*(1+m.loot))+'%.</div>';
   } else {
     html+='<div class="inv-grid">';
     for(const {it,i} of sorted){
@@ -2986,7 +2985,7 @@ function renderStats(){
     line('Gold bonus', '×'+(1+m.gold).toFixed(2))+
     line('EXP bonus', '×'+(1+m.exp).toFixed(2))+
     line('Mining time', S.miningDur.toFixed(2)+'s')+
-    line('Drop rate', Math.round(14*(1+m.loot))+'% per kill')+
+    line('Drop rate', Math.round(5*(1+m.loot))+'% per kill')+
     line('Offline efficiency', Math.round(m.offline*100)+'%')+
     line('Gear power (total)', gearPow)+
     line('Equipment drops found', fmt(S.stats.drops)+' · best PWR '+fmt(S.stats.bestPow))+
