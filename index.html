@@ -1105,6 +1105,37 @@ function mods(){
   return m;
 }
 
+// ═══ DATA: ELEMENTS (Fire > Water > Wind > Earth > Fire) ═══
+const ELEMENTS={
+ normal:{icon:'⚪',name:'NORMAL',c:'#b8b8b0',beats:null},
+ fire:{icon:'🔥',name:'FIRE',c:'#ff6a3d',beats:'water'},
+ water:{icon:'💧',name:'WATER',c:'#54c8ff',beats:'wind'},
+ wind:{icon:'🌪️',name:'WIND',c:'#7ce7c0',beats:'earth'},
+ earth:{icon:'⛰️',name:'EARTH',c:'#d8b25c',beats:'fire'}};
+const ELEM_ORDER=['normal','fire','water','wind','earth'];
+const ZONE_EL=[
+ ['fire','earth','fire'],      // Sette Desert
+ ['earth','water','earth'],    // Crag Mine
+ ['wind','wind','earth'],      // Vantage Pass
+ ['fire','wind','water'],      // Ether Dungeon
+ ['fire','fire','earth'],      // Battlefield D
+ ['water','water','wind'],     // Glacier Abyss
+ ['fire','fire','earth'],      // Magma Citadel
+ ['wind','water','fire']];     // Entropy Rift
+const BOSS_EL=['fire','water','wind','earth','fire','water','wind','earth'];
+function foeElem(){
+ if(inWar&&warBoss)return warBoss.el||'normal';
+ return (S&&S.mob&&S.mob.el)||'normal'}
+function elMult(){
+ if(!S)return 1;
+ const a=S.ammoSel||'normal',d=foeElem();
+ if(a==='normal'||d==='normal')return 1;
+ if(ELEMENTS[a].beats===d)return 1.2;
+ if(ELEMENTS[d].beats===a)return 0.8;
+ return 1}
+function elemTag(el){const E=ELEMENTS[el]||ELEMENTS.normal;return E.icon+' '+E.name}
+function ammoCost(){return Math.round(400*(1+S.level*0.03))}
+
 // ═══ DATA: ZONES (8 zones × 3 mobs) ═══
 const ZONE_BG=[
  'https://image.qwenlm.ai/generated-images/1ed085f0-f21a-4eb0-a99d-c653e36ad917/_result.png',   // Sette Desert — sand-gold dusk
@@ -1700,7 +1731,7 @@ function atkEff(m){let v=S.baseAtk*(1+(S.buffs.atkT>0?S.buffs.atk:0));
  if(m.berserk>0&&S.hp<S.maxHp*0.5)v*=1+m.berserk;return v}
 function defEff(m){return S.defBase*(1+(S.buffs.defT>0?S.buffs.def:0))}
 function dmgMult(m){let v=1+(m.sDmgA||0);
- if(S.task==='summon'&&S.summonMode==='hunt')v+=0.35+(m.sDmgT||0);return v}
+ if(S.task==='summon'&&S.summonMode==='hunt')v+=0.35+(m.sDmgT||0);return v*elMult()}
 function fuelMax(m){return 100+25*(S.shop.fuel||0)}
 function pTurnRate(){return(44+S.spd*1.2)*siegeSpdMult()}
 
