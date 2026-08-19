@@ -168,7 +168,7 @@ button{font-family:inherit;cursor:pointer;background:none;border:none;color:inhe
 .stage{position:relative;height:252px;margin-top:9px;border:1px solid var(--line);overflow:hidden;background:#0e0e11;--zc:#e0b070;--zbg:none}
 .st-bgimg{position:absolute;inset:-5% -3%;overflow:hidden;pointer-events:none}
 .st-bgimg::before,.st-bgimg::after{content:'';position:absolute;inset:0;background-size:cover;background-position:center 62%}
-.st-bgimg::before{background-image:linear-gradient(180deg,#141018 0%,#1c1420 55%,#120e14 100%),var(--zbg)}
+.st-bgimg::before{background-image:var(--zbg),linear-gradient(180deg,#141018 0%,#1c1420 55%,#120e14 100%)}
 .st-bgimg::after{background-image:var(--zbg);opacity:0;transition:opacity .34s ease;animation:kenburns 26s ease-in-out infinite alternate}
 .st-bgimg.swap::after{opacity:1}
 @keyframes kenburns{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.1) translate(-1.4%,1%)}}
