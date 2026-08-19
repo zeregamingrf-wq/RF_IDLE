@@ -303,6 +303,18 @@ body.nomotion .sprite svg .legs{animation:none}
 .hud-skill.locked .hs-ico{filter:grayscale(1) brightness(.8)}
 .hud-skill.castflash{animation:hudCast .45s ease}
 @keyframes hudCast{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 80%,transparent)}100%{box-shadow:0 0 20px 3px transparent}}
+/* weapon skill kit — second HUD row, keyed to the equipped weapon */
+.st-wskills{position:absolute;top:52px;left:8px;display:flex;gap:5px;z-index:6}
+.hud-wskill{position:relative;width:40px;height:34px;border:1px solid var(--line);background:rgba(10,10,12,.72);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;transition:border-color .25s,box-shadow .25s}
+.hud-wskill .hs-cd{position:absolute;inset:0;background:conic-gradient(rgba(4,4,6,.82) calc(var(--p,0)*1turn), transparent 0)}
+.hud-wskill .hs-ico{font-size:12px;line-height:1;position:relative}
+.hud-wskill .hs-t{font-size:7px;letter-spacing:.02em;color:var(--muted);min-height:8px;position:relative}
+.hud-wskill.ready{border-color:color-mix(in srgb,var(--gold) 55%,var(--line));box-shadow:0 0 9px -4px var(--gold)}
+.hud-wskill.ready .hs-t{color:var(--gold)}
+.hud-wskill.locked{opacity:.45}
+.hud-wskill.locked .hs-ico{filter:grayscale(1) brightness(.7)}
+.hud-wskill.castflash{animation:hudCast .45s ease}
 body.nomotion .hud-skill{transition:none}
 body.nomotion .hud-skill.castflash{animation:none}
 /* ── bound Animus companion on the battle stage ── */
@@ -916,6 +928,7 @@ body.nomotion #stage.shakeS,body.nomotion #stage.shakeL,body.nomotion .war-frame
         </div>
         <div class="st-vs" id="stVs">VS</div>
         <div class="st-skills" id="stSkills"></div>
+        <div class="st-wskills" id="stWSkills"></div>
         <div class="st-animus hidden" id="spAnimus" title="Bound Animus"></div>
         <button class="st-kit mono hidden" id="stKit" title="Accretia Gunner field rig — +35% DMG · +30% attack speed · −15% DEF for 20s">
           <span class="kit-h">🔧 SIEGE KIT <b id="kitTxt">READY</b></span>
@@ -1296,7 +1309,69 @@ const NOUNS = {
   accessory:['Copper Band','Iron Charm','Tempered Loop','Forged Core','Refined Circuit','Sacred Sigil','Glorious Halo','Mythric Eye','Void-touched Crown','CHIPFORGED Singularity'],
   jetpack:['Sputter Pack','Kerosene Rig','Tempered Thrusters','Forged Vector Frame','Refined Ion Harness','Sacred Gale Wings','Glorious Booster Lattice','Mythric Comet Rig','Void-touched Skybreaker','CHIPFORGED Singularity Drive']
 };
-const SLOT_ICO = { weapon:'🗡️', armor:'🛡️', accessory:'💍', jetpack:'🚀' };
+const SLOT_ICO = { weapon:'🗡️', armor:'🛡️', accessory:'💍', jetpack:'🚀', shield:'🛡️' };
+
+// ═══ DATA: WEAPON SPECIALIZATION — items match class discipline ═══
+// melee → sword / axe / mace · ranged → bow / gun (Accretia Gunner: + launcher) · caster & heal → staff (2H) / wand (1H + shield)
+const WEAPONS = {
+  sword:   { ico:'🗡️', label:'SWORD',    two:false },
+  axe:     { ico:'🪓', label:'AXE',      two:false },
+  mace:    { ico:'🔨', label:'MACE',     two:false },
+  bow:     { ico:'🏹', label:'BOW',      two:true  },
+  gun:     { ico:'🔫', label:'GUN',      two:true  },
+  launcher:{ ico:'🚀', label:'LAUNCHER', two:true, accGunner:true },
+  staff:   { ico:'🔮', label:'STAFF',    two:true  },
+  wand:    { ico:'✨', label:'WAND',     two:false }
+};
+function allowedWeaponTypes(){
+  if(!S) return ['sword'];
+  const a=arch();
+  if(a==='melee') return ['sword','axe','mace'];
+  if(a==='ranged'){
+    const t=['bow','gun'];
+    if(S.race==='accretia' && S.adv1==='gunner') t.push('launcher');   // Accretia field artillery, Gunner-line only
+    return t;
+  }
+  return ['staff','wand'];   // caster + heal disciplines
+}
+function isCasterDiscipline(){ const a=arch(); return a==='caster'||a==='heal'; }
+function slotIco(it){
+  if(!it) return '❔';
+  if(it.slot==='weapon') return WEAPONS[it.wtype||'sword'].ico;
+  if(it.slot==='shield') return '🛡️';
+  return SLOT_ICO[it.slot]||'🗡️';
+}
+const WEAP_NAMES = {
+  sword:['Rusty Blade','Iron Saber','Steel Longsword','Knight Claymore','Runed Falchion','War Reaver','Void Edge','Mythric Fang','Ascendant Annihilator','Chipforged Worldsplitter'],
+  axe:['Crude Hatchet','Iron Axe','Steel Splitter','War Cleaver','Runed Labrys','Berserker Feller','Void Cleaver','Mythric Mangler','Ascendant Ruinbringer','Chipforged Skullrender'],
+  mace:['Bent Cudgel','Iron Mace','Steel Maul','Knight Flail','Runed Crusher','War Pulverizer','Void Smashhammer','Mythric Breaker','Ascendant Comet Maul','Chipforged Starcrusher'],
+  bow:['Worn Shortbow','Iron Recurve','Steel Longbow','Knight Greatbow','Runed Windcaller','War Piercer','Void String','Mythric Heartseeker','Ascendant Skyrender','Chipforged Starbow'],
+  gun:['Jam-prone Pistol','Iron Revolver','Steel Sidearm','Knight Magshot','Runed Burstpistol','War Hellfire','Void Deadeye','Mythric Railpistol','Ascendant Vortex Gun','Chipforged Nova Cannon'],
+  launcher:['Scrap Tube','Iron Mortar','Steel Howitzer','Knight Bombard','Runed Siege Tube','War Annihilator','Void Devastator','Mythric Obliterator','Ascendant Doomsday Tube','Chipforged Extinction Rig'],
+  staff:['Gnarled Rod','Ironwood Staff','Steelcore Stave','Knight Arcanist Rod','Runed Conduit','War Archstaff','Void Scepter','Mythric Oracle Staff','Ascendant Cosmic Stave','Chipforged Infinity Staff'],
+  wand:['Splintered Twig','Iron Baton','Steel Focus Wand','Knight Hexrod','Runed Sparkler','War Lash Wand','Void Needle','Mythric Comet Wand','Ascendant Prism Rod','Chipforged Singularity Wand'],
+  shield:['Wooden Buckler','Iron Kite Shield','Steel Aegis','Knight Bulwark','Runed Ward','War Bastion','Void Sentinel','Mythric Rampart','Ascendant Guardian Wall','Chipforged Immortal Gate']
+};
+// Weapon skill kits — one per weapon type · power & name scale with the weapon's TIER
+const TIER_ADJ = ['','Keen','Refined','War','Runed','Tempered','Void','Mythic','Ascendant','Chipforged'];
+const WEAP_SKILLS = {
+  sword:[ {ico:'⚔️',n:'Slash',mult:1.6,cd:6},{ico:'🌪️',n:'Whirlwind',mult:2.3,cd:12},{ico:'✨',n:'Blade Dance',mult:3.1,cd:18} ],
+  axe:[   {ico:'🪓',n:'Cleave',mult:1.8,cd:6},{ico:'💢',n:'Skull Splitter',mult:2.6,cd:12},{ico:'☄️',n:"Executioner's Arc",mult:3.5,cd:18} ],
+  mace:[  {ico:'🔨',n:'Crush',mult:1.5,cd:6},{ico:'🌋',n:'Ground Pound',mult:2.3,cd:12},{ico:'🛡️',n:'Bulwark Stance',mult:0,cd:15,buffDef:0.30,buffT:8} ],
+  bow:[   {ico:'🏹',n:'Piercing Shot',mult:1.5,cd:6},{ico:'🎯',n:'Triple Shot',mult:2.2,cd:11},{ico:'🌠',n:'Arrow Rain',mult:3.0,cd:17} ],
+  gun:[   {ico:'🔫',n:'Quickdraw',mult:1.3,cd:5},{ico:'💥',n:'Headshot',mult:2.4,cd:11},{ico:'🌟',n:'Deadeye Burst',mult:3.2,cd:17} ],
+  launcher:[ {ico:'🚀',n:'Rocket Strike',mult:2.8,cd:10},{ico:'☄️',n:'Cluster Barrage',mult:3.6,cd:16},{ico:'💣',n:'Warhead Volley',mult:4.6,cd:22} ],
+  staff:[ {ico:'🔮',n:'Arcane Bolt',mult:1.9,cd:6},{ico:'⚡',n:'Chain Lightning',mult:2.7,cd:12},{ico:'🌌',n:'Meteor Fall',mult:3.8,cd:18} ],
+  wand:[  {ico:'✨',n:'Spark',mult:1.2,cd:5},{ico:'🌙',n:'Spirit Lash',mult:1.8,cd:10},{ico:'💫',n:'Mana Surge',mult:2.5,cd:15} ]
+};
+function weapSkillEff(wtype, i, tier){
+  const sk=WEAP_SKILLS[wtype][i], t=tier||1;
+  return { sk, mult:(sk.mult||0)*(1+0.12*(t-1)), cd:Math.max(4, sk.cd*(1-0.03*(t-1))) };
+}
+function weapSkillName(wtype, i, tier){
+  const adj=TIER_ADJ[clamp(tier||1,1,10)-1];
+  return (adj?adj+' ':'')+WEAP_SKILLS[wtype][i].n;
+}
 const MOB_RANKS = [
   { label:'NORMAL', tag:'', gold:1, exp:1, drop:0.05 },
   { label:'RARE', tag:'✦ ', gold:2, exp:1.8, drop:0.12 },
@@ -1605,14 +1680,66 @@ const WEAP_TINT = [
   { b:'#ffd257', e:'#b8891a', g:'#fff3c4', burn:0 },
   { b:'#ffd257', e:'#b8891a', g:'#fff3c4', burn:1 }
 ];
+// one silhouette per weapon discipline — every model takes the rarity gradient + legendary fire
+const WEAPON_MODELS = {
+  sword:(u,t)=>'<path d="M32 70 L76 14 L84 20 L42 78 Z" fill="url(#'+u+'B)" stroke="'+t.e+'" stroke-width="1.2"/>'
+    +'<path d="M37 69 L77 19" stroke="'+t.g+'" stroke-width="2" opacity=".75" stroke-linecap="round"/>'
+    +'<path d="M44 66 L70 34 M50 70 L74 40" stroke="'+t.g+'" stroke-width=".8" opacity=".35"/>'
+    +'<path d="M28 66 L46 82 L42 86 L24 70 Z" fill="#2a2e34" stroke="#14161a" stroke-width="1"/>'
+    +'<path d="M24 70 L34 80 L26 90 L18 80 Z" fill="#1c1f24"/><circle cx="21" cy="86" r="4" fill="'+t.g+'" class="glowP"/>',
+  axe:(u,t)=>'<path d="M24 88 L66 26" stroke="#3a3f46" stroke-width="5" stroke-linecap="round"/>'
+    +'<path d="M24 88 L66 26" stroke="#565d66" stroke-width="2" stroke-linecap="round" opacity=".6"/>'
+    +'<path d="M52 34 Q74 8 92 20 Q84 26 82 36 Q72 30 60 44 Z" fill="url(#'+u+'B)" stroke="'+t.e+'" stroke-width="1.2"/>'
+    +'<path d="M60 40 Q74 22 86 24" stroke="'+t.g+'" stroke-width="1.6" opacity=".7" fill="none" stroke-linecap="round"/>'
+    +'<path d="M56 30 Q60 18 72 12 Q68 22 70 30 Q62 28 56 34 Z" fill="url(#'+u+'B)" stroke="'+t.e+'" stroke-width="1" opacity=".9"/>'
+    +'<circle cx="22" cy="90" r="3.6" fill="'+t.g+'" class="glowP"/>',
+  mace:(u,t)=>'<path d="M26 88 L58 46" stroke="#3a3f46" stroke-width="5.5" stroke-linecap="round"/>'
+    +'<circle cx="66" cy="36" r="17" fill="url(#'+u+'B)" stroke="'+t.e+'" stroke-width="1.2"/>'
+    +'<path d="M66 12 L69 20 L63 20 Z M88 28 L80 32 L83 25 Z M86 50 L78 46 L84 43 Z M48 18 L53 25 L46 25 Z M88 40 L96 38 L90 44 Z" fill="'+t.b+'"/>'
+    +'<circle cx="61" cy="31" r="4.5" fill="'+t.g+'" class="glowP" opacity=".9"/>'
+    +'<path d="M56 42 Q66 48 76 42" stroke="'+t.g+'" stroke-width="1.2" opacity=".5" fill="none"/>'
+    +'<circle cx="24" cy="90" r="3.6" fill="'+t.g+'" class="glowP"/>',
+  bow:(u,t)=>'<path d="M46 10 Q86 44 46 90" stroke="url(#'+u+'B)" stroke-width="5" fill="none" stroke-linecap="round"/>'
+    +'<path d="M46 10 Q80 44 46 90" stroke="'+t.g+'" stroke-width="1.4" fill="none" opacity=".5"/>'
+    +'<path d="M46 10 L46 90" stroke="'+t.g+'" stroke-width="1" opacity=".65"/>'
+    +'<path d="M20 50 L66 50 M60 44 L70 50 L60 56 Z" stroke="#c8cdd4" stroke-width="2" fill="#c8cdd4"/>'
+    +'<circle cx="46" cy="50" r="4" fill="'+t.g+'" class="glowP"/>',
+  gun:(u,t)=>'<path d="M26 44 L86 44 L86 56 L56 56 L50 78 L38 78 L42 56 L26 56 Z" fill="url(#'+u+'B)" stroke="'+t.e+'" stroke-width="1.2"/>'
+    +'<rect x="78" y="40" width="16" height="6" fill="#2a2e34"/>'
+    +'<rect x="30" y="47" width="48" height="3" fill="'+t.g+'" class="glowP" opacity=".9"/>'
+    +'<circle cx="94" cy="50" r="3.4" fill="'+t.g+'" class="glowP"/>'
+    +'<path d="M44 60 L42 72" stroke="#14161a" stroke-width="2"/>'
+    +'<circle cx="34" cy="50" r="2.4" fill="#14161a"/>',
+  launcher:(u,t)=>'<path d="M18 74 L84 30 L92 42 L26 86 Z" fill="url(#'+u+'B)" stroke="'+t.e+'" stroke-width="1.2"/>'
+    +'<ellipse cx="88" cy="36" rx="8" ry="6" fill="#2a2e34" stroke="'+t.e+'" stroke-width="1"/>'
+    +'<path d="M22 72 L82 32" stroke="'+t.g+'" stroke-width="1.6" opacity=".55"/>'
+    +'<path d="M30 66 L38 78 M42 58 L50 70 M54 50 L62 62" stroke="#14161a" stroke-width="2.4"/>'
+    +'<path d="M16 76 Q6 80 8 90 Q16 86 20 84 Z" fill="#ff9a3d" opacity=".8" class="wf1"/>'
+    +'<circle cx="88" cy="36" r="3" fill="'+t.g+'" class="glowP"/>'
+    +'<circle cx="66" cy="44" r="3.4" fill="'+t.g+'" class="glowP"/>',
+  staff:(u,t)=>'<path d="M28 92 L64 24" stroke="#3a3f46" stroke-width="4.5" stroke-linecap="round"/>'
+    +'<path d="M28 92 L64 24" stroke="#565d66" stroke-width="1.6" opacity=".6" stroke-linecap="round"/>'
+    +'<path d="M56 26 Q64 8 78 14 Q72 20 74 28 Q64 24 58 32 Z" fill="url(#'+u+'B)" stroke="'+t.e+'" stroke-width="1"/>'
+    +'<circle cx="70" cy="16" r="9" fill="'+t.g+'" class="glowP"/>'
+    +'<circle cx="70" cy="16" r="13" fill="none" stroke="'+t.g+'" stroke-width="1.4" opacity=".45" class="aura"/>'
+    +'<circle cx="70" cy="16" r="4" fill="#fff" opacity=".85"/>'
+    +'<circle cx="27" cy="93" r="3.2" fill="'+t.g+'" class="glowP"/>',
+  wand:(u,t)=>'<path d="M34 86 L62 34" stroke="#3a3f46" stroke-width="4" stroke-linecap="round"/>'
+    +'<path d="M34 86 L62 34" stroke="#565d66" stroke-width="1.4" opacity=".6" stroke-linecap="round"/>'
+    +'<path d="M64 20 L67 28 L75 29 L69 34 L71 42 L64 37 L57 42 L59 34 L53 29 L61 28 Z" fill="url(#'+u+'B)" stroke="'+t.e+'" stroke-width="1"/>'
+    +'<circle cx="64" cy="31" r="4" fill="'+t.g+'" class="glowP"/>'
+    +'<circle cx="76" cy="18" r="1.8" fill="'+t.g+'" class="glowP" opacity=".8"/><circle cx="52" cy="18" r="1.4" fill="'+t.g+'" class="glowP" opacity=".6"/>'
+    +'<circle cx="33" cy="88" r="3" fill="'+t.g+'" class="glowP"/>'
+};
 function weaponSVG(it){
   const t=WEAP_TINT[Math.min(it.r||0,4)];
   const u='wp'+(SPR_N++);
   const sc=(0.90+(it.tier||1)*0.012).toFixed(3);
+  const model=WEAPON_MODELS[it.wtype||'sword']||WEAPON_MODELS.sword;
   let s='<svg viewBox="0 0 100 100" style="transform:scale('+sc+')">'
     +'<defs><linearGradient id="'+u+'B" x1="0" y1="1" x2="1" y2="0">'
     +'<stop offset="0" stop-color="'+t.e+'"/><stop offset=".55" stop-color="'+t.b+'"/><stop offset="1" stop-color="'+t.g+'"/></linearGradient></defs>';
-  if(t.burn){   // raging flames behind the blade
+  if(t.burn){   // raging legendary fire behind the weapon
     s+='<g class="wfire">'
       +'<path class="wf3" d="M28 76 Q40 40 62 18 Q58 44 70 30 Q66 56 80 40 Q72 66 52 82 Z" fill="#ff5a2a" opacity=".85"/>'
       +'<path class="wf2" d="M32 74 Q44 46 60 26 Q57 46 67 36 Q63 56 74 46 Q66 66 50 78 Z" fill="#ffa62a" opacity=".9"/>'
@@ -1622,13 +1749,7 @@ function weaponSVG(it){
       +'<circle class="wember" cx="52" cy="66" r="1.5" fill="#fff2b0" style="animation-delay:1s"/>'
       +'<circle class="wember" cx="64" cy="36" r="2" fill="#ff5a2a" style="animation-delay:1.4s"/></g>';
   }
-  s+='<path d="M32 70 L76 14 L84 20 L42 78 Z" fill="url(#'+u+'B)" stroke="'+t.e+'" stroke-width="1.2"/>'          // blade
-    +'<path d="M37 69 L77 19" stroke="'+t.g+'" stroke-width="2" opacity=".75" stroke-linecap="round"/>'            // energy fuller
-    +'<path d="M44 66 L70 34 M50 70 L74 40" stroke="'+t.g+'" stroke-width=".8" opacity=".35"/>'                    // circuit etch
-    +'<path d="M28 66 L46 82 L42 86 L24 70 Z" fill="#2a2e34" stroke="#14161a" stroke-width="1"/>'                  // guard
-    +'<path d="M24 70 L34 80 L26 90 L18 80 Z" fill="#1c1f24"/>'                                                    // grip
-    +'<circle cx="21" cy="86" r="4" fill="'+t.g+'" class="glowP"/>'                                                // pommel gem
-    +'</svg>';
+  s+=model(u,t)+'</svg>';
   return s;
 }
 function renderWeapon(){
@@ -1692,7 +1813,8 @@ function defaultState(race, base, name){
     level:1, exp:0, hp:50, maxHp:50,
     gold:0, chipPoints:0,
     ores:{ iron:0, limestone:0, holy:0, mythril:0, dark:0 },
-    gear:{ weapon:null, armor:null, accessory:null, jetpack:null },   // equipped item objects (monster drops)
+    gear:{ weapon:null, armor:null, accessory:null, jetpack:null, shield:null },   // equipped items (monster drops) · shield = wand off-hand
+    wskCd:[0,0,0],                                                  // weapon-skill kit cooldowns
     inv:[], invCap:30, salvGold:0,                      // salvage sack: farmed items the player manages
     skillLv:[1,1,1,1,1,1],                              // [active×3, passive×3]
     skillCd:[0,0,0],
@@ -1866,12 +1988,15 @@ function mods(){
 // ═══ STATS ═══
 function equipStats(){
   const out={atk:0,def:0,hp:0,spd:0,crit:0,dodge:0};
+  const wandWielded = S.gear.weapon && S.gear.weapon.wtype==='wand';
   for(const s in S.gear){
     const it=S.gear[s]; if(!it) continue;
+    if(s==='shield' && !wandWielded) continue;   // shields only function with a one-handed wand
     for(const k in it.st) out[k]=(out[k]||0)+it.st[k];
   }
   return out;
 }
+function shieldActive(){ return !!(S.gear.weapon && S.gear.weapon.wtype==='wand' && S.gear.shield); }
 function refresh(){
   const b=BASE_CLASSES[S.race][S.baseClass], g=b.growth, m=mods(), L=S.level;
   const prevMax = S.maxHp || 1;
@@ -2085,6 +2210,7 @@ function tick(dt){
   if(S.kitT>0){ S.kitT-=dt; if(S.kitT<=0){ S.kitT=0; S.kitCd=KIT.cd; log('🔧 Siege kit vented — recharging ('+KIT.cd+'s).','warn'); } }
   else if(S.kitCd>0) S.kitCd=Math.max(0,S.kitCd-dt);
   for(let i=0;i<3;i++) S.skillCd[i]=Math.max(0,S.skillCd[i]-dt);
+  if(S.wskCd) for(let i=0;i<3;i++) S.wskCd[i]=Math.max(0,(S.wskCd[i]||0)-dt);   // weapon skill kit
 
   // passive regen (Guardian / Medic lines + Sanctified Flesh)
   if(m.regen>0 && !S.dead) healPlayer(S.maxHp*m.regen*dt, m);
@@ -2249,8 +2375,36 @@ function pulseGauge(id){
   const el=$(id); if(!el) return;
   el.classList.remove('ready'); void el.offsetWidth; el.classList.add('ready');
 }
+// ── weapon skills: one kit per weapon type · fires the first ready skill each turn (rotation) ──
+function castWeaponSkill(m, isWar){
+  const w=S.gear.weapon; if(!w || !w.wtype || !WEAP_SKILLS[w.wtype]) return;
+  S.wskCd = S.wskCd||[0,0,0];
+  for(let i=0;i<3;i++){
+    if((S.wskCd[i]||0)>0) continue;
+    const e=weapSkillEff(w.wtype, i, w.tier);
+    const nm=weapSkillName(w.wtype, i, w.tier);
+    S.wskCd[i]=e.cd*m.cd;
+    if(e.sk.buffDef){                                        // mace: Bulwark Stance
+      S.buffs.def+=e.sk.buffDef; S.buffs.defT=e.sk.buffT||8;
+      float('buff','🛡 +'+Math.round(e.sk.buffDef*100)+'% DEF');
+      castFx({ icon:e.sk.ico, name:nm+' T'+w.tier, type:'buffBoth' });
+      SFX.play('castBuff');
+    } else {
+      let dmg=Math.max(1, atkEff(m)*e.mult*(1+m.skillDmg) - (isWar?(warBoss?warBoss.def:0):(S.mob?S.mob.def:0)))*(0.9+Math.random()*0.2);
+      const crit=Math.random()*100<S.crit; if(crit) dmg*=S.critDmg;
+      if(isWar && warBoss){ warBoss.hp-=dmg; warBoss.dealt+=dmg; warFloat((crit?'✸ ':'')+fmt(dmg)); impact('wfoe', crit?'crit':'norm'); if(warBoss.hp<=0){ warBoss.hp=0; endWar(true,'SECTOR SECURED'); } }
+      else if(!isWar && S.mob){ damageMob(dmg, crit, false); }
+      castFx({ icon:e.sk.ico, name:nm+' T'+w.tier, type:'dmg', mult:e.mult });
+      SFX.play('castZap');
+    }
+    const chip=$('whud'+i);
+    if(chip){ chip.classList.remove('castflash'); void chip.offsetWidth; chip.classList.add('castflash'); }
+    break;                                                   // one weapon skill per turn
+  }
+}
 function playerTurn(m,mult){
-  castSkills(m);                    // skills fire on your turn
+  castSkills(m);                    // class skills fire on your turn
+  castWeaponSkill(m,false);         // then the equipped weapon answers
   if(!S.mob || S.dead) return;
   animSprite($('spYou'),'lunge-r');
   const mob=S.mob;
@@ -2480,7 +2634,10 @@ function upgradeSkill(k){
 // ═══ LOOT — equipment drops from monsters ═══
 function genItem(zoneIdx, rank){
   rank=rank||0;
-  const slot=pick(['weapon','armor','accessory','jetpack']);
+  let slot=pick(['weapon','armor','accessory','jetpack']);
+  let wtype=null;
+  if(slot==='weapon' && isCasterDiscipline() && Math.random()<0.22) slot='shield';   // mage/heal off-hand finds
+  if(slot==='weapon') wtype=pick(allowedWeaponTypes());                              // discipline-locked weapon pool
   let tier=zoneIdx+1;
   if(Math.random()<0.12) tier++;
   let r = rollRarity(rank);                          // level-gated roll; rare/epic mobs push it up
@@ -2488,14 +2645,27 @@ function genItem(zoneIdx, rank){
   tier=clamp(tier,1,10);
   const R=RARITY[r], v=()=>0.85+Math.random()*0.3, t=tier;
   let st={};
-  if(slot==='weapon')    st={ atk:Math.max(1,Math.round((6*t+2*t*t)*R.mult*v())), crit:Math.max(0,Math.round(t*0.35*R.mult*v())) };
-  else if(slot==='armor')st={ def:Math.max(1,Math.round((5*t+1.5*t*t)*R.mult*v())), hp:Math.round((25*t+8*t*t)*R.mult*v()) };
+  if(slot==='shield')       st={ def:Math.max(1,Math.round(3*t*R.mult*v())), hp:Math.round((25*t+8*t*t)*R.mult*v()), dodge:+(0.4*t*R.mult*v()).toFixed(1) };
+  else if(slot==='weapon'){
+    const A=Math.max(1,Math.round((6*t+2*t*t)*R.mult*v()));
+    if(wtype==='sword')         st={ atk:A, crit:Math.max(0,Math.round(1.0*t*R.mult*v())), spd:Math.max(1,Math.round(0.8*t*v())) };
+    else if(wtype==='axe')      st={ atk:Math.round(A*1.18), crit:Math.max(0,Math.round(0.8*t*R.mult*v())) };
+    else if(wtype==='mace')     st={ atk:Math.round(A*0.92), def:Math.max(1,Math.round(1.6*t*R.mult*v())), hp:Math.round(15*t*R.mult*v()) };
+    else if(wtype==='bow')      st={ atk:Math.round(A*0.85), spd:Math.max(1,Math.round(2*t*R.mult*v())), crit:Math.max(0,Math.round(1*t*R.mult*v())) };
+    else if(wtype==='gun')      st={ atk:Math.round(A*0.9), spd:Math.max(1,Math.round(2.4*t*R.mult*v())), crit:Math.max(0,Math.round(1.3*t*R.mult*v())) };
+    else if(wtype==='launcher') st={ atk:Math.round(A*1.3), crit:Math.max(0,Math.round(1*t*R.mult*v())), spd:Math.max(1,Math.round(0.8*t*v())) };
+    else if(wtype==='staff')    st={ atk:Math.round(A*1.35), spd:Math.max(1,Math.round(0.5*t*v())) };          // two-handed: heaviest damage
+    else                        st={ atk:Math.round(A*0.7), spd:Math.max(1,Math.round(2*t*R.mult*v())), crit:Math.max(0,Math.round(0.8*t*R.mult*v())) }; // wand: 1H, swift
+  }
+  else if(slot==='armor')   st={ def:Math.max(1,Math.round((5*t+1.5*t*t)*R.mult*v())), hp:Math.round((25*t+8*t*t)*R.mult*v()) };
   else if(slot==='jetpack') st={ spd:Math.max(1,Math.round(2.2*t*R.mult*v())), crit:Math.max(0,Math.round(1.1*t*R.mult*v())), dodge:+(0.55*t*R.mult*v()).toFixed(1) };
-  else                   st={ atk:Math.round(3*t*R.mult*v()), spd:Math.max(1,Math.round(2*t*R.mult*v())), crit:Math.round(1.2*t*R.mult*v()) };
+  else                      st={ atk:Math.round(3*t*R.mult*v()), spd:Math.max(1,Math.round(2*t*R.mult*v())), crit:Math.round(1.2*t*R.mult*v()) };
   const power=itemPower(st);
-  let name=NOUNS[slot][tier-1];
+  let name = slot==='weapon' ? WEAP_NAMES[wtype][tier-1]
+           : slot==='shield' ? WEAP_NAMES.shield[tier-1]
+           : NOUNS[slot][tier-1];
   if(r>=4) name+=' '+pick(SUFFIXES);
-  return { slot, tier, r, name, st, power };
+  return { slot, wtype, tier, r, name, st, power };
 }
 function itemPower(st){
   return Math.round((st.atk||0)*2.2 + (st.def||0)*1.6 + (st.hp||0)*0.22 + (st.spd||0)*3 + (st.crit||0)*7 + (st.dodge||0)*25);
@@ -3027,7 +3197,10 @@ function renderEquip(){
   let html='';
   for(const slot in {weapon:1,armor:1,accessory:1,jetpack:1}){
     const it=S.gear[slot];
-    const ico = SLOT_ICO[slot];
+    const ico = it ? slotIco(it) : SLOT_ICO[slot];
+    const wmeta = slot==='weapon'&&it ? WEAPONS[it.wtype||'sword'] : null;
+    const typeTag = wmeta ? '<span class="gear-type">'+wmeta.ico+' '+wmeta.label+(wmeta.two?' · 2H':'')+'</span>'
+      : slot==='weapon' ? '<span class="gear-type">DISCIPLINE-LOCKED · drops match your class</span>' : '';
     if(it){
       const R=RARITY[it.r];
       const c=gearUpgradeCost(it);
@@ -3035,7 +3208,7 @@ function renderEquip(){
       html+='<div class="gear-card" style="--rc:'+R.c+'">'+
         '<div class="gear-ico">'+ico+'</div>'+
         '<div style="flex:1;min-width:0">'+
-          '<div><span class="gear-nm">'+it.name+'</span><span class="gear-tag">T'+it.tier+' · '+TIER_NAMES[it.tier]+'</span></div>'+
+          '<div><span class="gear-nm">'+it.name+'</span><span class="gear-tag">T'+it.tier+' · '+TIER_NAMES[it.tier]+'</span>'+typeTag+'</div>'+
           '<div class="gear-st">'+statStr(it.st)+'</div>'+
         '</div>'+
         '<div class="gear-pw"><div class="p">'+it.power+'</div><div class="k">POWER</div></div>'+
@@ -3046,7 +3219,32 @@ function renderEquip(){
         '</div></div>';
     } else {
       html+='<div class="gear-card"><div class="gear-ico" style="opacity:.4">'+ico+'</div>'+
-        '<div class="gear-empty">EMPTY SLOT — farm '+slot+' drops, then equip them from the INVENTORY tab</div></div>';
+        '<div class="gear-empty">EMPTY SLOT — farm '+slot+' drops, then equip them from the INVENTORY tab'+typeTag+'</div></div>';
+    }
+  }
+  // ── off-hand: shields, for wand-wielding disciplines ──
+  if(isCasterDiscipline()){
+    const sh=S.gear.shield;
+    const wandOn=S.gear.weapon&&S.gear.weapon.wtype==='wand';
+    if(sh){
+      const R=RARITY[sh.r]; const c=gearUpgradeCost(sh);
+      const canForge = S.gold>=c.gold && (S.ores[c.ore]||0)>=c.count;
+      html+='<div class="gear-card'+(wandOn?'':' shield-off')+'" style="--rc:'+R.c+'">'+
+        '<div class="gear-ico">🛡️</div>'+
+        '<div style="flex:1;min-width:0">'+
+          '<div><span class="gear-nm">'+sh.name+'</span><span class="gear-tag">T'+sh.tier+' · '+TIER_NAMES[sh.tier]+'</span>'+
+          '<span class="gear-type">'+(wandOn?'OFF-HAND · ACTIVE':'OFF-HAND · INACTIVE — REQUIRES WAND')+'</span></div>'+
+          '<div class="gear-st">'+statStr(sh.st)+'</div>'+
+        '</div>'+
+        '<div class="gear-pw"><div class="p">'+sh.power+'</div><div class="k">POWER</div></div>'+
+        '<div class="gear-right">'+
+          (sh.tier>=10
+            ? '<div class="sk-lock" style="color:var(--gold);border-color:var(--gold)">MAX<br>TIER</div>'
+            : '<button class="sk-up" data-forge="shield" '+(canForge?'':'disabled')+' title="Raise to T'+(sh.tier+1)+'">FORGE T'+(sh.tier+1)+'<br>'+fmt(c.gold)+' 🪙 + '+c.count+' '+ORES[c.ore].icon+'</button>')+
+        '</div></div>';
+    } else {
+      html+='<div class="gear-card"><div class="gear-ico" style="opacity:.4">🛡️</div>'+
+        '<div class="gear-empty">OFF-HAND — wands are one-handed: farm a shield here. Staves are two-handed and leave it empty.</div></div>';
     }
   }
   box.innerHTML=html;
@@ -3087,13 +3285,14 @@ function renderSalvage(){
     html+='<div class="inv-grid">';
     for(const {it,i} of sorted){
       const R=RARITY[it.r];
-      const ico=SLOT_ICO[it.slot]||'🗡️';
+      const ico=slotIco(it);
       const cur=S.gear[it.slot];
       const delta=cur?it.power-cur.power:it.power;
       const c=gearUpgradeCost(it); const rw=salvageReward(it);
       const st=Object.entries(it.st).filter(([k,v])=>v).map(([k,v])=>'+'+fmt(v)+' '+k.toUpperCase()).join(' · ');
+      const wt=it.slot==='weapon'&&it.wtype?'<span class="ic-wt">'+WEAPONS[it.wtype].label+(WEAPONS[it.wtype].two?' 2H':'')+'</span>':it.slot==='shield'?'<span class="ic-wt">OFF-HAND</span>':'';
       html+='<div class="inv-card" style="--rc:'+R.c+'">'+
-        '<div class="ic-top"><span class="ic-ico">'+ico+'</span><span class="ic-nm" title="'+it.name+'">'+it.name+'</span><span class="ic-tag">T'+it.tier+'</span><span class="ic-rar">'+R.label+'</span></div>'+
+        '<div class="ic-top"><span class="ic-ico">'+ico+'</span><span class="ic-nm" title="'+it.name+'">'+it.name+'</span><span class="ic-tag">T'+it.tier+'</span>'+wt+'<span class="ic-rar">'+R.label+'</span></div>'+
         '<div class="ic-st">'+st+'</div>'+
         '<div class="ic-foot"><span class="ic-pw">PWR '+it.power+'</span><span class="ic-delta '+(delta>=0?'up':'dn')+'">'+(cur?((delta>=0?'▲ +':'▼ −')+fmt(Math.abs(delta))+' vs worn'):'NEW SLOT')+'</span></div>'+
         '<div class="ic-actions">'+
@@ -3401,7 +3600,8 @@ function render(){
   }
   // skill cooldown HUD on the battle stage
   renderSkillHud();
-  // equipped weapon on the fighter (rarity-textured blade)
+  renderWeaponHud();
+  // equipped weapon on the fighter (rarity-textured, discipline-shaped)
   renderWeapon();
   // war overlay
   if(inWar && warBoss){ renderWar(); }
@@ -3433,6 +3633,35 @@ function renderSkillHud(){
     const chip=$('hudSk'+i);
     if(chip) chip.classList.toggle('ready', cd<=0.05);
   });
+}
+function renderWeaponHud(){
+  const box=$('stWSkills'); if(!box||!S) return;
+  const w=S.gear.weapon;
+  const wt=w&&w.wtype?w.wtype:null;
+  const sig=(wt||'none')+'|'+(w?w.tier:0)+'|'+arch();
+  if(sig!==RT.whudSig){                              // rebuild only when the weapon (or class) changes
+    RT.whudSig=sig; RT.whudTxt=[null,null,null];
+    if(!wt){ box.innerHTML=''; return; }
+    box.innerHTML=WEAP_SKILLS[wt].map((sk,i)=>{
+      return '<div class="hud-wskill" id="whud'+i+'" title="'+weapSkillName(wt,i,w.tier)+' · '+WEAPONS[wt].label+' kit">'
+        +'<div class="hs-cd" id="whudCd'+i+'"></div>'
+        +'<span class="hs-ico">'+sk.ico+'</span>'
+        +'<span class="hs-t mono" id="whudT'+i+'"></span></div>';
+    }).join('');
+  }
+  if(!wt) return;
+  const m=mods();
+  for(let i=0;i<3;i++){
+    const e=weapSkillEff(wt,i,w.tier);
+    const cd=(S.wskCd&&S.wskCd[i])||0;
+    const cdEl=$('whudCd'+i);
+    if(cdEl) cdEl.style.setProperty('--p',(e.cd>0?clamp(cd/(e.cd*m.cd),0,1):0).toFixed(3));
+    const tEl=$('whudT'+i);
+    const txt=cd>0.05?cd.toFixed(1):'RDY';
+    if(tEl && RT.whudTxt[i]!==txt){ RT.whudTxt[i]=txt; tEl.textContent=txt; }
+    const chip=$('whud'+i);
+    if(chip) chip.classList.toggle('ready', cd<=0.05);
+  }
 }
 function renderWar(){
   const b=warBoss; if(!b) return;
