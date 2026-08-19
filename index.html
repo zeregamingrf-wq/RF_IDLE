@@ -446,6 +446,7 @@ input{font-family:var(--font-m)}
 /* modals */
 .modal{position:fixed;inset:0;z-index:300;background:rgba(5,5,6,.82);backdrop-filter:blur(5px);
   display:flex;align-items:center;justify-content:center;padding:16px;animation:fadeIn .3s ease}
+#confirmModal{z-index:340}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 .m-panel{width:min(660px,96vw);max-height:92vh;overflow-y:auto;background:var(--panel);border:1px solid var(--accent);
   box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent), 0 0 60px -12px color-mix(in srgb,var(--accent) 55%,transparent);
@@ -1259,6 +1260,7 @@ let advOpen = false, advTier = 0, advPick = null;
 let inWar = false, warBoss = null;
 let confirmCb = null;
 let tickN = 0;
+let wiping = false;        // set right before a wipe-reload so beforeunload/autosave can't resurrect the save
 
 function defaultState(race, base, name){
   return {
@@ -2099,7 +2101,7 @@ function endWar(win, headline){
 
 // ═══ SAVE / LOAD ═══
 function save(){
-  if(!S) return;
+  if(!S || wiping) return;
   try{
     S.lastSave=Date.now();
     localStorage.setItem(SAVE_KEY, JSON.stringify(S));
@@ -2160,10 +2162,13 @@ function applyOffline(){
   log('Welcome back — collected '+fmt(g+salvage)+' Gold and '+fmt(x)+' EXP while offline.','epic');
 }
 function resetGame(){
-  openConfirm('WIPE COMMANDER?', 'This permanently deletes your save, including Chip Points, gear and class progress. There is no undo.', ()=>{
-    try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
-    location.reload();
-  });
+  openConfirm('WIPE COMMANDER?', 'This permanently deletes your save, including Chip Points, gear and class progress. There is no undo.', doWipe);
+}
+function doWipe(){
+  wiping=true;                                   // stops beforeunload + autosave from re-writing the save
+  try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
+  try{ sessionStorage.clear(); }catch(e){}
+  location.reload();                             // boot finds no save → race selection screen
 }
 
 // ═══ UI RENDER ═══
@@ -2652,10 +2657,7 @@ function bindGameEvents(){
   $('setMotion').onclick=()=>{ S.settings.reduceMotion=!S.settings.reduceMotion; applyMotion(); save(); };
   $('setNew').onclick=()=>{
     $('settingsModal').classList.add('hidden');
-    openConfirm('RETIRE THIS COMMANDER?', 'Wipes the save completely — level, gear, sack and Chip Points — then returns you to race & class selection for a fresh start.', ()=>{
-      try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
-      location.reload();
-    });
+    openConfirm('RETIRE THIS COMMANDER?', 'Wipes the save completely — level, gear, sack and Chip Points — then returns you to race & class selection for a fresh start.', doWipe);
   };
 }
 function syncSettings(){
