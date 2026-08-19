@@ -133,6 +133,9 @@ button{font-family:inherit;cursor:pointer;background:none;border:none;color:inhe
 .fnum.ore{color:#8ad8ff}.fnum.miss{color:#9aa8b8;font-size:11px}.fnum.heal{color:#7ce7a0}
 .fnum.sk{color:#c9a2ff;font-size:12px}.fnum.buff{color:#8ae4ff;font-size:11px}
 .fnum.dr1{color:var(--r1)}.fnum.dr2{color:var(--r2)}.fnum.dr3{color:var(--r3)}.fnum.dr4{color:var(--r4);font-size:15px}
+.fnum.up{color:var(--xp);font-size:15px;text-shadow:0 0 12px color-mix(in srgb,var(--xp) 60%,transparent)}
+.fnum.dn{color:var(--dmg);font-size:15px;text-shadow:0 0 12px color-mix(in srgb,var(--dmg) 55%,transparent)}
+.up{color:var(--xp)}.dn{color:var(--dmg)}
 @keyframes fUp{0%{transform:translateY(0);opacity:0}12%{opacity:1}100%{transform:translateY(-46px);opacity:0}}
 
 /* tasks */
@@ -1767,11 +1770,16 @@ function upgradeGear(src,key){
 function equipFromInv(id){
  const i=S.inv.findIndex(function(x){return x.id===id});if(i<0)return;
  const it=S.inv[i];const old=S.gear[it.slot];
+ const delta=it.power-(old?old.power:0);
  S.gear[it.slot]=it;S.inv.splice(i,1);
  if(old)S.inv.push(old);
  refresh();
- log('Equipped '+it.name+(old?' — stashed '+old.name:''),'good');
- SFX.play('equip');float('dr'+it.r,'⬆ '+it.name);
+ const dcls=delta>=0?'up':'dn';
+ const darrow=delta>=0?'▲':'▼';
+ log('Equipped '+it.name+(old?' — stashed '+old.name:'')+' · '+darrow+' '+Math.abs(delta)+' PWR',delta>=0?'good':'bad');
+ SFX.play('equip');
+ float('dr'+it.r,'⬆ '+it.name,'you');
+ float(dcls,darrow+' '+Math.abs(delta)+' PWR','you');
  invChanged();renderSalvage();render();save()}
 function salvageItem(id){
  const i=S.inv.findIndex(function(x){return x.id===id});if(i<0)return;
