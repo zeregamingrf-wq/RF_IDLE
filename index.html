@@ -19,7 +19,7 @@
   --text:#e8e6e1; --muted:#8f8d87; --dim:#5c5a55;
   --accent:#22ccff; --accent-hi:#8ae4ff;
   --gold:#ffd257; --xp:#7ce7a0; --dmg:#ff7b6b; --ore:#c9a2ff; --cp:#6ee7ff;
-  --r0:#aab2bd; --r1:#22ccff; --r2:#c06bff; --r3:#ffd257;
+  --r0:#aab2bd; --r1:#22ccff; --r2:#ff8c2e; --r3:#c06bff; --r4:#ff453a;
   --font-d:'Chakra Petch',system-ui,sans-serif;
   --font-b:system-ui,-apple-system,'Segoe UI',Helvetica,sans-serif;
   --font-m:ui-monospace,'SF Mono','Cascadia Mono',Consolas,Menlo,monospace;
@@ -377,11 +377,13 @@ input{font-family:var(--font-m)}
 .drop-info b{color:var(--accent)}
 .drop-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .dchip{font-family:var(--font-m);font-size:9.5px;border:1px solid;padding:2px 8px;animation:riseIn .4s both}
-.dr0{color:var(--r0)} .dr1{color:var(--r1)} .dr2{color:var(--r2)} .dr3{color:var(--r3)}
+.dr0{color:var(--r0)} .dr1{color:var(--r1)} .dr2{color:var(--r2)} .dr3{color:var(--r3)} .dr4{color:var(--r4)}
 .dr0{border-color:color-mix(in srgb,var(--r0) 45%,transparent)}
 .dr1{border-color:color-mix(in srgb,var(--r1) 50%,transparent)}
-.dr2{border-color:color-mix(in srgb,var(--r2) 50%,transparent)}
+.dr2{border-color:color-mix(in srgb,var(--r2) 50%,transparent);box-shadow:0 0 10px -5px var(--r2)}
 .dr3{border-color:color-mix(in srgb,var(--r3) 55%,transparent);box-shadow:0 0 10px -4px var(--r3)}
+.dr4{border-color:color-mix(in srgb,var(--r4) 65%,transparent);box-shadow:0 0 14px -4px var(--r4);animation:legGlow 1.6s ease-in-out infinite}
+@keyframes legGlow{50%{box-shadow:0 0 20px -3px var(--r4)}}
 
 /* salvage sack / inventory */
 .sack-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
@@ -455,7 +457,7 @@ input{font-family:var(--font-m)}
 .log-e{font-family:var(--font-m);font-size:10.5px;padding:4px 2px;border-bottom:1px solid #1e1e1e;color:var(--muted)}
 .log-e .lt{color:var(--dim);margin-right:7px;font-size:9px}
 .log-e.good{color:var(--xp)} .log-e.warn{color:var(--gold)} .log-e.bad{color:var(--dmg)} .log-e.epic{color:var(--accent)}
-.log-e.lg-dr1{color:var(--r1)} .log-e.lg-dr2{color:var(--r2)} .log-e.lg-dr3{color:var(--r3)}
+.log-e.lg-dr1{color:var(--r1)} .log-e.lg-dr2{color:var(--r2)} .log-e.lg-dr3{color:var(--r3)} .log-e.lg-dr4{color:var(--r4)}
 
 /* shop */
 .shop-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
@@ -482,7 +484,7 @@ input{font-family:var(--font-m)}
 .fnum.xp{color:var(--xp);font-size:12px} .fnum.ore{color:var(--ore);font-size:12px} .fnum.heal{color:#7ce7a0;font-size:12px}
 .fnum.miss{color:var(--muted);font-size:12px} .fnum.sk{color:var(--accent-hi);font-size:12px}
 .fnum.dr0{color:var(--r0);font-size:12px} .fnum.dr1{color:var(--r1);font-size:13px}
-.fnum.dr2{color:var(--r2);font-size:14px} .fnum.dr3{color:var(--r3);font-size:16px}
+.fnum.dr2{color:var(--r2);font-size:14px} .fnum.dr3{color:var(--r3);font-size:16px} .fnum.dr4{color:var(--r4);font-size:17px}
 #charCard.hit{animation:shake .3s}
 @keyframes shake{0%,100%{transform:none}25%{transform:translateX(-4px)}60%{transform:translateX(4px)}}
 
@@ -579,7 +581,7 @@ input{font-family:var(--font-m)}
 .stage-log .sl{font-family:var(--font-m);font-size:9.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:riseIn .3s both}
 .stage-log .sl .lt{color:var(--dim);margin-right:6px}
 .stage-log .sl.good{color:var(--xp)} .stage-log .sl.warn{color:#e8b25c} .stage-log .sl.bad{color:var(--dmg)} .stage-log .sl.epic{color:var(--gold)}
-.stage-log .sl.lg-dr0{color:var(--r0)} .stage-log .sl.lg-dr1{color:var(--r1)} .stage-log .sl.lg-dr2{color:var(--r2)} .stage-log .sl.lg-dr3{color:var(--r3)}
+.stage-log .sl.lg-dr0{color:var(--r0)} .stage-log .sl.lg-dr1{color:var(--r1)} .stage-log .sl.lg-dr2{color:var(--r2)} .stage-log .sl.lg-dr3{color:var(--r3)} .stage-log .sl.lg-dr4{color:var(--r4)}
 .set-list{display:grid;gap:8px;margin-top:14px}
 .set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);background:var(--panel2);padding:11px 13px}
 .set-row.danger{border-color:color-mix(in srgb,var(--dmg) 45%,var(--line))}
@@ -1046,12 +1048,22 @@ const ORES = {
 };
 const ORE_KEYS = ['iron','limestone','holy','mythril','dark'];
 const TIER_NAMES = ['Stock','Reinforced','Tempered','Forged','Refined','Sacred','Glorious','Mythric','Void-touched','Archon','CHIPFORGED'];
+// Rarity ladder — EPIC unlocks at Lv20, LEGENDARY at Lv30
 const RARITY = [
-  { label:'STANDARD', c:'var(--r0)', mult:1 },
-  { label:'RARE', c:'var(--r1)', mult:1.45 },
-  { label:'EPIC', c:'var(--r2)', mult:2.0 },
-  { label:'LEGENDARY', c:'var(--r3)', mult:2.8 }
+  { label:'STANDARD',  c:'var(--r0)', mult:1,   minLv:1  },
+  { label:'RARE',      c:'var(--r1)', mult:1.45,minLv:1  },
+  { label:'UNIQUE',    c:'var(--r2)', mult:2.0, minLv:1  },
+  { label:'EPIC',      c:'var(--r3)', mult:2.6, minLv:20 },
+  { label:'LEGENDARY', c:'var(--r4)', mult:3.4, minLv:30 }
 ];
+function rarityCap(){ return S.level>=30 ? 4 : S.level>=20 ? 3 : 2; }
+function rollRarity(boost){
+  const L=S.level, rr=Math.random()*100; let r;
+  if(L>=30)      r = rr<50?0 : rr<73?1 : rr<88?2 : rr<97?3 : 4;   // 50 / 23 / 15 / 9 / 3
+  else if(L>=20) r = rr<56?0 : rr<80?1 : rr<94?2 : 3;              // 56 / 24 / 14 / 6
+  else           r = rr<66?0 : rr<90?1 : 2;                        // 66 / 24 / 10
+  return Math.min(rarityCap(), r+(boost||0));
+}
 const NOUNS = {
   weapon:['Rusty Blade','Iron Saber','Tempered Cleaver','Forged Waraxe','Refined Lance','Sacred Reaver','Glorious Edge','Mythric Fang','Void-touched Annihilator','CHIPFORGED Worldsplitter'],
   armor:['Padded Vest','Iron Mail','Tempered Plating','Forged Aegis','Refined Bulwark','Sacred Carapace','Glorious Ward','Mythric Bastion','Void-touched Titanframe','CHIPFORGED Immortal Shell'],
@@ -1918,8 +1930,8 @@ function genItem(zoneIdx, rank){
   const slot=pick(['weapon','armor','accessory','jetpack']);
   let tier=zoneIdx+1;
   if(Math.random()<0.12) tier++;
-  let rr=Math.random()*100, r = rr<60?0 : rr<86?1 : rr<96?2 : 3;
-  if(rank>0){ r=Math.min(3, r+rank); tier+=rank; }   // rare/epic mobs drop finer gear
+  let r = rollRarity(rank);                          // level-gated roll; rare/epic mobs push it up
+  if(rank>0) tier+=rank;
   tier=clamp(tier,1,10);
   const R=RARITY[r], v=()=>0.85+Math.random()*0.3, t=tier;
   let st={};
@@ -1929,7 +1941,7 @@ function genItem(zoneIdx, rank){
   else                   st={ atk:Math.round(3*t*R.mult*v()), spd:Math.max(1,Math.round(2*t*R.mult*v())), crit:Math.round(1.2*t*R.mult*v()) };
   const power=itemPower(st);
   let name=NOUNS[slot][tier-1];
-  if(r===3) name+=' '+pick(SUFFIXES);
+  if(r>=4) name+=' '+pick(SUFFIXES);
   return { slot, tier, r, name, st, power };
 }
 function itemPower(st){
@@ -2005,7 +2017,7 @@ function salvageItem(i){
 function salvageBulk(maxR){
   const items=S.inv.filter(it=>it.r<=maxR);
   if(!items.length){ log('Nothing in the sack to salvage at that rarity.','warn'); return; }
-  const label = maxR===0 ? 'all STANDARD' : maxR===1 ? 'STANDARD + RARE' : 'STANDARD + RARE + EPIC';
+  const label = maxR===0 ? 'all STANDARD' : maxR===1 ? 'STANDARD + RARE' : 'STANDARD + RARE + UNIQUE';
   openConfirm('SALVAGE '+items.length+' ITEMS?', 'Break down '+label+' gear in your sack for Gold (with a chance of farmed ore). This cannot be undone.', ()=>{
     let g=0; const ores={};
     for(const it of items){
@@ -2386,7 +2398,7 @@ function renderEquip(){
   if(sig===RT.equipSig){ equipLive(); return; }
   RT.equipSig=sig;
   const statStr=o=>Object.entries(o).filter(([k,v])=>v).map(([k,v])=>'+'+fmt(v)+' '+k.toUpperCase()).join(' · ');
-  let html='<div class="drop-info">⚔ Gear is <b>farmed from monsters</b> — drop rate <b>'+Math.round(14*(1+m.loot))+'%</b> per kill · Elites always drop.<br>Drops land in your <b>SALVAGE</b> tab sack: <b>you</b> decide what to equip. Forge worn gear with Gold + farmed ore.';
+  let html='<div class="drop-info">⚔ Gear is <b>farmed from monsters</b> — drop rate <b>'+Math.round(14*(1+m.loot))+'%</b> per kill · Epic-rank mobs always drop.<br>Rarity ladder: <span class="dr0">STANDARD</span> · <span class="dr1">RARE</span> · <span class="dr2">UNIQUE</span> · <span class="dr3">EPIC (Lv20+)</span> · <span class="dr4">LEGENDARY (Lv30+)</span>.<br>Drops land in your <b>SALVAGE</b> tab sack: <b>you</b> decide what to equip. Forge worn gear with Gold + farmed ore.';
   if(S.drops.length){
     html+='<div class="drop-chips">'+S.drops.map(d=>'<span class="dchip dr'+d.r+'">'+d.n+' ·'+d.p+'</span>').join('')+'</div>';
   }
@@ -2439,7 +2451,7 @@ function renderSalvage(){
   const full=S.inv.length>=cap;
   let html='<div class="sack-head"><div class="sack-t">⛏ SACK <b class="'+(full?'full':'')+'">'+S.inv.length+' / '+cap+'</b>'+(full?' <span class="sack-warn">FULL — new drops auto-salvage!</span>':'')+'</div>'+
     '<div class="sack-bulk"><button data-bulk="0">SALVAGE ALL STANDARD</button><button data-bulk="1">…+RARE</button><button data-bulk="2">…+EPIC</button></div></div>';
-  html+='<div class="drop-info">🎁 Farmed gear piles up here. <b>EQUIP</b> to wear it · <b>FORGE</b> with Gold + farmed ore to raise its tier (max T10) · <b>SALVAGE</b> for Gold, with a chance of ore. Legendary & high-tier pieces salvage richest — hoard or scrap, Commander.</div>';
+  html+='<div class="drop-info">🎁 Farmed gear piles up here. <b>EQUIP</b> to wear it · <b>FORGE</b> with Gold + farmed ore to raise its tier (max T10) · <b>SALVAGE</b> for Gold, with a chance of ore. <b class="dr4">LEGENDARY</b> & high-tier pieces salvage richest — hoard or scrap, Commander.</div>';
   if(!S.inv.length){
     html+='<div class="inv-empty">SACK EMPTY — go hunt. Every kill has a '+Math.round(14*(1+m.loot))+'% chance to drop gear · Elites always drop, with bumped rarity & tier.</div>';
   } else {
@@ -2481,7 +2493,7 @@ function salvLive(){    // cheap per-tick patch — keeps hover states & animati
     if(b.dataset.lb!==label){ b.dataset.lb=label; b.innerHTML=label; }
   });
   const counts=[0,0,0,0]; S.inv.forEach(it=>counts[it.r]++);
-  const bases=['SALVAGE ALL STANDARD','…+RARE','…+EPIC'];
+  const bases=['SALVAGE ALL STANDARD','…+RARE','…+UNIQUE'];
   [0,1,2].forEach(r=>{
     const b=document.querySelector('#tabSalv [data-bulk="'+r+'"]'); if(!b) return;
     const n=counts.slice(0,r+1).reduce((a,v)=>a+v,0);
