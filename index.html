@@ -137,12 +137,16 @@ button{font-family:inherit;cursor:pointer;background:none;border:none;color:inhe
 
 /* tasks */
 .task-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.task-btn{display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid var(--line);background:var(--panel2);padding:9px 2px;transition:all .15s;position:relative}
+.task-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px solid var(--line);background:var(--panel2);padding:10px 2px 9px;min-height:58px;position:relative;transition:transform .12s,border-color .15s,background .15s,box-shadow .15s;-webkit-tap-highlight-color:transparent;user-select:none}
 .task-btn:hover{border-color:var(--line2);transform:translateY(-2px)}
-.task-btn.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel2));box-shadow:0 0 14px -6px var(--accent)}
-.task-btn .ti{font-size:17px}
-.task-btn .tn{font-family:var(--font-m);font-size:8px;letter-spacing:.14em;color:var(--muted)}
+.task-btn:active{transform:translateY(0) scale(.93)}
+.task-btn.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,var(--panel2));box-shadow:0 0 16px -6px var(--accent),inset 0 0 12px -8px var(--accent)}
+.task-btn .ti{font-size:19px;line-height:1;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--accent) 35%,transparent))}
+.task-btn .tn{font-family:var(--font-m);font-size:8px;letter-spacing:.13em;color:var(--muted)}
 .task-btn.on .tn{color:var(--accent)}
+.task-btn.locked{opacity:.4;cursor:not-allowed}
+.task-btn.locked .ti{filter:grayscale(1) brightness(.7)}
+.task-btn.locked:hover{transform:none;border-color:var(--line)}
 
 /* zone nav */
 .zone-nav{display:flex;gap:6px;align-items:center;margin-top:10px}
@@ -158,7 +162,7 @@ button{font-family:inherit;cursor:pointer;background:none;border:none;color:inhe
 .zn-count b{color:var(--muted)}
 
 /* ═══ BATTLE STAGE ═══ */
-.stage{position:relative;height:206px;margin-top:9px;border:1px solid var(--line);overflow:hidden;background:#0e0e11;--zc:#e0b070;--zbg:none}
+.stage{position:relative;height:252px;margin-top:9px;border:1px solid var(--line);overflow:hidden;background:#0e0e11;--zc:#e0b070;--zbg:none}
 .st-bgimg{position:absolute;inset:-5% -3%;overflow:hidden;pointer-events:none}
 .st-bgimg::before,.st-bgimg::after{content:'';position:absolute;inset:0;background-size:cover;background-position:center 62%}
 .st-bgimg::before{background-image:linear-gradient(180deg,#141018 0%,#1c1420 55%,#120e14 100%),var(--zbg)}
@@ -375,9 +379,16 @@ body.nomotion .p-weapon.burn svg,body.nomotion .wf1,body.nomotion .wf2,body.nomo
 @keyframes riseIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
 .drop-info{font-size:10.5px;color:var(--muted);line-height:1.6;border-left:2px solid var(--line2);padding-left:9px;margin-bottom:11px}
 .dr0{color:var(--r0)} .dr1{color:var(--r1)} .dr2{color:var(--r2)} .dr3{color:var(--r3)} .dr4{color:var(--r4)}
+/* item-name rarity colors: common=white · rare=blue · unique=orange · epic=yellow · legendary=red */
+.rn0{color:#f2f0ea}
+.rn1{color:#54c8ff}
+.rn2{color:#ff9a3d}
+.rn3{color:#ffd257}
+.rn4{color:#ff4433;text-shadow:0 0 9px color-mix(in srgb,#ff4433 65%,transparent)}
 .gear-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media(max-width:430px){.gear-grid{grid-template-columns:1fr}}
 .gear-slot{border:1px solid var(--line);border-top:2px solid var(--rc,var(--line2));background:var(--panel2);padding:9px 10px;transition:box-shadow .2s}
+.gear-nm{font-family:var(--font-d);font-weight:700;font-size:13px;letter-spacing:.03em;line-height:1.3}
 .gs-top{display:flex;align-items:center;gap:7px}
 .gs-ico{font-size:17px}
 .gs-nm{font-family:var(--font-d);font-weight:700;font-size:12px;letter-spacing:.04em;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1789,9 +1800,11 @@ function salvageBulk(maxR){
 
 // ═══ TASKS & ZONES ═══
 function setTask(id){
- if(id==='mau'){if(!mauUnlocked())return;
+ if(id==='mau'){
+  if(!mauUnlocked()){log('MAU requires the Bellato Armor Raider class (Lv30).','warn');SFX.play('deny');return}
   if(!(S.rig&&S.rig.mau)){log('MAU sortie requires an MAU key — buy one at the Black Market.','warn');SFX.play('deny');setTab('shop');return}}
- if(id==='summon'){if(!mods().summon)return;
+ if(id==='summon'){
+  if(!mods().summon){log('SUMMON requires the Cora Summoner class (Lv30).','warn');SFX.play('deny');return}
   if(!S.animus){openAnimusPick();return}}
  if(S.task===id)return;
  S.task=id;RT.mineAcc=0;RT.pg=60;RT.eg=0;
@@ -2360,7 +2373,8 @@ function buildTasks(){
   let locked=false;
   if(t.need==='mau'&&!mauUnlocked()){locked=true;el.title='Bellato · Armor Raider class (Lv30)'}
   if(t.needSummon&&!mods().summon){locked=true;el.title='Cora · Summoner class (Lv30)'}
-  el.innerHTML=t.icon+' '+t.label+(locked?' 🔒':'');
+  if(locked)el.classList.add('locked');
+  el.innerHTML='<span class="ti">'+t.icon+'</span><span class="tn">'+t.label+(locked?' 🔒':'')+'</span>';
   el.onclick=function(){setTask(t.id)};
   grid.appendChild(el)});
  renderTasks()}
@@ -2406,8 +2420,7 @@ function renderEquip(){
   else{
    const R=RARITY[it.r];
    const c=gearUpgradeCost(it);
-   right='<div class="gear-nm" style="color:'+R.c+'">'+ico+' '+it.name+'</div>'
-    +'<div class="gear-sub mono">T'+it.tier+' '+TIER_NAMES[it.tier-1]+' · '+R.label+' · PWR '+it.power+'</div>'
+    right='<div class="gear-nm rn'+it.r+'">'+ico+' '+it.name+'</div>'    +'<div class="gear-sub mono">T'+it.tier+' '+TIER_NAMES[it.tier-1]+' · '+R.label+' · PWR '+it.power+'</div>'
     +'<div class="gear-st">'+statStr(it.st)+'</div>'
     +(it.tier>=10?'<div class="gear-max mono">MAX TIER</div>'
       :'<button class="forge-btn" data-forge="'+slot+'">FORGE T'+(it.tier+1)+'<br>'+fmt(c.gold)+' 🪙 + '+c.count+' '+ORES[c.ore].icon+'</button>')}
@@ -2431,7 +2444,7 @@ function invCardHTML(it,i){
  const st=Object.entries(it.st).filter(function(e){return e[1]}).map(function(e){return'+'+fmt(e[1])+' '+e[0].toUpperCase()}).join(' · ');
  const wt=it.slot==='weapon'&&it.wtype?'<span class="ic-wt">'+WEAPONS[it.wtype].label+(WEAPONS[it.wtype].two?' 2H':'')+'</span>':it.slot==='shield'?'<span class="ic-wt">OFF-HAND</span>':'';
  return'<div class="inv-card" data-id="'+it.id+'" style="--rc:'+R.c+'">'
-  +'<div class="ic-top"><span class="ic-ico">'+slotIco(it)+'</span><span class="ic-nm" title="'+it.name+'">'+it.name+'</span><span class="ic-tag">T'+it.tier+'</span>'+wt+'<span class="ic-rar">'+R.label+'</span></div>'
+  +'<div class="ic-top"><span class="ic-ico">'+slotIco(it)+'</span><span class="ic-nm rn'+it.r+'" title="'+it.name+'">'+it.name+'</span><span class="ic-tag">T'+it.tier+'</span>'+wt+'<span class="ic-rar">'+R.label+'</span></div>'
   +'<div class="ic-st">'+st+'</div>'
   +'<div class="ic-meta mono">PWR '+it.power+' <span class="'+(delta>=0?'up':'dn')+'">'+(delta>=0?'▲':'▼')+Math.abs(delta)+'</span></div>'
   +'<div class="ic-btns"><button data-eq="'+it.id+'">EQUIP</button><button data-up="'+it.id+'">FORGE '+fmt(c.gold)+'🪙·'+c.count+ORES[c.ore].icon+'</button><button data-sv="'+it.id+'">SALVAGE</button></div></div>'}
