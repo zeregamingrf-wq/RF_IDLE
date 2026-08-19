@@ -266,6 +266,40 @@ input{font-family:var(--font-m)}
 .dr2{border-color:color-mix(in srgb,var(--r2) 50%,transparent)}
 .dr3{border-color:color-mix(in srgb,var(--r3) 55%,transparent);box-shadow:0 0 10px -4px var(--r3)}
 
+/* salvage sack / inventory */
+.sack-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.sack-t{font-family:var(--font-d);font-weight:700;font-size:13px;letter-spacing:.14em}
+.sack-t b{font-family:var(--font-m);color:var(--accent)}
+.sack-t b.full{color:var(--dmg)}
+.sack-warn{font-family:var(--font-m);font-size:9.5px;color:var(--dmg);animation:blinkc 1.1s steps(1) infinite}
+.sack-bulk{display:flex;gap:5px}
+.sack-bulk button{font-family:var(--font-m);font-size:9px;letter-spacing:.05em;color:var(--muted);border:1px solid var(--line2);
+  background:#141414;padding:6px 8px;transition:all .15s}
+.sack-bulk button:hover{color:var(--dmg);border-color:color-mix(in srgb,var(--dmg) 60%,var(--line2));box-shadow:0 0 10px -5px var(--dmg)}
+.inv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(164px,1fr));gap:8px}
+.inv-card{border:1px solid var(--line);border-top:2px solid var(--rc,var(--line2));background:linear-gradient(180deg,var(--panel2),var(--panel));
+  padding:9px 10px 10px;display:flex;flex-direction:column;gap:5px;transition:transform .15s,box-shadow .15s;animation:riseIn .35s both}
+.inv-card:hover{transform:translateY(-2px);box-shadow:0 10px 22px -12px color-mix(in srgb,var(--rc,#888) 60%,transparent)}
+.ic-top{display:flex;align-items:center;gap:5px;min-width:0}
+.ic-ico{font-size:15px;flex:none;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--rc,#888) 55%,transparent))}
+.ic-nm{font-family:var(--font-d);font-weight:700;font-size:11.5px;color:var(--rc,var(--text));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.ic-tag{font-family:var(--font-m);font-size:9px;color:var(--dim);flex:none}
+.ic-rar{font-family:var(--font-m);font-size:8px;letter-spacing:.08em;color:var(--rc);border:1px solid color-mix(in srgb,var(--rc) 50%,transparent);padding:1px 4px;flex:none}
+.ic-st{font-family:var(--font-m);font-size:10px;color:var(--muted)}
+.ic-foot{display:flex;justify-content:space-between;font-family:var(--font-m);font-size:10px}
+.ic-pw{color:var(--text)}
+.ic-delta.up{color:var(--xp)} .ic-delta.dn{color:var(--dmg)}
+.ic-actions{display:grid;grid-template-columns:1fr 1.5fr 1.5fr;gap:5px;margin-top:3px}
+.ia{font-family:var(--font-m);font-size:8.5px;letter-spacing:.03em;padding:6px 2px;border:1px solid var(--line2);background:#111;color:var(--muted);transition:all .15s}
+.ia:hover:not(:disabled){transform:translateY(-1px)}
+.ia.eq:hover:not(:disabled){border-color:var(--xp);color:var(--xp)}
+.ia.up:hover:not(:disabled){border-color:var(--gold);color:var(--gold)}
+.ia.sv:hover:not(:disabled){border-color:var(--dmg);color:var(--dmg)}
+.ia:disabled{opacity:.35}
+.ia.mx{font-size:8px;color:var(--gold);border:1px dashed color-mix(in srgb,var(--gold) 50%,transparent);display:flex;align-items:center;justify-content:center}
+.gear-right{flex:none;margin-left:auto}
+.inv-empty{text-align:center;color:var(--dim);font-family:var(--font-m);font-size:11px;padding:26px 10px;border:1px dashed var(--line2)}
+
 /* skills */
 .sk-group-h{font-family:var(--font-d);font-weight:700;font-size:10px;letter-spacing:.25em;color:var(--muted);margin:12px 0 7px;display:flex;gap:8px;align-items:center}
 .sk-group-h::after{content:'';flex:1;height:1px;background:var(--line)}
@@ -523,6 +557,7 @@ input{font-family:var(--font-m)}
     <section class="card">
       <div class="tab-row" id="tabRow"></div>
       <div class="tab-panel" id="tabEquip"></div>
+      <div class="tab-panel hidden" id="tabSalv"></div>
       <div class="tab-panel hidden" id="tabSkills"></div>
       <div class="tab-panel hidden" id="tabStats"></div>
       <div class="tab-panel hidden" id="tabLog"></div>
@@ -915,7 +950,7 @@ const TASKS = [
   { id:'mau', icon:'🤖', label:'MAU', hint:'Bellato mech sortie · burns fuel · fat loot', race:'bellato' },
   { id:'summon', icon:'🌑', label:'SUMMON', hint:'Cora summoning · auto hunt/mine', needSummon:true }
 ];
-const TABS = [ ['equip','EQUIPMENT'],['skills','SKILLS'],['stats','STATS'],['log','LOG'],['shop','PATRIARCH SHOP'] ];
+const TABS = [ ['equip','EQUIP'],['salv','SALVAGE'],['skills','SKILLS'],['stats','STATS'],['log','LOG'],['shop','SHOP'] ];
 
 // ═══ STATE ═══
 const SAVE_KEY = 'rfIdleSave';
@@ -933,6 +968,7 @@ function defaultState(race, base, name){
     gold:0, chipPoints:0,
     ores:{ iron:0, limestone:0, holy:0, mythril:0, dark:0 },
     gear:{ weapon:null, armor:null, accessory:null },   // equipped item objects (monster drops)
+    inv:[], invCap:30, salvGold:0,                      // salvage sack: farmed items the player manages
     skillLv:[1,1,1,1,1,1],                              // [active×3, passive×3]
     skillCd:[0,0,0],
     drops:[],                                           // recent loot chips
@@ -943,7 +979,7 @@ function defaultState(race, base, name){
     chipTimer:WAR.cycle, warsFought:0, warsWon:0,
     dead:false, deadT:0,
     shop:{}, titles:0,
-    stats:{ goldEarned:0, expEarned:0, oresMined:0, kills:0, wars:0, wins:0, deaths:0, drops:0, bestPow:0 },
+    stats:{ goldEarned:0, expEarned:0, oresMined:0, kills:0, wars:0, wins:0, deaths:0, drops:0, bestPow:0, salvaged:0 },
     log:[],
     lastSave:Date.now(), createdAt:Date.now(), settings:{}
   };
@@ -1144,7 +1180,7 @@ function deploy(){
     enterGame(false);
     log('Deployment complete. Welcome to Novus, '+S.name+'.', 'epic');
     log('Race bonus active: '+RACES[S.race].bonus, 'good');
-    log('Intel: monsters drop equipment — stronger gear auto-equips, weaker gear is salvaged for Gold.', 'warn');
+    log('Intel: monsters drop equipment into your SALVAGE sack — you decide what to equip, forge or scrap.', 'warn');
     save();
   }, 520);
 }
@@ -1450,21 +1486,88 @@ function itemPower(st){
 function handleDrop(it, m){
   S.stats.drops++;
   if(it.power > S.stats.bestPow) S.stats.bestPow = it.power;
-  const cur=S.gear[it.slot];
-  if(!cur || it.power > cur.power){
-    S.gear[it.slot]=it;
-    log('DROP ▸ '+it.name+' ['+RARITY[it.r].label+'] — equipped! (PWR '+it.power+')','lg-dr'+it.r);
-    float('dr'+it.r, '⬆ '+it.name);
-    if(it.r>=2) levelFlash();
-  } else {
-    const g=Math.round(it.power*1.2*(1+m.gold));
-    S.gold+=g; S.stats.goldEarned+=g;
-    log('DROP ▸ '+it.name+' ['+RARITY[it.r].label+'] — salvaged → +'+fmt(g)+' Gold','lg-dr'+it.r);
-    float('gold','+'+fmt(g)+' 🔩');
-  }
   S.drops.unshift({ n:it.name, r:it.r, p:it.power });
   if(S.drops.length>6) S.drops.length=6;
+  if(S.inv.length < S.invCap){
+    S.inv.push(it);                       // player decides: equip, forge or salvage it later
+    log('DROP ▸ '+it.name+' ['+RARITY[it.r].label+'] → stashed in SACK ('+S.inv.length+'/'+S.invCap+')','lg-dr'+it.r);
+    float('dr'+it.r, '🎁 '+it.name);
+  } else {
+    const g=Math.round(it.power*1.2*(1+m.gold));
+    S.gold+=g; S.stats.goldEarned+=g; S.salvGold+=g;
+    log('DROP ▸ '+it.name+' — SACK FULL, auto-salvaged → +'+fmt(g)+' Gold','warn');
+    float('gold','+'+fmt(g)+' 🔩');
+  }
+  if(it.r>=2) levelFlash();
   refresh();
+}
+
+// ═══ GEAR MANAGEMENT — equip / forge / salvage (player-driven) ═══
+function gearOreForTier(t){ return t<=3?'iron' : t<=5?'limestone' : t<=7?'holy' : t<=9?'mythril' : 'dark'; }
+function gearUpgradeCost(it){
+  const gold=Math.round((50+22*it.tier)*Math.pow(1.32,it.tier)*(1+0.25*it.r));
+  const ore=gearOreForTier(it.tier+1);
+  const count=1+Math.floor(it.tier/2)+it.r;
+  return { gold, ore, count };
+}
+function salvageReward(it){
+  const gold=Math.round(it.power*(1.4+0.25*it.r));
+  return { gold, ore:gearOreForTier(it.tier), chance:0.18+0.14*it.r };
+}
+function upgradeGear(src, key){
+  const it = src==='eq' ? S.gear[key] : S.inv[+key];
+  if(!it || it.tier>=10) return;
+  const c=gearUpgradeCost(it);
+  if(S.gold<c.gold){ log('Forge needs '+fmt(c.gold)+' Gold for '+it.name+'.','warn'); return; }
+  if((S.ores[c.ore]||0)<c.count){ log('Forge needs '+c.count+' '+ORES[c.ore].name+' for '+it.name+'.','warn'); return; }
+  S.gold-=c.gold; S.ores[c.ore]-=c.count;
+  for(const k in it.st) it.st[k]=Math.max(1,Math.round(it.st[k]*1.14));
+  it.tier++; it.power=itemPower(it.st);
+  refresh(); levelFlash();
+  log('FORGED ▸ '+it.name+' → T'+it.tier+' '+TIER_NAMES[it.tier]+' · PWR '+it.power,'epic');
+  float('ore','⚒ T'+it.tier+' '+it.name);
+  heavyRender(); render(); save();
+}
+function equipFromInv(i){
+  const it=S.inv[i]; if(!it) return;
+  const old=S.gear[it.slot];
+  S.gear[it.slot]=it;
+  S.inv.splice(i,1);
+  if(old) S.inv.push(old);                 // 1-for-1 swap, sack never overflows on equip
+  refresh();
+  log('Equipped '+it.name+(old?' — stashed '+old.name+' in the sack':''),'good');
+  float('dr'+it.r,'⬆ '+it.name);
+  renderSalvage(); render(); save();
+}
+function salvageItem(i){
+  const it=S.inv[i]; if(!it) return;
+  const rw=salvageReward(it);
+  S.gold+=rw.gold; S.stats.goldEarned+=rw.gold; S.salvGold+=rw.gold; S.stats.salvaged++;
+  let oreTxt='';
+  if(Math.random()<rw.chance){ S.ores[rw.ore]++; oreTxt='  +1 '+ORES[rw.ore].icon+' '+ORES[rw.ore].name; }
+  S.inv.splice(i,1);
+  log('Salvaged '+it.name+' ['+RARITY[it.r].label+'] → +'+fmt(rw.gold)+' Gold'+oreTxt);
+  float('gold','+'+fmt(rw.gold)+' 🔩');
+  renderSalvage(); render(); save();
+}
+function salvageBulk(maxR){
+  const items=S.inv.filter(it=>it.r<=maxR);
+  if(!items.length){ log('Nothing in the sack to salvage at that rarity.','warn'); return; }
+  const label = maxR===0 ? 'all STANDARD' : maxR===1 ? 'STANDARD + RARE' : 'STANDARD + RARE + EPIC';
+  openConfirm('SALVAGE '+items.length+' ITEMS?', 'Break down '+label+' gear in your sack for Gold (with a chance of farmed ore). This cannot be undone.', ()=>{
+    let g=0; const ores={};
+    for(const it of items){
+      const rw=salvageReward(it); g+=rw.gold;
+      if(Math.random()<rw.chance) ores[rw.ore]=(ores[rw.ore]||0)+1;
+    }
+    S.inv=S.inv.filter(it=>it.r>maxR);
+    S.gold+=g; S.stats.goldEarned+=g; S.salvGold+=g; S.stats.salvaged+=items.length;
+    for(const o in ores) S.ores[o]+=ores[o];
+    const oTxt=Object.entries(ores).map(([o,c])=>'+'+c+' '+ORES[o].icon).join(' ');
+    log('Bulk salvage ×'+items.length+' → +'+fmt(g)+' Gold '+(oTxt||''),'good');
+    float('gold','+'+fmt(g)+' 🔩');
+    renderSalvage(); render(); save();
+  });
 }
 
 // ═══ TASKS ═══
@@ -1790,7 +1893,7 @@ function buildTabs(){
 }
 function setTab(id){
   [...$('tabRow').children].forEach(el=>el.classList.toggle('on', el.dataset.tab===id));
-  ['equip','skills','stats','log','shop'].forEach(p=>{
+  ['equip','salv','skills','stats','log','shop'].forEach(p=>{
     const panel=$('tab'+p.charAt(0).toUpperCase()+p.slice(1));
     panel.classList.toggle('hidden', p!==id);
   });
@@ -1801,6 +1904,7 @@ function heavyRender(){
   if(!S) return;
   const tab=RT.curTab||'equip';
   if(tab==='equip') renderEquip();
+  else if(tab==='salv') renderSalvage();
   else if(tab==='skills') renderSkills();
   else if(tab==='stats') renderStats();
   else if(tab==='shop') renderShop();
@@ -1808,7 +1912,7 @@ function heavyRender(){
 function renderEquip(){
   const m=mods(); const box=$('tabEquip');
   const statStr=o=>Object.entries(o).filter(([k,v])=>v).map(([k,v])=>'+'+fmt(v)+' '+k.toUpperCase()).join(' · ');
-  let html='<div class="drop-info">⚔ Gear is <b>farmed from monsters</b> — drop rate <b>'+Math.round(14*(1+m.loot))+'%</b> per kill · Elites always drop, with bumped rarity & tier.<br>Weaker duplicates are auto-salvaged for Gold. Rare crafting ore also drops from kills (8% · Elites ×2).';
+  let html='<div class="drop-info">⚔ Gear is <b>farmed from monsters</b> — drop rate <b>'+Math.round(14*(1+m.loot))+'%</b> per kill · Elites always drop.<br>Drops land in your <b>SALVAGE</b> tab sack: <b>you</b> decide what to equip. Forge worn gear with Gold + farmed ore.';
   if(S.drops.length){
     html+='<div class="drop-chips">'+S.drops.map(d=>'<span class="dchip dr'+d.r+'">'+d.n+' ·'+d.p+'</span>').join('')+'</div>';
   }
@@ -1818,6 +1922,8 @@ function renderEquip(){
     const ico = slot==='weapon'?'🗡️':slot==='armor'?'🛡️':'💍';
     if(it){
       const R=RARITY[it.r];
+      const c=gearUpgradeCost(it);
+      const canForge = S.gold>=c.gold && (S.ores[c.ore]||0)>=c.count;
       html+='<div class="gear-card" style="--rc:'+R.c+'">'+
         '<div class="gear-ico">'+ico+'</div>'+
         '<div style="flex:1;min-width:0">'+
@@ -1825,13 +1931,57 @@ function renderEquip(){
           '<div class="gear-st">'+statStr(it.st)+'</div>'+
         '</div>'+
         '<div class="gear-pw"><div class="p">'+it.power+'</div><div class="k">POWER</div></div>'+
-      '</div>';
+        '<div class="gear-right">'+
+          (it.tier>=10
+            ? '<div class="sk-lock" style="color:var(--gold);border-color:var(--gold)">MAX<br>TIER</div>'
+            : '<button class="sk-up" data-forge="'+slot+'" '+(canForge?'':'disabled')+' title="Raise to T'+(it.tier+1)+' '+TIER_NAMES[it.tier+1]+'">FORGE T'+(it.tier+1)+'<br>'+fmt(c.gold)+' 🪙 + '+c.count+' '+ORES[c.ore].icon+'</button>')+
+        '</div></div>';
     } else {
       html+='<div class="gear-card"><div class="gear-ico" style="opacity:.4">'+ico+'</div>'+
-        '<div class="gear-empty">EMPTY SLOT — hunt monsters to farm '+slot+' drops</div></div>';
+        '<div class="gear-empty">EMPTY SLOT — farm '+slot+' drops, then equip them from the SALVAGE tab</div></div>';
     }
   }
   box.innerHTML=html;
+  box.querySelectorAll('[data-forge]').forEach(b=>b.onclick=()=>upgradeGear('eq',b.dataset.forge));
+}
+function renderSalvage(){
+  const m=mods(); const box=$('tabSalv');
+  const cap=S.invCap;
+  const sorted=S.inv.map((it,i)=>({it,i})).sort((a,b)=>b.it.power-a.it.power);
+  const full=S.inv.length>=cap;
+  let html='<div class="sack-head"><div class="sack-t">⛏ SACK <b class="'+(full?'full':'')+'">'+S.inv.length+' / '+cap+'</b>'+(full?' <span class="sack-warn">FULL — new drops auto-salvage!</span>':'')+'</div>'+
+    '<div class="sack-bulk"><button data-bulk="0">SALVAGE ALL STANDARD</button><button data-bulk="1">…+RARE</button><button data-bulk="2">…+EPIC</button></div></div>';
+  html+='<div class="drop-info">🎁 Farmed gear piles up here. <b>EQUIP</b> to wear it · <b>FORGE</b> with Gold + farmed ore to raise its tier (max T10) · <b>SALVAGE</b> for Gold, with a chance of ore. Legendary & high-tier pieces salvage richest — hoard or scrap, Commander.</div>';
+  if(!S.inv.length){
+    html+='<div class="inv-empty">SACK EMPTY — go hunt. Every kill has a '+Math.round(14*(1+m.loot))+'% chance to drop gear · Elites always drop, with bumped rarity & tier.</div>';
+  } else {
+    html+='<div class="inv-grid">';
+    for(const {it,i} of sorted){
+      const R=RARITY[it.r];
+      const ico=it.slot==='weapon'?'🗡️':it.slot==='armor'?'🛡️':'💍';
+      const cur=S.gear[it.slot];
+      const delta=cur?it.power-cur.power:it.power;
+      const c=gearUpgradeCost(it); const rw=salvageReward(it);
+      const st=Object.entries(it.st).filter(([k,v])=>v).map(([k,v])=>'+'+fmt(v)+' '+k.toUpperCase()).join(' · ');
+      html+='<div class="inv-card" style="--rc:'+R.c+'">'+
+        '<div class="ic-top"><span class="ic-ico">'+ico+'</span><span class="ic-nm" title="'+it.name+'">'+it.name+'</span><span class="ic-tag">T'+it.tier+'</span><span class="ic-rar">'+R.label+'</span></div>'+
+        '<div class="ic-st">'+st+'</div>'+
+        '<div class="ic-foot"><span class="ic-pw">PWR '+it.power+'</span><span class="ic-delta '+(delta>=0?'up':'dn')+'">'+(cur?((delta>=0?'▲ +':'▼ −')+fmt(Math.abs(delta))+' vs worn'):'NEW SLOT')+'</span></div>'+
+        '<div class="ic-actions">'+
+          '<button class="ia eq" data-eq="'+i+'">EQUIP</button>'+
+          (it.tier>=10
+            ? '<span class="ia mx">T10 MAX</span>'
+            : '<button class="ia up" data-up="'+i+'" title="Forge to T'+(it.tier+1)+': '+fmt(c.gold)+' Gold + '+c.count+' '+ORES[c.ore].name+'" '+(S.gold>=c.gold&&(S.ores[c.ore]||0)>=c.count?'':'disabled')+'>FORGE '+fmt(c.gold)+'🪙·'+c.count+ORES[c.ore].icon+'</button>')+
+          '<button class="ia sv" data-sv="'+i+'" title="Scrap for '+fmt(rw.gold)+' Gold · '+Math.round(rw.chance*100)+'% chance of +1 '+ORES[rw.ore].name+'">SALVAGE '+fmt(rw.gold)+'🪙</button>'+
+        '</div></div>';
+    }
+    html+='</div>';
+  }
+  box.innerHTML=html;
+  box.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>equipFromInv(+b.dataset.eq));
+  box.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>upgradeGear('inv',b.dataset.up));
+  box.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>salvageItem(+b.dataset.sv));
+  box.querySelectorAll('[data-bulk]').forEach(b=>b.onclick=()=>salvageBulk(+b.dataset.bulk));
 }
 function renderSkills(){
   const all=SKILLS[arch()]; const box=$('tabSkills');
@@ -1901,6 +2051,8 @@ function renderStats(){
     line('Offline efficiency', Math.round(m.offline*100)+'%')+
     line('Gear power (total)', gearPow)+
     line('Equipment drops found', fmt(S.stats.drops)+' · best PWR '+fmt(S.stats.bestPow))+
+    line('Sack', S.inv.length+' / '+S.invCap+' items')+
+    line('Items salvaged', fmt(S.stats.salvaged)+' · +'+fmt(S.salvGold)+' Gold lifetime')+
     line('Lifetime gold', fmt(S.stats.goldEarned))+
     line('Lifetime EXP', fmt(S.stats.expEarned))+
     line('Kills', fmt(S.stats.kills))+
