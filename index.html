@@ -199,9 +199,9 @@ body.nomotion .st-bgimg::after{animation:none}
 .sc-sub{font-family:var(--font-m);font-size:9px;letter-spacing:.12em;color:var(--muted)}
 
 /* fighters */
-.fighter{position:absolute;bottom:28px;width:104px;display:flex;flex-direction:column;align-items:center;z-index:3}
-.fighter.you{left:4%}.fighter.foe{right:4%}
-.f-plate{width:112px;margin-bottom:4px;text-align:center}
+.fighter{position:absolute;bottom:26px;height:198px;width:124px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;z-index:3}
+.fighter.you{left:5.5%}.fighter.foe{right:5.5%}
+.f-plate{width:120px;margin-bottom:4px;text-align:center;min-height:30px}
 .f-name{font-family:var(--font-d);font-weight:700;font-size:11px;letter-spacing:.06em;display:block;text-shadow:0 1px 4px #000}
 .fighter.you .f-name{color:var(--accent)} .fighter.foe .f-name{color:var(--dmg)}
 .f-rank{margin-left:5px;font-size:8px;letter-spacing:.12em;border:1px solid;padding:1px 5px;vertical-align:1px}
@@ -215,8 +215,8 @@ body.nomotion .st-bgimg::after{animation:none}
 .sprite svg{width:100%;height:100%;overflow:visible;display:block;filter:drop-shadow(0 4px 8px rgba(0,0,0,.55))}
 .sprite .bob{animation:bob 2.6s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-5px)}}
-.f-shadow{width:60px;height:10px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.7),transparent);margin-top:-4px}
-.fighter .gauge{width:76px;height:6px;margin-top:4px}
+.f-shadow{width:64px;height:10px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.7),transparent);margin-top:-4px}
+.fighter .gauge{width:86px;height:6px;margin-top:4px}
 .gauge .gfill{height:100%;width:0%;background:linear-gradient(90deg,#3a4a5a,#8ab8d8)}
 .fighter.you .gfill{background:linear-gradient(90deg,#8a5a2a,var(--accent))}
 .gauge.ready{animation:gPulse .4s ease}
@@ -232,7 +232,7 @@ body.nomotion .st-bgimg::after{animation:none}
 .sprite.spawn{animation:spawnS .45s cubic-bezier(.2,1,.4,1) both}
 @keyframes spawnS{from{transform:translateX(58px);opacity:0}}
 .sprite.ko{animation:none;transform:rotate(-9deg) translateY(8px);filter:grayscale(1) brightness(.5);transition:all .45s ease}
-.fighter.foe.rank1::before,.fighter.foe.rank2::before{content:'';position:absolute;left:50%;top:42px;width:74px;height:74px;transform:translate(-50%,-50%);
+.fighter.foe.rank1::before,.fighter.foe.rank2::before{content:'';position:absolute;left:50%;bottom:20px;width:78px;height:78px;transform:translateX(-50%);
   border-radius:50%;pointer-events:none;animation:rankRing 1.8s ease-in-out infinite;z-index:-1}
 .fighter.foe.rank1::before{border:1px solid rgba(84,200,255,.65);box-shadow:0 0 22px -4px rgba(84,200,255,.6),inset 0 0 18px -6px #54c8ff}
 .fighter.foe.rank2::before{border:1px solid rgba(255,210,87,.7);box-shadow:0 0 26px -4px rgba(255,210,87,.65),inset 0 0 20px -6px #ffd257}
@@ -366,9 +366,9 @@ body.nomotion .p-weapon.burn svg,body.nomotion .wf1,body.nomotion .wf2,body.nomo
 .hud-wskill.castflash{animation:hudCast .45s ease}
 .stage-note{margin-top:7px;font-family:var(--font-m);font-size:9px;letter-spacing:.08em;color:var(--dim);text-align:center}
 .stage-note b{color:var(--dmg)}
-.stage-log{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);display:grid;gap:2px;max-height:70px;overflow:hidden;
-  mask-image:linear-gradient(180deg,#000 60%,transparent);-webkit-mask-image:linear-gradient(180deg,#000 60%,transparent)}
-.stage-log .sl{font-family:var(--font-m);font-size:9.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:riseIn .3s both}
+.stage-log{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);display:grid;gap:3px;max-height:122px;overflow:hidden;
+  mask-image:linear-gradient(180deg,#000 72%,transparent);-webkit-mask-image:linear-gradient(180deg,#000 72%,transparent)}
+.stage-log .sl{font-family:var(--font-m);font-size:9.5px;line-height:1.5;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stage-log .sl .lt{color:var(--dim);margin-right:6px}
 .stage-log .sl.good{color:var(--xp)} .stage-log .sl.warn{color:#e8b25c} .stage-log .sl.bad{color:var(--dmg)} .stage-log .sl.epic{color:var(--gold)}
 .stage-log .sl.lg-dr1{color:var(--r1)} .stage-log .sl.lg-dr2{color:var(--r2)} .stage-log .sl.lg-dr3{color:var(--r3)} .stage-log .sl.lg-dr4{color:var(--r4)}
@@ -1662,9 +1662,7 @@ function pTurnRate(){return(44+S.spd*1.2)*siegeSpdMult()}
 
 // ═══ LOG & FLOATS & FX ═══
 function log(msg,cls){if(!S)return;S.log.unshift({t:nowTime(),msg:msg,cls:cls||''});if(S.log.length>80)S.log.length=80;
- if(RT.curTab==='log')renderLog();else{const sl=$('stageLog');
-  if(sl)sl.innerHTML=S.log.slice(0,4).map(function(e){return'<div class="sl '+e.cls+'"><span class="lt">'+e.t+'</span>'+e.msg+'</div>'}).join('')}}
-function float(cls,txt,anchor){
+  renderLog()}function float(cls,txt,anchor){
  if(anchor==='foe'||anchor==='you'){const box=$('stFloats');if(!box)return;
   const el=document.createElement('span');el.className='fnum '+cls;el.textContent=txt;
   el.style.left=(anchor==='foe'?60+Math.random()*22:8+Math.random()*20)+'%';
@@ -2401,6 +2399,7 @@ function setTab(id){
   const panel=$('tab'+p.charAt(0).toUpperCase()+p.slice(1));
   if(panel)panel.classList.toggle('hidden',p!==id)});
  RT.curTab=id;RT.salvSig=null;
+ if(id==='log'){RT.logSig=null;renderLog()}
  SFX.play('ui');heavyRender()}
 function heavyRender(){
  if(!S)return;
@@ -2682,10 +2681,13 @@ function renderShop(){
  box.querySelectorAll('[data-buy]').forEach(function(b){b.onclick=function(){buyShop(b.dataset.buy)}});
  box.querySelectorAll('[data-rig]').forEach(function(b){b.onclick=function(){rigAction(b.dataset.rig)}})}
 function renderLog(){
- const box=$('tabLog');if(!box)return;
- box.innerHTML='<div id="logList">'+S.log.map(function(e){return'<div class="log-e '+e.cls+'"><span class="lt">'+e.t+'</span>'+e.msg+'</div>'}).join('')+'</div>';
- const sl=$('stageLog');
- if(sl)sl.innerHTML=S.log.slice(0,4).map(function(e){return'<div class="sl '+e.cls+'"><span class="lt">'+e.t+'</span>'+e.msg+'</div>'}).join('')}
+ const first=S.log[0];
+ const sig=S.log.length+'|'+(first?first.t+first.msg:'');
+ const sl=$('stageLog');                                   // live feed — rebuild ONLY when a new line arrives
+ if(sl&&sig!==RT.slogSig){RT.slogSig=sig;
+  sl.innerHTML=S.log.slice(0,6).map(function(e){return'<div class="sl '+e.cls+'"><span class="lt">'+e.t+'</span>'+e.msg+'</div>'}).join('')}
+ if(RT.curTab==='log'&&sig!==RT.logSig){RT.logSig=sig;      // full history — only while the tab is open
+  const box=$('tabLog');if(box)box.innerHTML='<div id="logList">'+S.log.map(function(e){return'<div class="log-e '+e.cls+'"><span class="lt">'+e.t+'</span>'+e.msg+'</div>'}).join('')+'</div>'}}
 function renderSkillHud(){
  const box=$('stSkills');if(!box||!S)return;
  const archId=arch();
