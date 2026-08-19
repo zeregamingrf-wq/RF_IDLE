@@ -312,6 +312,23 @@ body.nomotion .sprite svg .legs{animation:none}
 @keyframes lungeL{38%{transform:translateX(-36px) rotate(-5deg) scale(1.06)}}
 .sprite.hit{animation:hitSh .34s ease}
 @keyframes hitSh{22%{transform:translateX(-6px);filter:brightness(2.6) saturate(.3)}55%{transform:translateX(5px);filter:brightness(1.7)}100%{filter:none}}
+/* ── impact FX — sparks / ring / star at the moment of contact ── */
+.impact{position:absolute;width:0;height:0;pointer-events:none;z-index:9}
+.impact .imp-ring{position:absolute;left:-22px;top:-22px;width:44px;height:44px;border:2px solid var(--ic,#fff);border-radius:50%;opacity:0;animation:impRing .4s ease-out forwards}
+.impact .imp-star{position:absolute;left:-15px;top:-15px;width:30px;height:30px;background:var(--ic,#fff);filter:drop-shadow(0 0 9px var(--ic,#fff));
+  clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);animation:impStar .32s ease-out forwards}
+.impact .imp-sp{position:absolute;left:-1.5px;top:-6px;width:3px;height:12px;border-radius:2px;background:var(--ic,#fff);opacity:0;animation:impSp .45s cubic-bezier(.1,.8,.3,1) forwards}
+.impact.big .imp-ring{left:-34px;top:-34px;width:68px;height:68px;border-width:3px}
+.impact.big .imp-star{left:-24px;top:-24px;width:48px;height:48px}
+@keyframes impRing{0%{opacity:.95;transform:scale(.2)}100%{opacity:0;transform:scale(1.3)}}
+@keyframes impStar{0%{opacity:1;transform:scale(.35) rotate(0)}55%{opacity:1;transform:scale(1.2) rotate(20deg)}100%{opacity:0;transform:scale(.5) rotate(34deg)}}
+@keyframes impSp{0%{opacity:1;transform:rotate(var(--a)) translateY(-4px)}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(-1 * var(--d,26px)))}}
+#stage.shakeS{animation:shakeS .22s linear}
+#stage.shakeL{animation:shakeL .36s linear}
+@keyframes shakeS{0%,100%{transform:none}25%{transform:translate(2px,-2px)}50%{transform:translate(-3px,1px)}75%{transform:translate(2px,1px)}}
+@keyframes shakeL{0%,100%{transform:none}15%{transform:translate(5px,-4px) rotate(.35deg)}30%{transform:translate(-5px,3px)}45%{transform:translate(4px,4px) rotate(-.35deg)}60%{transform:translate(-4px,-3px)}80%{transform:translate(2px,2px)}}
+.war-frame.wshake{animation:shakeS .26s linear}
+.war-fx{position:absolute;inset:0;pointer-events:none;z-index:6}
 .sprite.die{animation:dieS .55s ease-in forwards}
 @keyframes dieS{to{transform:translateY(18px) rotate(11deg) scale(.82);opacity:0;filter:grayscale(1) brightness(.5)}}
 .sprite.spawn{animation:spawnS .45s cubic-bezier(.2,1,.4,1) both}
@@ -672,6 +689,7 @@ body.nomotion .st-p{display:none}
 body.nomotion .sprite .bob{animation:none}
 body.nomotion .rc-icon,body.nomotion .glowP,body.nomotion .aura{animation:none}
 body.nomotion .st-sky{transition:none}
+body.nomotion #stage.shakeS,body.nomotion #stage.shakeL,body.nomotion .war-frame.wshake{animation:none}
 </style>
 </head>
 <body>
@@ -889,6 +907,7 @@ body.nomotion .st-sky{transition:none}
 <!-- ════════════ CHIP WAR OVERLAY ════════════ -->
 <div id="warOverlay" class="hidden">
   <div class="war-frame" id="warFrame">
+    <div class="war-fx" id="warFx"></div>
     <div class="war-alert">⚠ CHIP WAR INITIATED ⚠</div>
     <div class="war-sub mono">DEFEND THE SECTOR · ELIMINATE THE COMMAND UNIT</div>
     <div class="war-arena">
@@ -1712,6 +1731,38 @@ function float(cls, txt, anchor){
   box.appendChild(el);
   setTimeout(()=>el.remove(), 950);
 }
+function impact(where, type){   // where: 'foe'|'you'|'wfoe'|'wyou' · type: 'norm'|'crit'|'heavy'
+  const isWar = where[0]==='w';
+  const layer = isWar ? $('warFx') : $('stFx');
+  if(!layer) return;
+  const el=document.createElement('div');
+  el.className='impact'+(type!=='norm'?' big':'');
+  el.style.setProperty('--ic', type==='heavy' ? '#ff5a4a' : type==='crit' ? '#ffd257' : '#ffffff');
+  let x,y;
+  if(where==='foe'){ x=66+Math.random()*10; y=38+Math.random()*14; }
+  else if(where==='you'){ x=18+Math.random()*10; y=38+Math.random()*14; }
+  else if(where==='wfoe'){ x=64+Math.random()*12; y=30+Math.random()*16; }
+  else { x=20+Math.random()*12; y=30+Math.random()*16; }
+  el.style.left=x+'%'; el.style.top=y+'%';
+  const n = type==='norm' ? 6 : 9;
+  for(let i=0;i<n;i++){
+    const s=document.createElement('i'); s.className='imp-sp';
+    s.style.setProperty('--a', Math.round(i*360/n + Math.random()*26)+'deg');
+    s.style.setProperty('--d', (16+Math.random()*18)+'px');
+    el.appendChild(s);
+  }
+  el.insertAdjacentHTML('afterbegin','<i class="imp-ring"></i><i class="imp-star"></i>');
+  layer.appendChild(el);
+  setTimeout(()=>el.remove(), 520);
+  if(!isWar){
+    const st=$('stage');
+    if(type==='heavy'){ st.classList.remove('shakeL','shakeS'); void st.offsetWidth; st.classList.add('shakeL'); RT.hitstop=Math.max(RT.hitstop||0,0.13); }
+    else if(type==='crit'){ st.classList.remove('shakeS','shakeL'); void st.offsetWidth; st.classList.add('shakeS'); RT.hitstop=Math.max(RT.hitstop||0,0.07); }
+  } else if(type!=='norm'){
+    const fr=$('warFrame');
+    if(fr){ fr.classList.remove('wshake'); void fr.offsetWidth; fr.classList.add('wshake'); }
+  }
+}
 function levelFlash(){
   const f=$('levelFlash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
 }
@@ -1799,7 +1850,8 @@ function startLoop(){
   setInterval(()=>{
     const now=Date.now(); let dt=(now-lastT)/1000; lastT=now;
     if(dt>2) dt=2;
-    tick(RT.paused ? 0 : dt*(RT.speedMult||1));   // ⏸ pause / 1× / 2× game speed
+    if(RT.hitstop>0){ RT.hitstop-=dt; tick(0); }  // brief freeze-frame on crit / heavy hits
+    else tick(RT.paused ? 0 : dt*(RT.speedMult||1));   // ⏸ pause / 1× / 2× game speed
   },100);
   setInterval(()=>save(),15000);
   window.addEventListener('beforeunload',()=>save());
@@ -1981,6 +2033,7 @@ function playerTurn(m,mult){
   if(m.dot>0){ mob.dotDps=atkEff(m)*m.dot; mob.dotT=3; }   // Demolitionist / Stormcaller / Hex Master
   damageMob(dmg, crit, false);
   SFX.play(crit?'crit':'hit');
+  impact('foe', crit?'crit':'norm');
 }
 function enemyTurn(m){
   const mob=S.mob; if(!mob || S.dead) return;
@@ -1991,6 +2044,7 @@ function enemyTurn(m){
   const dmg = Math.max(1, mob.atk*(heavy?1.5:1) - defEff(m)) * (0.9+Math.random()*0.2);
   S.hp -= dmg;
   SFX.play(heavy?'heavy':'hurt');
+  impact('you', heavy?'heavy':'norm');
   float('dmg', (heavy?'💢 HEAVY −':'−')+fmt(dmg),'you');
   animSprite($('spYou'),'hit');
   if(heavy){ const st=$('stage'); st.classList.remove('heavy'); void st.offsetWidth; st.classList.add('heavy'); setTimeout(()=>st.classList.remove('heavy'),750); }
@@ -2435,11 +2489,12 @@ function warPlayerHit(m){
   animSprite($('warBossSprite'),'hit');
   SFX.play('hit');
   let dmg=Math.max(1, atkEff(m)*dmgMult(m) - b.def)*(0.9+Math.random()*0.2);
-  if(Math.random()*100<S.crit) dmg*=S.critDmg;
+  const crit=Math.random()*100<S.crit; if(crit) dmg*=S.critDmg;
   if(Math.random()<m.doubleHit) dmg*=2;
   if(m.dot>0) RT.warDot={ dps:Math.max(RT.warDot?RT.warDot.dps:0, atkEff(m)*m.dot), t:3 };
   b.hp-=dmg; b.dealt+=dmg;
-  warFloat(fmt(dmg));
+  warFloat((crit?'✸ ':'')+fmt(dmg));
+  impact('wfoe', crit?'crit':'norm');
   if(m.lifesteal>0) healPlayer(dmg*m.lifesteal, m);
   if(b.hp<=0){ b.hp=0; endWar(true,'SECTOR SECURED'); }
 }
@@ -2451,6 +2506,7 @@ function bossTurn(m){
   let dmg=Math.max(1, b.atk*(heavy?1.8:1) - defEff(m))*0.6;   // sector fortifications absorb 40%
   S.hp-=dmg;
   warFloat((heavy?'💥 SIEGE SLAM ':'')+'−'+fmt(dmg));
+  impact('wyou', heavy?'heavy':'norm');
   animSprite($('warBossSprite'),'lunge-l');
   animSprite($('warYouSprite'),'hit');
   const cc=$('charCard'); cc.classList.remove('hit'); void cc.offsetWidth; cc.classList.add('hit');
