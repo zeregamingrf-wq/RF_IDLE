@@ -176,8 +176,20 @@ body.nomotion .st-bgimg::after{animation:none}
 .st-sky{position:absolute;inset:0;mix-blend-mode:screen;pointer-events:none;background:
   radial-gradient(460px 170px at 80% 0%, color-mix(in srgb,var(--zc) 26%, transparent), transparent 70%),
   radial-gradient(320px 130px at 8% -4%, color-mix(in srgb,var(--accent) 14%, transparent), transparent 70%)}
-.st-ground{position:absolute;left:0;right:0;bottom:0;height:30px;background:linear-gradient(180deg,rgba(20,21,27,.5),rgba(13,14,18,.88));
+.st-ground{position:absolute;left:0;right:0;bottom:0;height:30px;background:linear-gradient(180deg,rgba(20,21,27,.42),rgba(13,14,18,.82));
   border-top:1px solid color-mix(in srgb,var(--zc) 45%,var(--line));box-shadow:0 -10px 22px -12px color-mix(in srgb,var(--zc) 45%,transparent)}
+/* zone color grade — tints the backdrop toward the zone light so sprites & scenery share one palette */
+.st-grade{position:absolute;inset:0;z-index:1;pointer-events:none;mix-blend-mode:overlay;transition:background .8s ease;
+  background:linear-gradient(180deg, color-mix(in srgb,var(--zc) 30%,transparent) 0%, transparent 42%, rgba(8,8,12,.55) 100%)}
+/* ground mist — drifts across the arena floor, seating the fighters inside the scene */
+.st-mist{position:absolute;left:-18%;right:-18%;bottom:16px;height:56px;z-index:2;pointer-events:none;opacity:.55;filter:blur(7px);
+  background:radial-gradient(46% 100% at 18% 100%, color-mix(in srgb,var(--zc) 26%,transparent), transparent 72%),
+    radial-gradient(38% 100% at 58% 100%, color-mix(in srgb,var(--zc) 16%,transparent), transparent 70%),
+    radial-gradient(42% 100% at 92% 100%, rgba(205,212,222,.10), transparent 72%);
+  animation:mistDrift 17s ease-in-out infinite alternate;transition:background .8s ease}
+.st-mist.front{z-index:4;bottom:12px;height:26px;opacity:.38;animation-duration:11s;animation-direction:alternate-reverse}
+@keyframes mistDrift{from{transform:translateX(-4.5%)}to{transform:translateX(4.5%)}}
+body.nomotion .st-mist{animation:none}
 .st-particles{position:absolute;inset:0;pointer-events:none}
 .st-p{position:absolute;bottom:32px;border-radius:50%;background:var(--zc);opacity:0;animation:riseP var(--pd,7s) linear var(--pl,0s) infinite}
 @keyframes riseP{0%{transform:translateY(0);opacity:0}12%{opacity:.6}85%{opacity:.25}100%{transform:translateY(-170px);opacity:0}}
@@ -212,10 +224,12 @@ body.nomotion .st-bgimg::after{animation:none}
 .bar.f-hp.foe .fill{background:linear-gradient(90deg,#8a2a1e,#ff7b6b)}
 .sprite{width:78px;height:74px;margin-top:2px;position:relative;animation:bob 2.6s ease-in-out infinite}
 .fighter.foe .sprite{width:86px;height:82px;animation-delay:-1.3s}
-.sprite svg{width:100%;height:100%;overflow:visible;display:block;filter:drop-shadow(0 4px 8px rgba(0,0,0,.55))}
+.sprite svg{width:100%;height:100%;overflow:visible;display:block;transition:filter .7s ease;
+  filter:drop-shadow(0 4px 8px rgba(0,0,0,.55)) drop-shadow(0 0 13px color-mix(in srgb,var(--zc,#ff4433) 32%,transparent))}
 .sprite .bob{animation:bob 2.6s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-5px)}}
-.f-shadow{width:64px;height:10px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.7),transparent);margin-top:-4px}
+.f-shadow{width:64px;height:10px;border-radius:50%;transition:background .7s ease;margin-top:-4px;
+  background:radial-gradient(closest-side, color-mix(in srgb,var(--zc) 22%,rgba(0,0,0,.72)), transparent)}
 .fighter .gauge{width:86px;height:6px;margin-top:4px}
 .gauge .gfill{height:100%;width:0%;background:linear-gradient(90deg,#3a4a5a,#8ab8d8)}
 .fighter.you .gfill{background:linear-gradient(90deg,#8a5a2a,var(--accent))}
@@ -606,7 +620,7 @@ body.nomotion .st-p{display:none}
 .war-title{font-family:var(--font-d);font-weight:700;font-size:22px;letter-spacing:.14em;text-align:center;margin-top:6px;text-shadow:0 0 18px rgba(255,68,34,.6)}
 .war-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:.5}
 .war-bg::before{content:'';position:absolute;inset:-5%;background-size:cover;background-position:center;
-  background-image:url('https://image.qwenlm.ai/generated-images/2c0d02f3-5140-4884-ab05-8f08330f9d4b/_result.png');animation:kenburns 20s ease-in-out infinite alternate}
+  background-image:url('https://image.qwenlm.ai/generated-images/169adec1-98cb-45b6-b201-60502684d6b5/_result.png');animation:kenburns 20s ease-in-out infinite alternate}
 body.nomotion .war-bg::before{animation:none}
 .war-arena{position:relative;display:flex;justify-content:space-between;align-items:flex-end;height:130px;margin-top:14px;padding:0 26px}
 .wa-side{display:flex;flex-direction:column;align-items:center;gap:4px}
@@ -712,9 +726,12 @@ body.nomotion .war-bg::before{animation:none}
       </div>
       <div class="stage" id="stage">
         <div class="st-bgimg"></div>
+        <div class="st-grade"></div>
         <div class="st-sky"></div>
         <div class="st-particles" id="stParticles"></div>
         <div class="st-ground"></div>
+        <div class="st-mist"></div>
+        <div class="st-mist front"></div>
         <div class="fighter you" id="fYou">
           <div class="f-plate"><span class="f-name" id="fYouName">YOU</span>
             <div class="bar f-hp"><div class="fill" id="fYouHp"></div></div>
@@ -1063,14 +1080,14 @@ function mods(){
 
 // ═══ DATA: ZONES (8 zones × 3 mobs) ═══
 const ZONE_BG=[
- 'https://image.qwenlm.ai/generated-images/2a3f4818-7434-44cf-bd81-bd31305e49ff/_result.png',
- 'https://image.qwenlm.ai/generated-images/7f854840-1ed3-431c-87e2-7de41383a93e/_result.png',
- 'https://image.qwenlm.ai/generated-images/b472a684-016c-4695-ab98-cca7d08d0d60/_result.png',
- 'https://image.qwenlm.ai/generated-images/fbf062ae-5f55-42e6-afa5-decb4ddc5243/_result.png',
- 'https://image.qwenlm.ai/generated-images/82a53d02-d984-4ab5-9720-6de046aedcee/_result.png',
- 'https://image.qwenlm.ai/generated-images/d1533bb1-c76c-42cf-9baf-b14877a3f32c/_result.png',
- 'https://image.qwenlm.ai/generated-images/5f161c30-a64b-4a2f-b0b5-abd0082ed4de/_result.png',
- 'https://image.qwenlm.ai/generated-images/2ca25753-b21a-419f-b557-fe3c6eec9d7b/_result.png'];
+ 'https://image.qwenlm.ai/generated-images/1ed085f0-f21a-4eb0-a99d-c653e36ad917/_result.png',   // Sette Desert — sand-gold dusk
+ 'https://image.qwenlm.ai/generated-images/cb2b4c04-e924-4803-885f-7935724c17e1/_result.png',   // Crag Mine — lantern amber & ore teal
+ 'https://image.qwenlm.ai/generated-images/66391cbb-b7fe-4f37-843e-4c0508af6856/_result.png',   // Vantage Pass — icy storm blue
+ 'https://image.qwenlm.ai/generated-images/42af1946-f419-42bc-97ae-6c1ed60c60fa/_result.png',   // Ether Dungeon — violet mana
+ 'https://image.qwenlm.ai/generated-images/fb671360-ee91-47ab-8859-1a575d5274c4/_result.png',   // Battlefield D — rust & ember
+ 'https://image.qwenlm.ai/generated-images/891c8c65-b3b9-4f97-b73a-ae81e695d0d3/_result.png',   // Glacier Abyss — deep cyan
+ 'https://image.qwenlm.ai/generated-images/94dc808d-1b5f-479c-b764-b6186ab5b58d/_result.png',   // Magma Citadel — molten orange
+ 'https://image.qwenlm.ai/generated-images/8e87ebf5-a432-40ea-9c15-4793a9fc387a/_result.png'];  // Entropy Rift — void violet
 const ZONE_COLOR=['#e0b070','#c9a86a','#8ab8d8','#a87ae0','#c06a52','#7ac8e8','#e8703a','#a06ae0'];
 const ZONES=[
  {name:'Sette Desert',icon:'🏜️',lvl:1,ores:[['iron',60],['limestone',12]],mobs:[
