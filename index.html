@@ -230,6 +230,28 @@ input{font-family:var(--font-m)}
     radial-gradient(95% 95% at 50% 42%,transparent 52%,rgba(8,8,10,.5))}
 @keyframes kenburns{from{transform:scale(1.04) translate(-.8%,0)}to{transform:scale(1.13) translate(.8%,-1.4%)}}
 body.nomotion .st-bgimg::before{animation:none}
+/* ── impact FX: sparks · ring · flash · screen shake ── */
+#warArena{position:relative}
+.fx-burst{position:absolute;width:0;height:0;pointer-events:none;z-index:8;--ic:#f2efe9}
+.fx-burst i{position:absolute;left:0;top:0;width:var(--sz,5px);height:2px;border-radius:2px;background:var(--ic);
+  box-shadow:0 0 7px var(--ic);transform:rotate(var(--a)) translateX(0);animation:sparkOut .42s cubic-bezier(.1,.8,.3,1) forwards}
+.fx-burst.crit i{height:3px;box-shadow:0 0 11px var(--ic)}
+@keyframes sparkOut{to{transform:rotate(var(--a)) translateX(var(--d));opacity:0}}
+.fx-burst .fx-ring{position:absolute;left:0;top:0;width:16px;height:16px;margin:-8px 0 0 -8px;border:2px solid var(--ic);border-radius:50%;
+  box-shadow:0 0 14px -2px var(--ic);animation:ringOut .4s ease-out forwards}
+@keyframes ringOut{to{transform:scale(4.2);opacity:0}}
+.fx-burst .fx-flash{position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;
+  background:radial-gradient(circle,#fff 0%,var(--ic) 42%,transparent 70%);animation:flashOut .26s ease-out forwards}
+@keyframes flashOut{from{transform:scale(.35);opacity:1}to{transform:scale(1.7);opacity:0}}
+@keyframes stShake{0%{transform:translate(0,0)}20%{transform:translate(-5px,2px)}40%{transform:translate(5px,-2px)}
+  60%{transform:translate(-3px,1px)}80%{transform:translate(3px,-1px)}100%{transform:translate(0,0)}}
+.stage.shake-s{animation:stShake .22s ease-out}
+.stage.shake-m{animation:stShake .3s ease-out}
+.stage.shake-l{animation:stShake .38s ease-out}
+#warFrame.shake-s{animation:stShake .22s ease-out}
+#warFrame.shake-l{animation:stShake .38s ease-out}
+body.nomotion .stage.shake-s,body.nomotion .stage.shake-m,body.nomotion .stage.shake-l,
+body.nomotion #warFrame.shake-s,body.nomotion #warFrame.shake-l{animation:none}
 /* ── living sprite parts (GIF-like idle animation) ── */
 .stage .sprite svg,.war-arena .sprite svg{overflow:visible}
 .stage .sprite svg{filter:drop-shadow(0 5px 5px rgba(0,0,0,.55)) drop-shadow(0 0 9px color-mix(in srgb,var(--zc) 32%,transparent))}
@@ -910,7 +932,7 @@ body.nomotion #stage.shakeS,body.nomotion #stage.shakeL,body.nomotion .war-frame
     <div class="war-fx" id="warFx"></div>
     <div class="war-alert">⚠ CHIP WAR INITIATED ⚠</div>
     <div class="war-sub mono">DEFEND THE SECTOR · ELIMINATE THE COMMAND UNIT</div>
-    <div class="war-arena">
+    <div class="war-arena" id="warArena">
       <div class="wa-side youS"><div class="sprite" id="warYouSprite"></div><span class="wa-lb">YOU</span></div>
       <div class="wa-side foeS"><div class="sprite" id="warBossSprite"></div><span class="wa-lb" id="warBossIcon">BOSS</span></div>
     </div>
@@ -1963,6 +1985,31 @@ function animSprite(el, cls, ms){
   el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
   setTimeout(()=>el.classList.remove(cls), ms||360);
 }
+function impactFx(anchor, kind){       // spark burst + ring + flash where a blow lands
+  kind=kind||'hit';
+  let host, xPct, bot;
+  if(anchor==='war-foe'||anchor==='war-you'){ host=$('warArena'); xPct=anchor==='war-foe'?72:28; bot='58px'; }
+  else { host=$('stage'); xPct=anchor==='foe'?76:22; bot=anchor==='foe'?'48px':'54px'; }
+  if(!host) return;
+  const el=document.createElement('div');
+  el.className='fx-burst '+kind;
+  const onFoe=(anchor==='foe'||anchor==='war-foe');
+  el.style.setProperty('--ic', onFoe ? (kind==='crit'?'#ffd257':'#f2efe9') : '#ff5a3c');
+  el.style.left=xPct+'%'; el.style.bottom=bot;
+  const n = kind==='crit'?15 : kind==='heavy'?12 : 8;
+  for(let i=0;i<n;i++){
+    const s=document.createElement('i');
+    s.style.setProperty('--a', (Math.random()*360).toFixed(0)+'deg');
+    s.style.setProperty('--d', (13+Math.random()*(kind==='crit'?36:22)).toFixed(0)+'px');
+    s.style.setProperty('--sz', (3+Math.random()*4).toFixed(1)+'px');
+    s.style.animationDelay=(Math.random()*45).toFixed(0)+'ms';
+    el.appendChild(s);
+  }
+  const ring=document.createElement('span'); ring.className='fx-ring'; el.appendChild(ring);
+  const flash=document.createElement('span'); flash.className='fx-flash'; el.appendChild(flash);
+  host.appendChild(el);
+  setTimeout(()=>el.remove(), 600);
+}
 function buildFoeSprite(){
   const sp=$('spFoe'); if(!sp||!S.mob) return;
   sp.classList.remove('die','ko');
@@ -2047,6 +2094,8 @@ function enemyTurn(m){
   impact('you', heavy?'heavy':'norm');
   float('dmg', (heavy?'💢 HEAVY −':'−')+fmt(dmg),'you');
   animSprite($('spYou'),'hit');
+  impactFx('you', heavy?'heavy':'hit');
+  animSprite($('stage'), heavy?'shake-l':'shake-s', heavy?420:240);
   if(heavy){ const st=$('stage'); st.classList.remove('heavy'); void st.offsetWidth; st.classList.add('heavy'); setTimeout(()=>st.classList.remove('heavy'),750); }
   const cc=$('charCard'); cc.classList.remove('hit'); void cc.offsetWidth; cc.classList.add('hit');
   if(m.reflect>0){ damageMob(dmg*m.reflect, false, true); float('sk','REFLECT'); }
@@ -2055,7 +2104,12 @@ function enemyTurn(m){
 function damageMob(dmg, crit, silent){
   const mob=S.mob; if(!mob) return;
   mob.hp -= dmg;
-  if(!silent && dmg>=1){ float(crit?'crit':'dmg', (crit?'✸':'')+fmt(dmg), 'foe'); animSprite($('spFoe'),'hit'); }
+  if(!silent && dmg>=1){
+    float(crit?'crit':'dmg', (crit?'✸':'')+fmt(dmg), 'foe');
+    animSprite($('spFoe'),'hit');
+    impactFx('foe', crit?'crit':'hit');
+    if(crit) animSprite($('stage'),'shake-s',240);
+  }
   const m=mods();
   if(m.lifesteal>0) healPlayer(dmg*m.lifesteal, m);
   if(mob.hp<=0) killMob(m);
@@ -2487,6 +2541,7 @@ function warPlayerHit(m){
   const b=warBoss; if(!b) return;
   animSprite($('warYouSprite'),'lunge-r');
   animSprite($('warBossSprite'),'hit');
+  impactFx('war-foe','hit');
   SFX.play('hit');
   let dmg=Math.max(1, atkEff(m)*dmgMult(m) - b.def)*(0.9+Math.random()*0.2);
   const crit=Math.random()*100<S.crit; if(crit) dmg*=S.critDmg;
