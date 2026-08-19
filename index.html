@@ -76,6 +76,13 @@ button{font-family:inherit;cursor:pointer;background:none;border:none;color:inhe
 .speed-seg button{font-family:var(--font-m);font-size:10px;padding:4px 8px;color:var(--muted);border-right:1px solid var(--line);transition:all .15s}
 .speed-seg button:last-child{border-right:none}
 .speed-seg button:hover{color:var(--text)}
+.adv-btn{font-family:var(--font-d);font-weight:700;font-size:10px;letter-spacing:.18em;color:#0d0d0d;background:var(--gold);
+  border:1px solid var(--gold);padding:5px 12px;cursor:pointer;animation:advPulse 1.4s ease-in-out infinite;transition:transform .15s}
+.adv-btn:hover{transform:translateY(-1px)}
+.adv-btn.t2{background:var(--dmg);border-color:var(--dmg)}
+@keyframes advPulse{50%{box-shadow:0 0 18px -2px var(--gold)}}
+.adv-btn.t2{animation-name:advPulse2}
+@keyframes advPulse2{50%{box-shadow:0 0 18px -2px var(--dmg)}}
 .speed-seg button.on{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
 .speed-seg button.paused.on{background:color-mix(in srgb,var(--dmg) 20%,transparent);color:var(--dmg);animation:blinkP 1.2s steps(2) infinite}
 .gear-btn{width:29px;height:29px;flex:none;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:14px;transition:all .3s}
@@ -723,6 +730,7 @@ body.nomotion .war-bg::before{animation:none}
         <span class="tb-ico" id="tbIcon">🤖</span>
         <span class="tb-name" id="tbName">Commander</span>
         <span class="tb-title hidden" id="tbTitle"></span>
+        <button class="adv-btn hidden" id="advBtn" title="A class advancement is available">⬆ ADVANCE</button>
         <div class="speed-seg" id="speedSeg">
           <button data-sp="p" title="Pause (Space)">⏸</button>
           <button data-sp="1" title="Normal speed (1)">1×</button>
@@ -2353,7 +2361,18 @@ function confirmAdv(){
  closeAdv();
  renderTasks();heavyRender();render();save();
  if(wasTier===1&&S.race==='cora'&&S.adv1==='summoner'&&!S.animus)setTimeout(openAnimusPick,750)}
-function closeAdv(){advOpen=false;advPick=null;$('advModal').classList.add('hidden')}
+function closeAdv(){advOpen=false;advPick=null;RT.advHold=Date.now();$('advModal').classList.add('hidden')}
+// Loop-driven advancement: always (re)offer the choice whenever the player is eligible,
+// so it can never be silently missed, closed away, or skipped by a level jump.
+function advReady(){if(!S)return 0;
+ if(S.level>=30&&!S.adv1)return 1;
+ if(S.level>=40&&S.adv1&&!S.adv2)return 2;
+ return 0}
+function checkAdvancement(){
+ if(!S||advOpen)return;
+ if(RT.advHold&&Date.now()-RT.advHold<3000)return;   // short grace after a manual close
+ const tier=advReady();
+ if(tier)openAdv(tier)}
 // Animus Rite of Binding
 let animusPick=null;
 function openAnimusPick(){
@@ -3014,6 +3033,9 @@ function render(){
  $('cpVal').textContent=fmt(S.chipPoints);
  $('warTime').textContent=fmtTime(S.chipTimer);
  $('warChip').classList.toggle('hot',S.chipTimer<60&&!inWar);
+ {const t=advReady();const ab=$('advBtn');
+  if(ab){ab.classList.toggle('hidden',!t||advOpen);ab.classList.toggle('t2',t===2);
+   ab.textContent=t===2?'⬆ FINAL ASCENSION':'⬆ ADVANCE'}}
  const seg=$('speedSeg');
  if(seg){
   const active=RT.paused?'p':String(RT.speedMult||1);
@@ -3158,6 +3180,7 @@ function bindGame(){
  $('animusConfirm').onclick=bindAnimus;
  $('stKit').onclick=toggleSiege;
  if($('speedSeg'))[...$('speedSeg').children].forEach(function(b){b.onclick=function(){setSpeed(b.dataset.sp)}});
+ if($('advBtn'))$('advBtn').onclick=function(){const t=advReady();if(t)openAdv(t)};
  window.addEventListener('pointerdown',function(){SFX.unlock()});
  window.addEventListener('keydown',function(){SFX.unlock()});
  window.addEventListener('keydown',function(e){
@@ -3177,6 +3200,7 @@ function startLoop(){
   const m=mods();
   tick(dt,m);
   if(inWar&&warBoss)warTick(dt,m);
+  if(tickN%5===0)checkAdvancement();
   render();
   if(tickN%5===0)heavyRender();
   if(tickN%10===0)refreshZoneLocks()},100)}
