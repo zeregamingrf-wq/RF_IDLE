@@ -797,6 +797,10 @@ body.nomotion .st-sky{transition:none}
         <button class="set-btn" id="setSave">SAVE NOW</button>
       </div>
       <div class="set-row">
+        <div><div class="set-t">SOUND EFFECTS</div><div class="set-d">Synthesized battle audio — hits, crits, drops, level-ups and Chip War alarms</div></div>
+        <button class="set-switch" id="setSound" aria-pressed="true" title="Toggle sound effects"><i></i></button>
+      </div>
+      <div class="set-row">
         <div><div class="set-t">REDUCE MOTION</div><div class="set-d">Disable scanlines, ember particles and idle bobbing</div></div>
         <button class="set-switch" id="setMotion" aria-pressed="false" title="Toggle ambient animation"><i></i></button>
       </div>
@@ -1352,7 +1356,7 @@ function defaultState(race, base, name){
     shop:{}, titles:0,
     stats:{ goldEarned:0, expEarned:0, oresMined:0, kills:0, wars:0, wins:0, deaths:0, drops:0, bestPow:0, salvaged:0 },
     log:[],
-    lastSave:Date.now(), createdAt:Date.now(), settings:{}
+    lastSave:Date.now(), createdAt:Date.now(), settings:{ sound:true, reduceMotion:false }
   };
 }
 
@@ -1367,6 +1371,88 @@ function fmt(n){
 }
 function fmtTime(s){ s=Math.max(0,Math.ceil(s)); const m=Math.floor(s/60); return m+':'+(''+(s%60)).padStart(2,'0'); }
 function nowTime(){ const d=new Date(); return [d.getHours(),d.getMinutes(),d.getSeconds()].map(x=>(''+x).padStart(2,'0')).join(':'); }
+
+// ═══ SFX — synthesized chiptune battle audio · zero assets (Web Audio API) ═══
+const SFX = (()=>{
+  let ctx=null, master=null;
+  function ensure(){
+    if(ctx) return true;
+    try{
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC) return false;
+      ctx=new AC();
+      master=ctx.createGain(); master.gain.value=0.3; master.connect(ctx.destination);
+    }catch(e){ return false; }
+    return true;
+  }
+  function unlock(){ if(ensure() && ctx.state==='suspended') ctx.resume(); }   // browsers gate audio behind a user gesture
+  function tone(o){
+    if(!ensure()) return;
+    const t0=ctx.currentTime+(o.delay||0), dur=o.dur||0.1;
+    const osc=ctx.createOscillator(); osc.type=o.type||'square';
+    osc.frequency.setValueAtTime(Math.max(1,o.f),t0);
+    if(o.f2) osc.frequency.exponentialRampToValueAtTime(Math.max(1,o.f2),t0+dur);
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.002,o.vol||0.4),t0+0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    osc.connect(g); g.connect(master);
+    osc.start(t0); osc.stop(t0+dur+0.06);
+  }
+  function noise(o){
+    if(!ensure()) return;
+    const t0=ctx.currentTime+(o.delay||0), dur=o.dur||0.08;
+    const len=Math.max(64,Math.floor(ctx.sampleRate*dur));
+    const buf=ctx.createBuffer(1,len,ctx.sampleRate), d=buf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+    const src=ctx.createBufferSource(); src.buffer=buf;
+    const f=ctx.createBiquadFilter(); f.type=o.hp?'highpass':'lowpass'; f.frequency.value=o.freq||1200;
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.002,o.vol||0.35),t0+0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(t0);
+  }
+  const seq=(notes,step,base)=>{ base=base||{}; notes.forEach((f,i)=>tone(Object.assign({},base,{f,delay:(base.delay||0)+i*step}))); };
+  const LIB={
+    ui(){ tone({f:680,f2:920,type:'triangle',dur:0.05,vol:0.22}); },
+    task(){ tone({f:392,type:'triangle',dur:0.06,vol:0.3}); tone({f:587,type:'triangle',dur:0.08,vol:0.24,delay:0.06}); },
+    hit(){ noise({dur:0.07,vol:0.5,freq:800}); tone({f:150,f2:70,type:'square',dur:0.08,vol:0.35}); },
+    crit(){ noise({dur:0.1,vol:0.6,freq:1500}); tone({f:230,f2:90,type:'sawtooth',dur:0.13,vol:0.4}); tone({f:1300,f2:320,type:'square',dur:0.09,vol:0.18,delay:0.02}); },
+    hurt(){ tone({f:250,f2:95,type:'sawtooth',dur:0.16,vol:0.35}); noise({dur:0.07,vol:0.28,freq:500}); },
+    heavy(){ tone({f:95,f2:38,type:'sawtooth',dur:0.3,vol:0.5}); noise({dur:0.2,vol:0.45,freq:320}); },
+    dodge(){ noise({dur:0.11,vol:0.2,freq:2400,hp:true}); tone({f:520,f2:1150,type:'sine',dur:0.1,vol:0.18}); },
+    castZap(){ tone({f:280,f2:1500,type:'sawtooth',dur:0.12,vol:0.26}); noise({dur:0.06,vol:0.16,freq:2100,hp:true,delay:0.02}); },
+    castHeal(){ seq([523,659,784],0.07,{type:'sine',dur:0.13,vol:0.26}); },
+    castBuff(){ tone({f:392,type:'square',dur:0.08,vol:0.2}); tone({f:494,type:'square',dur:0.08,vol:0.2,delay:0.02}); tone({f:587,type:'square',dur:0.14,vol:0.24,delay:0.04}); },
+    castSlow(){ tone({f:920,f2:300,type:'sine',dur:0.24,vol:0.26}); tone({f:1380,f2:460,type:'sine',dur:0.24,vol:0.16,delay:0.03}); },
+    kill(){ tone({f:587,type:'square',dur:0.06,vol:0.26}); tone({f:880,type:'square',dur:0.1,vol:0.26,delay:0.06}); },
+    drop(r){ const b=[520,640,760,900,1060][r]||520; seq([b,b*1.26,b*1.5],0.06,{type:'triangle',dur:0.1,vol:0.3});
+             if(r>=3) seq([1046,1318,1568],0.08,{type:'square',dur:0.11,vol:0.22,delay:0.22});
+             if(r>=4) tone({f:2093,type:'triangle',dur:0.3,vol:0.24,delay:0.5}); },
+    ore(){ tone({f:1150,f2:1560,type:'triangle',dur:0.06,vol:0.2}); },
+    forge(){ noise({dur:0.05,vol:0.4,freq:3200,hp:true}); tone({f:215,f2:175,type:'square',dur:0.11,vol:0.32,delay:0.01}); noise({dur:0.08,vol:0.22,freq:700,delay:0.08}); },
+    equip(){ tone({f:720,f2:520,type:'triangle',dur:0.07,vol:0.26}); noise({dur:0.04,vol:0.16,freq:1600,hp:true,delay:0.02}); },
+    salvage(){ noise({dur:0.06,vol:0.3,freq:650}); noise({dur:0.05,vol:0.24,freq:480,delay:0.07}); tone({f:310,f2:150,type:'square',dur:0.1,vol:0.2,delay:0.05}); },
+    levelup(){ seq([523,659,784,1046],0.08,{type:'square',dur:0.1,vol:0.28}); },
+    advance(){ seq([392,523,659,784,1046],0.09,{type:'square',dur:0.13,vol:0.3}); seq([784,1046,1318],0.1,{type:'triangle',dur:0.22,vol:0.2,delay:0.5}); },
+    dead(){ tone({f:220,f2:52,type:'sawtooth',dur:0.5,vol:0.4}); noise({dur:0.28,vol:0.25,freq:380}); },
+    revive(){ seq([330,440,554,660],0.07,{type:'triangle',dur:0.1,vol:0.26}); },
+    warStart(){ tone({f:196,type:'sawtooth',dur:0.32,vol:0.32}); tone({f:199.5,type:'sawtooth',dur:0.32,vol:0.32});
+                tone({f:262,type:'sawtooth',dur:0.42,vol:0.34,delay:0.34}); tone({f:266,type:'sawtooth',dur:0.42,vol:0.34,delay:0.34}); },
+    warWin(){ seq([523,659,784,1046,1318],0.1,{type:'square',dur:0.14,vol:0.3}); },
+    warLose(){ tone({f:330,f2:110,type:'sawtooth',dur:0.5,vol:0.34}); },
+    buy(){ tone({f:880,type:'triangle',dur:0.05,vol:0.26}); tone({f:1175,type:'triangle',dur:0.09,vol:0.26,delay:0.05}); },
+    deny(){ tone({f:185,f2:120,type:'square',dur:0.12,vol:0.26}); },
+    summon(){ tone({f:140,f2:620,type:'sine',dur:0.3,vol:0.24}); tone({f:210,f2:930,type:'sine',dur:0.3,vol:0.16,delay:0.05}); }
+  };
+  function play(name,arg){
+    if(S && S.settings && S.settings.sound===false) return;   // off via Settings; on by default (incl. character creation)
+    const fn=LIB[name]; if(fn) fn(arg);
+  }
+  return { unlock, play };
+})();
 function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
 function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
 
@@ -1518,7 +1604,7 @@ function buildRaceGrid(){
   }
 }
 function selectRace(id){
-  selRace=id; selClass=null;
+  selRace=id; selClass=null; SFX.play('ui');
   document.documentElement.style.setProperty('--accent', RACES[id].color);
   [...$('raceGrid').children].forEach((c,i)=>c.classList.toggle('sel', Object.keys(RACES)[i]===id));
   buildClassGrid();
@@ -1540,7 +1626,7 @@ function buildClassGrid(){
       '<div class="cc-top"><span class="cc-ico">'+c.icon+'</span><span class="cc-nm">'+c.name+'</span></div>'+
       '<div class="cc-ds">'+c.desc+'</div>'+
       '<div class="cc-bars">'+bar('STR',c.stats.str)+bar('DEX',c.stats.dex)+bar('INT',c.stats.int)+bar('HP',Math.round(c.stats.hp/8))+'</div>';
-    el.onclick=()=>{ selClass=id; [...grid.children].forEach(x=>x.classList.remove('sel')); el.classList.add('sel'); updateDeploy(); };
+    el.onclick=()=>{ selClass=id; [...grid.children].forEach(x=>x.classList.remove('sel')); el.classList.add('sel'); SFX.play('ui'); updateDeploy(); };
     grid.appendChild(el);
   }
 }
@@ -1554,6 +1640,7 @@ function updateDeploy(){
 function deploy(){
   const name = ($('nameInput').value||'').trim().slice(0,16) || 'Commander';
   S = defaultState(selRace, selClass, name);
+  SFX.play('task');
   refresh(); S.hp = S.maxHp;
   spawnMob();
   $('creation').classList.add('bye');
@@ -1578,6 +1665,8 @@ function startLoop(){
   },100);
   setInterval(()=>save(),15000);
   window.addEventListener('beforeunload',()=>save());
+  window.addEventListener('pointerdown',()=>SFX.unlock());   // satisfy autoplay policy on first interaction
+  window.addEventListener('keydown',()=>SFX.unlock());
 }
 function tick(dt){
   if(!S) return;
@@ -1604,7 +1693,7 @@ function tick(dt){
   if(S.dead){
     S.deadT -= dt;
     healPlayer(S.maxHp*0.10*dt, m);
-    if(S.hp>=S.maxHp || S.deadT<=0){ S.dead=false; const sp=$('spYou'); if(sp) sp.classList.remove('ko'); setTask('hunt'); log('Systems restored — returning to the hunt.'); }
+    if(S.hp>=S.maxHp || S.deadT<=0){ S.dead=false; const sp=$('spYou'); if(sp) sp.classList.remove('ko'); SFX.play('revive'); setTask('hunt'); log('Systems restored — returning to the hunt.'); }
   } else if(!inWar) {
     switch(S.task){
       case 'hunt':   combat(dt,m,1); break;
@@ -1732,15 +1821,17 @@ function playerTurn(m,mult){
   if(Math.random() < m.doubleHit){ dmg*=2; float('sk','DOUBLE HIT'); }
   if(m.dot>0){ mob.dotDps=atkEff(m)*m.dot; mob.dotT=3; }   // Demolitionist / Stormcaller / Hex Master
   damageMob(dmg, crit, false);
+  SFX.play(crit?'crit':'hit');
 }
 function enemyTurn(m){
   const mob=S.mob; if(!mob || S.dead) return;
   mob.turnN=(mob.turnN||0)+1;
   const heavy = mob.turnN%3===0;                     // every 3rd turn hits ×1.5
   animSprite($('spFoe'),'lunge-l');
-  if(Math.random() < m.dodge + (S.equipDodge||0)/100){ float('miss','DODGE','you'); return; }
+  if(Math.random() < m.dodge + (S.equipDodge||0)/100){ float('miss','DODGE','you'); SFX.play('dodge'); return; }
   const dmg = Math.max(1, mob.atk*(heavy?1.5:1) - defEff(m)) * (0.9+Math.random()*0.2);
   S.hp -= dmg;
+  SFX.play(heavy?'heavy':'hurt');
   float('dmg', (heavy?'💢 HEAVY −':'−')+fmt(dmg),'you');
   animSprite($('spYou'),'hit');
   if(heavy){ const st=$('stage'); st.classList.remove('heavy'); void st.offsetWidth; st.classList.add('heavy'); setTimeout(()=>st.classList.remove('heavy'),750); }
@@ -1764,6 +1855,7 @@ function killMob(m){
   S.gold+=g; S.stats.goldEarned+=g; S.stats.kills++; S.killCount++;
   gainExp(x);
   float('gold','+'+fmt(g)+' 🪙'); float('xp','+'+fmt(x)+' XP');
+  SFX.play('kill');
   // ── LOOT: equipment drop (odds & quality scale with mob rank) ──
   const dropChance = MR.drop * (1 + m.loot);
   if(Math.random() < dropChance) handleDrop(genItem(S.zone, mob.rank||0), m);
@@ -1779,6 +1871,7 @@ function killMob(m){
 }
 function die(m){
   S.hp=0; S.dead=true; S.deadT=10; S.stats.deaths++;
+  SFX.play('dead');
   const sp=$('spYou'); if(sp){ sp.classList.remove('hit','lunge-r'); sp.classList.add('ko'); }
   const lost=Math.floor(S.gold*0.05); S.gold-=lost;
   setTask('rest');
@@ -1802,6 +1895,7 @@ function gainExp(x, quiet){
 }
 function onLevelUp(){
   refresh(); S.hp=S.maxHp; levelFlash();
+  SFX.play('levelup');
   log('LEVEL UP → '+S.level+'! Stats increased, HP restored.','good');
   if(S.level>=30 && !S.adv1) setTimeout(()=>openAdv(1), 650);
   if(S.level>=40 && S.adv1 && !S.adv2) setTimeout(()=>openAdv(2), 650);
@@ -1869,6 +1963,7 @@ function castSkill(i,sk,m){
   const lv=S.skillLv[i]||1, e=skillEff(sk,lv);
   S.skillCd[i]=e.cd*m.cd;
   castFx(sk);
+  SFX.play(sk.type==='heal'?'castHeal' : (sk.type==='buffAtk'||sk.type==='buffBoth')?'castBuff' : sk.type==='slow'?'castSlow' : 'castZap');
   const power=atkEff(m)*(1+m.skillDmg);
   const toBoss=inWar && warBoss;
   switch(sk.type){
@@ -1919,7 +2014,7 @@ function upgradeSkill(k){
   if(S.level < sk.lv || lv>=SKILL_MAX) return;
   const gold = skillGoldCost(sk, lv);
   const ore = skillOreCost(lv);
-  if(S.gold < gold){ log('Not enough Gold to upgrade '+sk.name+'.','warn'); return; }
+  if(S.gold < gold){ log('Not enough Gold to upgrade '+sk.name+'.','warn'); SFX.play('deny'); return; }
   if(ore && (S.ores[ore.type]||0) < ore.count){ log('Not enough '+ORES[ore.type].name+' to upgrade '+sk.name+'.','warn'); return; }
   S.gold -= gold;
   if(ore) S.ores[ore.type] -= ore.count;
@@ -1927,6 +2022,7 @@ function upgradeSkill(k){
   refresh();
   float('sk','⬆ '+sk.name+' R'+(lv+1));
   log(sk.name+' upgraded → Rank '+(lv+1)+(k<3?' (active)':' (passive)'),'good');
+  SFX.play('buy');
   heavyRender(); render(); save();
 }
 
@@ -1962,11 +2058,13 @@ function handleDrop(it, m){
     S.inv.push(it);                       // player decides: equip, forge or salvage it later
     log('DROP ▸ '+it.name+' ['+RARITY[it.r].label+'] → stashed in INVENTORY ('+S.inv.length+'/'+S.invCap+')','lg-dr'+it.r);
     float('dr'+it.r, '🎁 '+it.name);
+    SFX.play('drop', it.r);
   } else {
     const g=Math.round(it.power*1.2*(1+m.gold));
     S.gold+=g; S.stats.goldEarned+=g; S.salvGold+=g;
     log('DROP ▸ '+it.name+' — INVENTORY FULL, auto-salvaged → +'+fmt(g)+' Gold','warn');
     float('gold','+'+fmt(g)+' 🔩');
+    SFX.play('salvage');
   }
   if(it.r>=2) levelFlash();
   refresh();
@@ -1988,13 +2086,14 @@ function upgradeGear(src, key){
   const it = src==='eq' ? S.gear[key] : S.inv[+key];
   if(!it || it.tier>=10) return;
   const c=gearUpgradeCost(it);
-  if(S.gold<c.gold){ log('Forge needs '+fmt(c.gold)+' Gold for '+it.name+'.','warn'); return; }
+  if(S.gold<c.gold){ log('Forge needs '+fmt(c.gold)+' Gold for '+it.name+'.','warn'); SFX.play('deny'); return; }
   if((S.ores[c.ore]||0)<c.count){ log('Forge needs '+c.count+' '+ORES[c.ore].name+' for '+it.name+'.','warn'); return; }
   S.gold-=c.gold; S.ores[c.ore]-=c.count;
   for(const k in it.st) it.st[k]=Math.max(1,Math.round(it.st[k]*1.14));
   it.tier++; it.power=itemPower(it.st);
   refresh(); levelFlash();
   log('FORGED ▸ '+it.name+' → T'+it.tier+' '+TIER_NAMES[it.tier]+' · PWR '+it.power,'epic');
+  SFX.play('forge');
   float('ore','⚒ T'+it.tier+' '+it.name);
   heavyRender(); render(); save();
 }
@@ -2006,6 +2105,7 @@ function equipFromInv(i){
   if(old) S.inv.push(old);                 // 1-for-1 swap, sack never overflows on equip
   refresh();
   log('Equipped '+it.name+(old?' — stashed '+old.name+' in the sack':''),'good');
+  SFX.play('equip');
   float('dr'+it.r,'⬆ '+it.name);
   renderSalvage(); render(); save();
 }
@@ -2017,6 +2117,7 @@ function salvageItem(i){
   if(Math.random()<rw.chance){ S.ores[rw.ore]++; oreTxt='  +1 '+ORES[rw.ore].icon+' '+ORES[rw.ore].name; }
   S.inv.splice(i,1);
   log('Salvaged '+it.name+' ['+RARITY[it.r].label+'] → +'+fmt(rw.gold)+' Gold'+oreTxt);
+  SFX.play('salvage');
   float('gold','+'+fmt(rw.gold)+' 🔩');
   renderSalvage(); render(); save();
 }
@@ -2035,6 +2136,7 @@ function salvageBulk(maxR){
     for(const o in ores) S.ores[o]+=ores[o];
     const oTxt=Object.entries(ores).map(([o,c])=>'+'+c+' '+ORES[o].icon).join(' ');
     log('Bulk salvage ×'+items.length+' → +'+fmt(g)+' Gold '+(oTxt||''),'good');
+    SFX.play('salvage');
     float('gold','+'+fmt(g)+' 🔩');
     renderSalvage(); render(); save();
   });
@@ -2046,6 +2148,7 @@ function setTask(id){
   if(id==='summon' && !mods().summon) return;
   if(S.task===id) return;
   S.task=id; RT.mineAcc=0; RT.pg=60; RT.eg=0;
+  SFX.play(id==='summon'?'summon':'task');
   if(id==='hunt') log('Orders received: HUNT in '+ZONES[S.zone].name+'.');
   if(id==='mine') log('Orders received: MINE in '+ZONES[S.zone].name+'.');
   if(id==='summon') log('Summoning ritual complete — servant dispatched ('+S.summonMode+').','epic');
@@ -2066,6 +2169,7 @@ function grantOre(m, silentDrop){
   let r=Math.random()*tot, ore=table[0][0];
   for(const o of table){ r-=o[1]; if(r<=0){ ore=o[0]; break; } }
   S.ores[ore]++; S.stats.oresMined++;
+  SFX.play('ore');
   if(!silentDrop) float('ore','+1 '+ORES[ore].icon+' '+ORES[ore].name);
   else if(Math.random()<0.3) float('ore','+1 '+ORES[ore].icon);
 }
@@ -2076,6 +2180,7 @@ function openAdv(tier){
   if(tier===1 && S.adv1) return;
   if(tier===2 && (!S.adv1 || S.adv2)) return;
   advOpen=true; advTier=tier; advPick=null;
+  SFX.play('advance');
   $('advKicker').textContent = tier===1 ? '// CLASS ADVANCEMENT AVAILABLE — LEVEL 30' : '// FINAL CLASS ADVANCEMENT — LEVEL 40';
   $('advTitle').textContent = tier===1 ? 'CHOOSE YOUR PATH' : 'FINAL ASCENSION';
   $('advSub').textContent = tier===1
@@ -2107,6 +2212,7 @@ function confirmAdv(){
   const node=currentClass();
   refresh(); S.hp=S.maxHp; levelFlash();
   log('CLASS ADVANCED → '+node.name+'! Passive: '+node.passive,'epic');
+  SFX.play('buy');
   closeAdv();
   renderTasks(); heavyRender(); render();
   save();
@@ -2121,6 +2227,7 @@ function startWar(m){
   const boss=CHIP_BOSSES[S.warsFought % CHIP_BOSSES.length];
   S.warsFought++; S.stats.wars++;
   inWar=true;
+  SFX.play('warStart');
   RT.warDot=null; RT.wpg=60; RT.weg=0;
   warBoss={
     name:boss.name+'  ·  T'+(tier+1), icon:boss.icon, tier,
@@ -2169,6 +2276,7 @@ function warPlayerHit(m){
   const b=warBoss; if(!b) return;
   animSprite($('warYouSprite'),'lunge-r');
   animSprite($('warBossSprite'),'hit');
+  SFX.play('hit');
   let dmg=Math.max(1, atkEff(m)*dmgMult(m) - b.def)*(0.9+Math.random()*0.2);
   if(Math.random()*100<S.crit) dmg*=S.critDmg;
   if(Math.random()<m.doubleHit) dmg*=2;
@@ -2210,10 +2318,12 @@ function endWar(win, headline){
     res.innerHTML='✔ '+headline+'<span class="rw">+'+cp+' 💠 CHIP POINTS · visit the Patriarch Shop</span>';
     log('CHIP WAR WON — '+b.name+' destroyed. +'+cp+' Chip Points!','epic');
     levelFlash();
+    SFX.play('warWin');
   } else {
     res.classList.add('lose');
     res.innerHTML='✘ WAR FAILED<span class="rw">'+headline+' — no Chip Points awarded</span>';
     log('CHIP WAR FAILED — '+headline+'. The chip slips away...','bad');
+    SFX.play('warLose');
   }
   inWar=false; warBoss=null;
   S.chipTimer=WAR.cycle;
@@ -2241,6 +2351,7 @@ function load(){
     // deep-ish merge so new fields never break old saves
     for(const k in fresh){ if(d[k]===undefined) d[k]=fresh[k]; }
     d.ores=Object.assign(fresh.ores, d.ores||{});
+    d.settings=Object.assign({sound:true,reduceMotion:false}, d.settings||{});
     d.gear=Object.assign({weapon:null,armor:null,accessory:null,jetpack:null}, d.gear||{});
     d.stats=Object.assign(fresh.stats, d.stats||{});
     d.buffs=Object.assign(fresh.buffs, d.buffs||{});
@@ -2384,6 +2495,7 @@ function setTab(id){
     panel.classList.toggle('hidden', p!==id);
   });
   RT.curTab=id;
+  SFX.play('ui');
   heavyRender();
 }
 function heavyRender(){
@@ -2645,6 +2757,7 @@ function buyShop(id){
   const cost=shopCost(item,lvl);
   if(S.chipPoints<cost) return;
   S.chipPoints-=cost; S.shop[id]=lvl+1;
+  SFX.play('buy');
   if(id==='title' && S.shop.title<=TITLES.length){
     S.titles=S.shop.title;
     log('War Title unlocked: "'+TITLES[S.shop.title-1]+'" (+2% all gains)','epic');
@@ -2769,6 +2882,7 @@ function bindGameEvents(){
   $('setClose').onclick=()=>$('settingsModal').classList.add('hidden');
   $('setSave').onclick=()=>{ save(); log('Progress saved manually.','good'); };
   $('setMotion').onclick=()=>{ S.settings.reduceMotion=!S.settings.reduceMotion; applyMotion(); save(); };
+  $('setSound').onclick=()=>{ S.settings.sound = (S.settings.sound===false); syncSettings(); save(); if(S.settings.sound) SFX.play('buy'); };
   $('setNew').onclick=()=>{
     $('settingsModal').classList.add('hidden');
     openConfirm('RETIRE THIS COMMANDER?', 'Wipes the save completely — level, gear, sack and Chip Points — then returns you to race & class selection for a fresh start.', doWipe);
@@ -2776,6 +2890,7 @@ function bindGameEvents(){
 }
 function syncSettings(){
   const sw=$('setMotion'); if(sw) sw.setAttribute('aria-pressed', (S.settings&&S.settings.reduceMotion)?'true':'false');
+  const ss=$('setSound'); if(ss) ss.setAttribute('aria-pressed', (!S.settings||S.settings.sound!==false)?'true':'false');
 }
 function applyMotion(){
   document.body.classList.toggle('nomotion', !!(S.settings&&S.settings.reduceMotion));
