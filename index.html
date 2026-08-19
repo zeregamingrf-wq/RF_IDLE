@@ -305,6 +305,48 @@ body.nomotion .sprite svg .legs{animation:none}
 @keyframes hudCast{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 80%,transparent)}100%{box-shadow:0 0 20px 3px transparent}}
 body.nomotion .hud-skill{transition:none}
 body.nomotion .hud-skill.castflash{animation:none}
+/* ── bound Animus companion on the battle stage ── */
+.st-animus{position:absolute;left:1%;bottom:46%;width:54px;height:46px;z-index:3;pointer-events:none;opacity:.92;
+  filter:drop-shadow(0 0 9px color-mix(in srgb,var(--zc) 55%,transparent)) drop-shadow(0 4px 6px rgba(0,0,0,.55));
+  animation:animusFloat 3.2s ease-in-out infinite;transition:opacity .35s,filter .35s}
+.st-animus svg{width:100%;height:100%;overflow:visible}
+.st-animus.working{opacity:1;filter:drop-shadow(0 0 15px var(--zc)) drop-shadow(0 4px 6px rgba(0,0,0,.55))}
+@keyframes animusFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+body.nomotion .st-animus{animation:none}
+/* ── siege kit chip (Accretia Gunner line) ── */
+.st-kit{position:absolute;top:8px;right:8px;z-index:7;width:108px;border:1px solid var(--line2);background:rgba(10,10,12,.82);
+  padding:5px 8px 6px;cursor:pointer;text-align:left;transition:all .2s;font-family:var(--font-m)}
+.st-kit .kit-h{display:flex;align-items:center;gap:4px;font-size:9px;letter-spacing:.1em;color:var(--muted)}
+.st-kit .kit-h b{margin-left:auto;color:var(--text);font-size:10px;letter-spacing:.04em}
+.st-kit .kit-bar{display:block;height:3px;background:#000;margin-top:4px;overflow:hidden}
+.st-kit .kit-bar div{display:block;height:100%;width:100%;background:var(--gold);transition:width .2s linear}
+.st-kit.ready{border-color:color-mix(in srgb,var(--gold) 60%,var(--line));box-shadow:0 0 10px -4px var(--gold)}
+.st-kit.ready:hover{transform:translateY(-1px);box-shadow:0 0 16px -4px var(--gold)}
+.st-kit.ready .kit-h b{color:var(--gold)}
+.st-kit.active{border-color:var(--gold);box-shadow:0 0 14px -4px var(--gold)}
+.st-kit.active .kit-h{color:var(--gold)}
+.st-kit.active .kit-h b{color:var(--gold)}
+.st-kit.cool{opacity:.6;cursor:default}
+.st-kit.cool .kit-bar div{background:var(--dim)}
+/* ── Rite of Binding cards ── */
+.animus-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+@media(max-width:560px){.animus-grid{grid-template-columns:1fr}}
+.animus-card{position:relative;text-align:left;border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),#101012);
+  padding:12px 14px;cursor:pointer;transition:all .2s;overflow:hidden}
+.animus-card::before{content:'';position:absolute;inset:0;background:radial-gradient(140px 70px at 85% 0%,color-mix(in srgb,var(--ac) 14%,transparent),transparent 70%);pointer-events:none}
+.animus-card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--ac) 55%,var(--line));box-shadow:0 6px 20px -8px color-mix(in srgb,var(--ac) 55%,transparent)}
+.animus-card.sel{border-color:var(--ac);box-shadow:0 0 18px -5px var(--ac);background:linear-gradient(180deg,color-mix(in srgb,var(--ac) 9%,var(--panel2)),#101012)}
+.animus-card.sel::after{content:'BOUND';position:absolute;top:8px;right:10px;font-family:var(--font-m);font-size:9px;letter-spacing:.2em;color:var(--ac)}
+.an-sprite{position:absolute;right:6px;bottom:4px;width:86px;height:72px;opacity:.5;pointer-events:none;
+  filter:drop-shadow(0 0 10px color-mix(in srgb,var(--ac) 45%,transparent));transform:scaleX(-1)}
+.animus-card.sel .an-sprite{opacity:.85}
+.an-sprite svg{width:100%;height:100%;overflow:visible}
+.an-head{display:flex;align-items:center;gap:8px}
+.an-ico{font-size:19px;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--ac) 70%,transparent))}
+.an-name{font-family:var(--font-d);font-weight:700;font-size:16px;letter-spacing:.1em}
+.an-tag{display:inline-block;margin-top:4px;font-size:8.5px;letter-spacing:.22em;color:var(--ac);border:1px solid color-mix(in srgb,var(--ac) 40%,transparent);padding:2px 7px}
+.an-desc{margin-top:8px;font-size:11px;color:var(--muted);line-height:1.5;max-width:75%}
+.an-mods{margin-top:8px;font-size:9px;letter-spacing:.08em;color:var(--text)}
 /* ── paused chip over the stage ── */
 .st-paused{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:5;
   border:1px solid var(--dmg);color:var(--dmg);background:rgba(12,6,6,.85);
@@ -857,6 +899,11 @@ body.nomotion #stage.shakeS,body.nomotion #stage.shakeL,body.nomotion .war-frame
         </div>
         <div class="st-vs" id="stVs">VS</div>
         <div class="st-skills" id="stSkills"></div>
+        <div class="st-animus hidden" id="spAnimus" title="Bound Animus"></div>
+        <button class="st-kit mono hidden" id="stKit" title="Accretia Gunner field rig — +35% DMG · +30% attack speed · −15% DEF for 20s">
+          <span class="kit-h">🔧 SIEGE KIT <b id="kitTxt">READY</b></span>
+          <span class="kit-bar"><div id="kitFill"></div></span>
+        </button>
         <div class="st-paused mono hidden" id="stPaused">⏸ PAUSED</div>
         <div class="st-floats" id="stFloats"></div>
         <div class="st-fx" id="stFx"></div>
@@ -942,6 +989,17 @@ body.nomotion #stage.shakeS,body.nomotion #stage.shakeL,body.nomotion .war-frame
       </div>
     </div>
     <div class="m-actions"><button class="btn-ghost" id="setClose">CLOSE</button></div>
+  </div>
+</div>
+
+<!-- ════════════ RITE OF BINDING ════════════ -->
+<div class="modal hidden" id="animusModal">
+  <div class="m-panel" style="width:min(660px,96vw)">
+    <div class="m-kicker mono">// RITE OF BINDING — LEVEL 30</div>
+    <div class="m-title" style="font-size:22px">CHOOSE YOUR ANIMUS</div>
+    <div class="m-sub">Four great spirits answer the Summoner's call. Bind one — the bond is eternal and shapes every hunt and every vein you mine.</div>
+    <div class="animus-grid" id="animusCards"></div>
+    <div class="m-actions"><button class="btn-red" id="animusConfirm" disabled>BIND SPIRIT</button></div>
   </div>
 </div>
 
@@ -1125,7 +1183,7 @@ const CLASS_TREE = {
     },
     mage:{
       adv1:{
-        summoner:{ icon:'📖', tag:'SUMMONER', desc:'Unlocks the SUMMON task and the Rite of Binding — choose one of five Animus servants.', passive:'SUMMON unlocked · bind an Animus · +15% DMG or +65% mine rate', mods:{summon:true,sDmgT:0.15} },
+        summoner:{ icon:'📖', tag:'SUMMONER', desc:'Unlocks the SUMMON task and the Rite of Binding — bind one of the four great Animus: Isis · Hecate · Inana · Paimon.', passive:'SUMMON unlocked · bind an Animus · +15% DMG or +65% mine rate', mods:{summon:true,sDmgT:0.15} },
         enchanter:{ icon:'🪄', tag:'SUPPORT', desc:'Bends holy script into faster incantations.', passive:'−15% Skill cooldowns · +15% Skill DMG', mods:{cd:0.85,skillDmg:0.15} }
       },
       adv2:{
@@ -1229,14 +1287,22 @@ const MOB_RANKS = [
 ];
 const SUFFIXES = ['of the Patriarch','of Novus','of the Chip War','of Annihilation','of the Silent Void'];
 
-// ═══ DATA: ANIMUS — Cora Summoner's bound servants (Rite of Binding at Lv30) ═══
+// ═══ DATA: ANIMUS — the four great spirits of Cora (Rite of Binding at Lv30, Summoner) ═══
 const ANIMI = {
-  animus:{ icon:'⚜️', name:'ANIMUS', tag:'THE FIRST BLADE', desc:'The prototype spirit Cora ever bound. Fights and digs with equal zeal.', mods:{sDmgT:0.25, mine:0.15} },
-  isis:{ icon:'💚', name:'ISIS', tag:'LIFEWEAVER', desc:'Wings of green light. Knits your flesh back together between battles.', mods:{regen:0.01, exp:0.10} },
-  hecate:{ icon:'🌘', name:'HECATE', tag:'RAVAGER', desc:'Three-faced fury at the crossroads. Every summon strike lands far harder.', mods:{sDmgT:0.60} },
-  inana:{ icon:'⭐', name:'INANA', tag:'STAR DOWSER', desc:'Star-eyed seeker of the deep veins. Smells ore through solid bedrock.', mods:{mine:0.40, loot:0.05} },
-  paimon:{ icon:'👑', name:'PAIMON', tag:'THE GILDED KING', desc:'A crowned spirit in chains. Everything he touches turns to coin.', mods:{gold:0.15, sDmgT:0.10} }
+  isis:{ icon:'💚', name:'ISIS', tag:'LIFEWEAVER', sh:'wraith', c1:'#3a8a5a', c2:'#1f5636', g:'#44ff88',
+    desc:'Wings of green light. Knits your flesh back together between battles.', mods:{regen:0.01, exp:0.10} },
+  hecate:{ icon:'🌘', name:'HECATE', tag:'RAVAGER', sh:'fiend', c1:'#6a3a8a', c2:'#3d1f56', g:'#c9a2ff',
+    desc:'Three-faced fury at the crossroads. Every summon strike lands far harder.', mods:{sDmgT:0.60} },
+  inana:{ icon:'⭐', name:'INANA', tag:'STAR DOWSER', sh:'serpent', c1:'#a8905a', c2:'#6a5636', g:'#ffd257',
+    desc:'Star-eyed seeker of the deep veins. Smells ore through solid bedrock.', mods:{mine:0.40, loot:0.05} },
+  paimon:{ icon:'👑', name:'PAIMON', tag:'THE GILDED KING', sh:'golem', c1:'#8a6a2a', c2:'#54401a', g:'#ffd257',
+    desc:'A crowned spirit in chains. Everything he touches turns to coin.', mods:{gold:0.15, sDmgT:0.10} }
 };
+function animusSVG(id){
+  const a=ANIMI[id]; if(!a) return '';
+  const p={c1:a.c1, c2:a.c2, g:a.g, uid:'ag'+(SPR_N++)};
+  return '<svg viewBox="0 0 120 100">'+spriteDefs(p.uid,p)+SPRITE_SHAPES[a.sh](p)+'</svg>';
+}
 
 // ═══ DATA: SIEGE KIT — Accretia Gunner-line field artillery rig ═══
 const KIT = { dur:20, cd:60, atk:0.35, spd:1.30, def:-0.15 };
@@ -2530,8 +2596,57 @@ function confirmAdv(){
   closeAdv();
   renderTasks(); heavyRender(); render();
   save();
+  if(advTier===1 && S.race==='cora' && S.adv1==='summoner' && !S.animus) setTimeout(openAnimusPick, 750);
 }
 function closeAdv(){ advOpen=false; advPick=null; $('advModal').classList.add('hidden'); }
+
+// ═══ RITE OF BINDING — Cora Summoner binds one of the four great Animus ═══
+let animusPick=null;
+const ANIMUS_MOD_LABEL={regen:v=>'REGEN +'+(v*100).toFixed(0)+'%/s', exp:v=>'EXP +'+(v*100).toFixed(0)+'%',
+  sDmgT:v=>'SUMMON DMG +'+(v*100).toFixed(0)+'%', mine:v=>'MINING +'+(v*100).toFixed(0)+'%',
+  loot:v=>'LOOT +'+(v*100).toFixed(0)+'%', gold:v=>'GOLD +'+(v*100).toFixed(0)+'%'};
+function openAnimusPick(){
+  if(!S || S.animus) return;
+  animusPick=null;
+  const box=$('animusCards'); box.innerHTML='';
+  for(const id in ANIMI){
+    const a=ANIMI[id];
+    const el=document.createElement('button');
+    el.className='animus-card';
+    el.style.setProperty('--ac', a.g);
+    const modTxt=Object.entries(a.mods).map(([k,v])=>(ANIMUS_MOD_LABEL[k]||(x=>k))(v)).join(' · ');
+    el.innerHTML='<div class="an-sprite">'+animusSVG(id)+'</div>'
+      +'<div class="an-head"><span class="an-ico">'+a.icon+'</span><span class="an-name">'+a.name+'</span></div>'
+      +'<div class="an-tag mono">'+a.tag+'</div>'
+      +'<div class="an-desc">'+a.desc+'</div>'
+      +'<div class="an-mods mono">'+modTxt+'</div>';
+    el.onclick=()=>{ animusPick=id; [...box.children].forEach(x=>x.classList.remove('sel')); el.classList.add('sel'); SFX.play('ui'); $('animusConfirm').disabled=false; };
+    box.appendChild(el);
+  }
+  $('animusConfirm').disabled=true;
+  $('animusModal').classList.remove('hidden');
+  SFX.play('advance');
+}
+function bindAnimus(){
+  if(!animusPick || !S) return;
+  S.animus=animusPick;
+  $('animusModal').classList.add('hidden');
+  const a=ANIMI[S.animus];
+  log('RITE OF BINDING ▸ '+a.icon+' '+a.name+' ('+a.tag+') answers the call. The bond is sealed.','epic');
+  SFX.play('buy'); levelFlash();
+  refresh(); render(); save();
+}
+
+// ═══ SIEGE KIT — Accretia Gunner-line field rig (ASPD + DMG, vents armor) ═══
+function deployKit(){
+  if(!S || !kitUnlocked() || S.kitT>0 || S.kitCd>0 || S.dead || inWar) return;
+  S.kitT=KIT.dur;
+  log('🔧 SIEGE KIT deployed — +35% DMG · +30% attack speed · armor vented (−15% DEF) for '+KIT.dur+'s.','epic');
+  SFX.play('castBuff');
+  float('sk','🔧 SIEGE KIT','you');
+  animSprite($('spYou'),'hit');
+  refresh(); render();
+}
 
 // ═══ CHIP WAR — turn-based boss fight ═══
 function startWar(m){
@@ -2677,6 +2792,7 @@ function load(){
     d.drops=d.drops||[];
     d.shop=d.shop||{};
     if(d.task==='craft') d.task='hunt';   // crafting bench was replaced by loot drops
+    if(d.animus==='animus') d.animus=null;   // the generic Animus was retired — the Rite of Binding re-opens
     if(d.mob){                            // old saves: elite flag → rank ladder
       if(d.mob.rank===undefined) d.mob.rank = d.mob.elite ? 2 : 0;
       delete d.mob.elite;
@@ -2743,6 +2859,7 @@ function enterGame(withOffline){
   if(withOffline) applyOffline();
   if(S.level>=30 && !S.adv1) setTimeout(()=>openAdv(1), 900);
   else if(S.level>=40 && S.adv1 && !S.adv2) setTimeout(()=>openAdv(2), 900);
+  if(S.race==='cora' && S.adv1==='summoner' && !S.animus) setTimeout(openAnimusPick, 1300);
   heavyRender(); render();
 }
 function buildTasks(){
@@ -3140,7 +3257,7 @@ function render(){
   $('stCrit').textContent=S.crit.toFixed(1)+'%';
   // task bar
   const z=ZONES[S.zone];
-  const taskInfo={ hunt:['🗡️','HUNT · '+z.name], mine:['⛏️','MINE · '+z.name], rest:['💤','REST · REPAIRING'], mau:['🤖','MAU SORTIE · '+z.name], summon:['🌑','SUMMON · '+(S.summonMode==='hunt'?'HUNTING':'MINING')] }[S.task]||['🗡️','HUNT'];
+  const taskInfo={ hunt:['🗡️','HUNT · '+z.name], mine:['⛏️','MINE · '+z.name], rest:['💤','REST · REPAIRING'], mau:['🤖','MAU SORTIE · '+z.name], summon:['🌑','SUMMON · '+((S.animus&&ANIMI[S.animus])?ANIMI[S.animus].name+' ':'')+(S.summonMode==='hunt'?'HUNTING':'MINING')] }[S.task]||['🗡️','HUNT'];
   if(S.dead) { taskInfo[0]='💀'; taskInfo[1]='DEFEATED · REBOOT '+Math.ceil(S.deadT)+'s'; }
   $('taskIcon').textContent=taskInfo[0];
   $('taskLabel').textContent=taskInfo[1];
@@ -3183,6 +3300,31 @@ function render(){
     $('turnNote').innerHTML = fighting
       ? (heavyNext ? '⚠ INCOMING — next enemy turn is a <b>HEAVY BLOW ×1.5</b>' : 'TURN-BASED ENGAGEMENT — gauges fill by SPD · every 3rd enemy turn is a <b>HEAVY BLOW ×1.5</b>')
       : 'COMBAT PAUSED — '+({mine:'mining operation in progress',rest:'unit under repair',mau:'MAU sortie burning fuel',summon:'summon working the field'}[S.task]||'change orders to re-engage');
+  }
+  // bound Animus companion (Cora Summoner line)
+  const asp=$('spAnimus');
+  if(asp){
+    const hasAnimus = !!(S.animus && ANIMI[S.animus] && mods().summon);
+    asp.classList.toggle('hidden', !hasAnimus || inWar);
+    if(hasAnimus){
+      asp.classList.toggle('working', S.task==='summon');
+      if(RT.animusId!==S.animus){ RT.animusId=S.animus; asp.innerHTML=animusSVG(S.animus); asp.title='Bound Animus — '+ANIMI[S.animus].name+' · '+ANIMI[S.animus].tag; }
+    }
+  }
+  // siege kit chip (Accretia Gunner line)
+  const kc=$('stKit');
+  if(kc){
+    const un=kitUnlocked();
+    kc.classList.toggle('hidden', !un || inWar);
+    if(un){
+      let state, txt, pct;
+      if(S.kitT>0){ state='active'; txt='⚡ '+S.kitT.toFixed(0)+'s'; pct=S.kitT/KIT.dur*100; }
+      else if(S.kitCd>0){ state='cool'; txt=Math.ceil(S.kitCd)+'s'; pct=(1-S.kitCd/KIT.cd)*100; }
+      else { state='ready'; txt='READY'; pct=100; }
+      if(RT.kitState!==state){ RT.kitState=state; kc.className='st-kit mono '+state+(kc.classList.contains('hidden')?' hidden':''); }
+      if(RT.kitTxt!==txt){ RT.kitTxt=txt; $('kitTxt').textContent=txt; }
+      $('kitFill').style.width=clamp(pct,0,100)+'%';
+    }
   }
   // skill cooldown HUD on the battle stage
   renderSkillHud();
@@ -3247,6 +3389,8 @@ function bindGameEvents(){
   $('setMotion').onclick=()=>{ S.settings.reduceMotion=!S.settings.reduceMotion; applyMotion(); save(); };
   $('setSound').onclick=()=>{ S.settings.sound = (S.settings.sound===false); syncSettings(); save(); if(S.settings.sound) SFX.play('buy'); };
   if($('speedSeg')) [...$('speedSeg').children].forEach(b=>b.onclick=()=>setSpeed(b.dataset.sp));
+  if($('stKit')) $('stKit').onclick=deployKit;
+  if($('animusConfirm')) $('animusConfirm').onclick=bindAnimus;
   $('setNew').onclick=()=>{
     $('settingsModal').classList.add('hidden');
     openConfirm('RETIRE THIS COMMANDER?', 'Wipes the save completely — level, gear, sack and Chip Points — then returns you to race & class selection for a fresh start.', doWipe);
