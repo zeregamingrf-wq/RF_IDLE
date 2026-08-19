@@ -178,6 +178,24 @@ body.nomotion .st-bgimg::after{animation:none}
   radial-gradient(320px 130px at 8% -4%, color-mix(in srgb,var(--accent) 14%, transparent), transparent 70%)}
 .st-ground{position:absolute;left:0;right:0;bottom:0;height:30px;background:linear-gradient(180deg,rgba(20,21,27,.42),rgba(13,14,18,.82));
   border-top:1px solid color-mix(in srgb,var(--zc) 45%,var(--line));box-shadow:0 -10px 22px -12px color-mix(in srgb,var(--zc) 45%,transparent)}
+/* ── elemental ammo dock ── */
+.ammo-strip{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;padding:6px 9px;border:1px solid var(--line);
+  background:linear-gradient(180deg,var(--panel2),#101013)}
+.am-h{font-family:var(--font-d);font-weight:700;font-size:8.5px;letter-spacing:.22em;color:var(--muted);margin-right:2px}
+.am-chip{display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:#0e0e10;padding:4px 9px;cursor:pointer;
+  font-family:var(--font-m);transition:all .15s}
+.am-chip i{font-style:normal;font-size:12px}
+.am-chip b{font-size:10px;color:var(--muted)}
+.am-chip:hover{border-color:var(--ac2);transform:translateY(-1px);box-shadow:0 0 9px -4px var(--ac2)}
+.am-chip.on{border-color:var(--ac2);background:color-mix(in srgb,var(--ac2) 14%,#0e0e10);box-shadow:0 0 11px -4px var(--ac2)}
+.am-chip.on b{color:var(--ac2)}
+.am-chip.dim{opacity:.4}
+.am-foe{margin-left:auto;font-family:var(--font-m);font-size:9px;letter-spacing:.1em;color:var(--muted)}
+.am-vs{font-family:var(--font-m);font-size:9px;letter-spacing:.08em;padding:2px 7px;border:1px solid var(--line)}
+.am-vs.weak{color:#7ce7a0;border-color:color-mix(in srgb,#7ce7a0 45%,var(--line))}
+.am-vs.resist{color:#ff9a8a;border-color:color-mix(in srgb,#ff9a8a 45%,var(--line))}
+.am-vs.neut{color:var(--dim)}
+.f-el{display:inline-block;margin-top:2px;font-family:var(--font-m);font-size:8px;letter-spacing:.14em}
 /* zone color grade — tints the backdrop toward the zone light so sprites & scenery share one palette */
 .st-grade{position:absolute;inset:0;z-index:1;pointer-events:none;mix-blend-mode:overlay;transition:background .8s ease;
   background:linear-gradient(180deg, color-mix(in srgb,var(--zc) 30%,transparent) 0%, transparent 42%, rgba(8,8,12,.55) 100%)}
@@ -801,6 +819,7 @@ body.nomotion .war-bg::before{animation:none}
       </div>
       <div class="stage-note" id="turnNote">TURN-BASED ENGAGEMENT — gauges fill by SPD · every 3rd enemy turn is a <b>HEAVY BLOW ×1.5</b></div>
       <div class="stage-log" id="stageLog"></div>
+      <div class="ammo-strip" id="ammoStrip"></div>
     </section>
 
     <div class="tab-row" id="tabRow"></div>
@@ -1135,6 +1154,39 @@ function elMult(){
  return 1}
 function elemTag(el){const E=ELEMENTS[el]||ELEMENTS.normal;return E.icon+' '+E.name}
 function ammoCost(){return Math.round(400*(1+S.level*0.03))}
+const AMMO_CRATE=25;
+function selectAmmo(el){
+ if(!S)return;
+ if(el!=='normal'&&(S.ammo[el]||0)<=0){log('No '+ELEMENTS[el].name+' rounds left — buy a crate at the Munitions Depot.','warn');SFX.play('deny');return}
+ S.ammoSel=el;RT.ammoSig=null;
+ log('Loaded '+elemTag(el)+' ammunition.',el==='normal'?'':'good');SFX.play('task');render();save()}
+function consumeAmmo(){
+ if(!S)return;const el=S.ammoSel;
+ if(!el||el==='normal')return;
+ S.ammo[el]=(S.ammo[el]||0)-1;
+ if(S.ammo[el]<=0){S.ammo[el]=0;S.ammoSel='normal';RT.ammoSig=null;
+  log('⚪ '+ELEMENTS[el].name+' ammunition depleted — reverted to NORMAL rounds.','warn')}}
+function buyAmmo(el){
+ if(!S)return;const cost=ammoCost();
+ if(S.gold<cost){log('Need '+fmt(cost)+' Gold for a '+ELEMENTS[el].name+' crate.','warn');SFX.play('deny');return}
+ S.gold-=cost;S.ammo[el]=(S.ammo[el]||0)+AMMO_CRATE;
+ log('📦 Bought '+AMMO_CRATE+'× '+elemTag(el)+' rounds → '+fmt(S.ammo[el])+' in reserve.','good');
+ SFX.play('buy');render();save()}
+function renderAmmo(){
+ const box=$('ammoStrip');if(!box)return;
+ const foe=foeElem();const mult=elMult();
+ const sig=(S.ammoSel||'normal')+'|'+Object.values(S.ammo).join(',')+'|'+foe+'|'+mult;
+ if(sig===RT.ammoSig)return;RT.ammoSig=sig;
+ let h='<span class="am-h">AMMO</span>';
+ ELEM_ORDER.forEach(function(el){
+  const E=ELEMENTS[el];const on=(S.ammoSel||'normal')===el;
+  const cnt=el==='normal'?'∞':fmt(S.ammo[el]||0);
+  h+='<button class="am-chip'+(on?' on':'')+(el!=='normal'&&!(S.ammo[el]>0)&&!on?' dim':'')+'" data-am="'+el+'" style="--ac2:'+E.c+'" title="'+E.name+' rounds">'+
+   '<i>'+E.icon+'</i><b>'+cnt+'</b></button>'});
+ const badge=mult>1?'<span class="am-vs weak">⚔ WEAKNESS ×1.2</span>':mult<1?'<span class="am-vs resist">🛡 RESISTED ×0.8</span>':'<span class="am-vs neut">— NEUTRAL</span>';
+ h+='<span class="am-foe">FOE '+elemTag(foe)+'</span>'+badge;
+ box.innerHTML=h;
+ box.querySelectorAll('[data-am]').forEach(function(b){b.onclick=function(){selectAmmo(b.dataset.am)}})}
 function elResist(){const v=elMult();return v>1?0.8:v<1?1.2:1}   // enemy strikes back through the element matchup
 function useAmmo(){
  if(!S)return;
@@ -2053,11 +2105,11 @@ function castSkills(m){
   else if(sk.type==='slow'){if(S.mob)S.mob.slowT=e.dur;
    float('sk','❄ FROZEN '+e.dur+'s');castFx(sk);SFX.play('castSlow')}
   else if(sk.type==='multi'){for(let h2=0;h2<(sk.hits||3);h2++){if(!S.mob)break;
-    let d=Math.max(1,atkEff(m)*e.mult*dmgMult(m)-S.mob.def)*(0.9+Math.random()*0.2);
+    let d=Math.max(1,atkEff(m)*e.mult*dmgMult(m)*elMult()-S.mob.def)*(0.9+Math.random()*0.2);
     if(Math.random()*100<S.crit)d*=S.critDmg;
     setTimeout(function(){if(S.mob){damageMob(d,false,false);impact('foe','norm')}},h2*130)}
    castFx(sk);SFX.play('castZap')}
-  else{let d=Math.max(1,atkEff(m)*e.mult*(1+m.skillDmg)*dmgMult(m)-S.mob.def*(sk.exec?0.5:1))*(0.9+Math.random()*0.2);
+  else{let d=Math.max(1,atkEff(m)*e.mult*(1+m.skillDmg)*dmgMult(m)*elMult()-S.mob.def*(sk.exec?0.5:1))*(0.9+Math.random()*0.2);
    let cr=Math.random()*100<(S.crit+(sk.critBonus||0));if(cr)d*=S.critDmg;
    if(sk.exec&&S.mob&&S.mob.hp<S.mob.maxHp*0.3)d*=2;
    damageMob(d,cr,false);impact('foe',cr?'crit':'norm');castFx(sk);SFX.play('castZap')}})}
@@ -2127,6 +2179,7 @@ function onKill(){
  while(S.exp>=expNeed(S.level)){S.exp-=expNeed(S.level);S.level++;onLevelUp(false)}
  spawnMob(430)}
 function playerTurn(m,mult){
+ consumeAmmo();
  castSkills(m);
  castRigOrWeapon(m,false);
  if(!S.mob||S.dead)return;
@@ -2173,7 +2226,7 @@ function vesselAttack(m){
  if(!S.mob||S.dead)return;
  const ves=S.rig.vessel;if(!ves||ves.hp<=0)return;
  const tier=ves.tier||1;
- let dmg=Math.max(1,atkEff(m)*(0.5+0.2*(tier-1))*(1+m.sDmgT)-S.mob.def)*(0.9+Math.random()*0.2);
+ let dmg=Math.max(1,atkEff(m)*(0.5+0.2*(tier-1))*(1+m.sDmgT)*elMult()-S.mob.def)*(0.9+Math.random()*0.2);
  const crit=Math.random()*100<S.crit;if(crit)dmg*=1.6;
  damageMob(dmg,crit,false);
  const an=$('spAnimus');if(an){an.classList.remove('vAtk');void an.offsetWidth;an.classList.add('vAtk')}
