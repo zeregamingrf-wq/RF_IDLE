@@ -419,6 +419,23 @@ body.nomotion .st-animus{animation:none}
 .fighter.foe.standby{opacity:.5;filter:saturate(.45)} .fighter.foe.standby .sprite{animation-play-state:paused}
 .fighter.foe.charging svg{filter:drop-shadow(0 0 12px rgba(255,80,55,.85));animation:chgPulse .7s ease-in-out infinite}
 @keyframes chgPulse{50%{filter:drop-shadow(0 0 20px rgba(255,80,55,1)) brightness(1.25)}}
+/* ── equipped weapon held by the fighter ── */
+.p-weapon{position:absolute;right:-16px;top:-8px;width:76px;height:76px;z-index:4;pointer-events:none}
+.p-weapon svg{width:100%;height:100%;overflow:visible;display:block;filter:drop-shadow(0 3px 5px rgba(0,0,0,.6))}
+.p-weapon.new{animation:wPop .45s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes wPop{0%{transform:scale(.3) rotate(-30deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+.p-weapon.burn svg{filter:drop-shadow(0 0 5px rgba(255,190,70,.95)) drop-shadow(0 0 14px rgba(255,96,32,.6));animation:wGlow 1.5s ease-in-out infinite}
+@keyframes wGlow{50%{filter:drop-shadow(0 0 9px rgba(255,210,90,1)) drop-shadow(0 0 22px rgba(255,96,32,.85))}}
+.wfire{transform-origin:40px 74px;mix-blend-mode:screen}
+.wf1{animation:wFlick .5s ease-in-out infinite alternate;transform-origin:42px 70px}
+.wf2{animation:wFlick .7s ease-in-out infinite alternate-reverse;transform-origin:40px 74px}
+.wf3{animation:wFlick .9s ease-in-out infinite alternate;transform-origin:38px 78px}
+@keyframes wFlick{0%{transform:scale(1) skewX(0deg)}100%{transform:scale(1.14,.92) skewX(-5deg)}}
+.wember{animation:wEmber 1.8s ease-in infinite}
+@keyframes wEmber{0%{transform:translate(0,0);opacity:0}15%{opacity:1}100%{transform:translate(7px,-26px);opacity:0}}
+.wa-side .p-weapon{width:64px;height:64px;right:-12px;top:-6px}
+body.nomotion .p-weapon.burn svg{animation:none}
+body.nomotion .wf1,body.nomotion .wf2,body.nomotion .wf3,body.nomotion .wember{animation:none}
 /* ── monster ranks: normal / rare / epic ── */
 .fighter.foe.rank1::before,.fighter.foe.rank2::before{content:'';position:absolute;left:50%;top:52px;width:96px;height:96px;transform:translate(-50%,-50%);
   border-radius:50%;pointer-events:none;animation:rankRing 1.8s ease-in-out infinite}
@@ -1579,6 +1596,61 @@ function playerSVG(race){
   return '<svg viewBox="0 0 120 100">'+spriteDefs(p.uid,p)+playerSprite(race,p.uid)+'</svg>';
 }
 
+// ═══ EQUIPPED WEAPON — held blade rendered on the fighter, textured by rarity ═══
+// COMMON steel · RARE blue · UNIQUE orange · EPIC yellow · LEGENDARY yellow + burning glow
+const WEAP_TINT = [
+  { b:'#aeb6bf', e:'#5d656e', g:'#e8edf2', burn:0 },
+  { b:'#54c8ff', e:'#1e6fb8', g:'#c4ecff', burn:0 },
+  { b:'#ff9a3d', e:'#b85c1a', g:'#ffe0b0', burn:0 },
+  { b:'#ffd257', e:'#b8891a', g:'#fff3c4', burn:0 },
+  { b:'#ffd257', e:'#b8891a', g:'#fff3c4', burn:1 }
+];
+function weaponSVG(it){
+  const t=WEAP_TINT[Math.min(it.r||0,4)];
+  const u='wp'+(SPR_N++);
+  const sc=(0.90+(it.tier||1)*0.012).toFixed(3);
+  let s='<svg viewBox="0 0 100 100" style="transform:scale('+sc+')">'
+    +'<defs><linearGradient id="'+u+'B" x1="0" y1="1" x2="1" y2="0">'
+    +'<stop offset="0" stop-color="'+t.e+'"/><stop offset=".55" stop-color="'+t.b+'"/><stop offset="1" stop-color="'+t.g+'"/></linearGradient></defs>';
+  if(t.burn){   // raging flames behind the blade
+    s+='<g class="wfire">'
+      +'<path class="wf3" d="M28 76 Q40 40 62 18 Q58 44 70 30 Q66 56 80 40 Q72 66 52 82 Z" fill="#ff5a2a" opacity=".85"/>'
+      +'<path class="wf2" d="M32 74 Q44 46 60 26 Q57 46 67 36 Q63 56 74 46 Q66 66 50 78 Z" fill="#ffa62a" opacity=".9"/>'
+      +'<path class="wf1" d="M36 72 Q46 52 58 34 Q56 48 63 42 Q60 56 68 50 Q62 64 48 74 Z" fill="#fff2b0"/>'
+      +'<circle class="wember" cx="46" cy="58" r="2.2" fill="#ffd257"/>'
+      +'<circle class="wember" cx="58" cy="44" r="1.8" fill="#ff9a3d" style="animation-delay:.5s"/>'
+      +'<circle class="wember" cx="52" cy="66" r="1.5" fill="#fff2b0" style="animation-delay:1s"/>'
+      +'<circle class="wember" cx="64" cy="36" r="2" fill="#ff5a2a" style="animation-delay:1.4s"/></g>';
+  }
+  s+='<path d="M32 70 L76 14 L84 20 L42 78 Z" fill="url(#'+u+'B)" stroke="'+t.e+'" stroke-width="1.2"/>'          // blade
+    +'<path d="M37 69 L77 19" stroke="'+t.g+'" stroke-width="2" opacity=".75" stroke-linecap="round"/>'            // energy fuller
+    +'<path d="M44 66 L70 34 M50 70 L74 40" stroke="'+t.g+'" stroke-width=".8" opacity=".35"/>'                    // circuit etch
+    +'<path d="M28 66 L46 82 L42 86 L24 70 Z" fill="#2a2e34" stroke="#14161a" stroke-width="1"/>'                  // guard
+    +'<path d="M24 70 L34 80 L26 90 L18 80 Z" fill="#1c1f24"/>'                                                    // grip
+    +'<circle cx="21" cy="86" r="4" fill="'+t.g+'" class="glowP"/>'                                                // pommel gem
+    +'</svg>';
+  return s;
+}
+function renderWeapon(){
+  if(!S) return;
+  const w=S.gear.weapon;
+  const sig=w ? w.name+'|'+w.r+'|'+w.tier : 'none';
+  if(sig===RT.weapSig) return;
+  RT.weapSig=sig;
+  const html=w?weaponSVG(w):'';
+  const burn=w&&WEAP_TINT[Math.min(w.r||0,4)].burn;
+  const layers=[$('pWeapon')];
+  const warL=document.querySelector('#warYouSprite .p-weapon');
+  if(warL) layers.push(warL);
+  layers.forEach(el=>{
+    if(!el) return;
+    el.innerHTML=html;
+    el.classList.toggle('hidden', !w);
+    el.classList.toggle('burn', !!burn);
+    el.classList.remove('new'); void el.offsetWidth; if(w) el.classList.add('new');
+  });
+}
+
 // ═══ DATA: PATRIARCH SHOP ═══
 const TITLES = ["Patriarch's Blade",'Chip Baron','Nova Warlord','Eternal Commander'];
 const SHOP_ITEMS = [
@@ -2131,7 +2203,7 @@ function buildFoeSprite(){
   if(S.mob.rank) f.classList.add('rank'+S.mob.rank);
 }
 function buildStage(){
-  const sp=$('spYou'); if(sp) sp.innerHTML=playerSVG(S.race);
+  const sp=$('spYou'); if(sp) sp.innerHTML=playerSVG(S.race)+'<div class="p-weapon" id="pWeapon"></div>';
   const box=$('stParticles');
   if(box && !box.children.length){
     for(let i=0;i<14;i++){
@@ -2669,7 +2741,8 @@ function startWar(m){
   warBoss.hp=warBoss.maxHp;
   $('warBossSprite').innerHTML=mobSVG(boss.name);
   animSprite($('warBossSprite'),'spawn',500);
-  $('warYouSprite').innerHTML=playerSVG(S.race);
+  $('warYouSprite').innerHTML=playerSVG(S.race)+'<div class="p-weapon" id="pWeaponWar"></div>';
+  RT.weapSig=null; renderWeapon();   // re-paint the held weapon into the arena rig
   $('warBossIcon').textContent=boss.icon+' BOSS';
   $('warBossName').textContent=warBoss.name;
   $('warResult').classList.add('hidden');
@@ -3328,6 +3401,8 @@ function render(){
   }
   // skill cooldown HUD on the battle stage
   renderSkillHud();
+  // equipped weapon on the fighter (rarity-textured blade)
+  renderWeapon();
   // war overlay
   if(inWar && warBoss){ renderWar(); }
 }
