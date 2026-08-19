@@ -563,15 +563,19 @@ input{font-family:var(--font-m)}
 .foot button{color:var(--muted);text-decoration:underline;font-family:var(--font-m);font-size:10px}
 .foot button:hover{color:var(--accent)}
 #saveInd.saved{color:var(--xp)}
-/* ── ore strip · settings · stage log ── */
-.ores-strip{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
-.ochip{display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--panel2);
-  padding:3px 9px;font-family:var(--font-m);font-size:11px;color:var(--muted);transition:border-color .2s,box-shadow .2s}
-.ochip:hover{border-color:color-mix(in srgb,var(--oc) 55%,var(--line))}
-.ochip .ov{color:var(--oc);font-weight:700}
-.ochip .oi{font-size:12px;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--oc) 60%,transparent))}
-.ochip.pop{animation:orePop .55s ease}
-@keyframes orePop{0%{transform:scale(1);border-color:var(--oc)}40%{transform:scale(1.13);border-color:var(--oc);box-shadow:0 0 14px -4px var(--oc)}100%{transform:scale(1)}}
+/* ── inventory materials · settings · stage log ── */
+.inv-sect{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-family:var(--font-d);font-weight:700;
+  font-size:11px;letter-spacing:.18em;color:var(--muted);margin:14px 0 7px;border-bottom:1px dashed var(--line);padding-bottom:4px}
+.inv-sect .hint{font-family:var(--font-m);font-weight:400;font-size:8.5px;letter-spacing:.05em;color:var(--dim)}
+.mat-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+@media(max-width:420px){.mat-grid{grid-template-columns:repeat(3,1fr)}}
+.mat-card{border:1px solid var(--line);background:var(--panel2);padding:9px 5px 7px;text-align:center;transition:border-color .2s,box-shadow .2s,transform .2s}
+.mat-card:hover{border-color:color-mix(in srgb,var(--mc) 55%,var(--line));box-shadow:0 0 12px -6px var(--mc);transform:translateY(-1px)}
+.mat-ico{display:block;font-size:19px;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--mc) 55%,transparent))}
+.mat-n{display:block;font-family:var(--font-m);font-size:8px;letter-spacing:.1em;color:var(--mc);margin-top:3px}
+.mat-c{display:block;font-family:var(--font-d);font-weight:700;font-size:16px;color:var(--text);margin-top:1px}
+.mat-c.zero{color:var(--dim)}
+.mat-u{display:block;font-family:var(--font-m);font-size:7.5px;color:var(--dim);margin-top:2px;letter-spacing:.02em}
 .gear-btn{margin-left:auto;width:30px;height:30px;flex:none;border:1px solid var(--line);background:var(--panel2);
   color:var(--muted);font-size:15px;line-height:1;transition:all .3s}
 .gear-btn:hover{color:var(--accent);border-color:var(--accent);transform:rotate(75deg);box-shadow:0 0 12px -5px var(--accent)}
@@ -656,7 +660,7 @@ body.nomotion .st-sky{transition:none}
         <div class="res-chip war" id="warChip"><span class="k">⚔ CHIP WAR</span><span class="v" id="warTime">10:00</span></div>
         <button class="gear-btn" id="gearBtn" title="Settings — save, motion, new commander">⚙</button>
       </div>
-      <div class="ores-strip" id="oresStrip"></div>
+      <!-- economy shown in topbar: gold + chip only · materials live in INVENTORY -->
     </div>
   </header>
 
@@ -1048,21 +1052,23 @@ const ORES = {
 };
 const ORE_KEYS = ['iron','limestone','holy','mythril','dark'];
 const TIER_NAMES = ['Stock','Reinforced','Tempered','Forged','Refined','Sacred','Glorious','Mythric','Void-touched','Archon','CHIPFORGED'];
-// Rarity ladder — EPIC unlocks at Lv20, LEGENDARY at Lv30
+// Rarity ladder — UNIQUE unlocks at Lv30, EPIC at Lv40, LEGENDARY at Lv50 (1 in 1000)
 const RARITY = [
-  { label:'STANDARD',  c:'var(--r0)', mult:1,   minLv:1  },
+  { label:'COMMON',    c:'var(--r0)', mult:1,   minLv:1  },
   { label:'RARE',      c:'var(--r1)', mult:1.45,minLv:1  },
-  { label:'UNIQUE',    c:'var(--r2)', mult:2.0, minLv:1  },
-  { label:'EPIC',      c:'var(--r3)', mult:2.6, minLv:20 },
-  { label:'LEGENDARY', c:'var(--r4)', mult:3.4, minLv:30 }
+  { label:'UNIQUE',    c:'var(--r2)', mult:2.0, minLv:30 },
+  { label:'EPIC',      c:'var(--r3)', mult:2.6, minLv:40 },
+  { label:'LEGENDARY', c:'var(--r4)', mult:3.4, minLv:50 }
 ];
-function rarityCap(){ return S.level>=30 ? 4 : S.level>=20 ? 3 : 2; }
+function rarityCap(){ return S.level>=50 ? 4 : S.level>=40 ? 3 : S.level>=30 ? 2 : 1; }
 function rollRarity(boost){
-  const L=S.level, rr=Math.random()*100; let r;
-  if(L>=30)      r = rr<50?0 : rr<73?1 : rr<88?2 : rr<97?3 : 4;   // 50 / 23 / 15 / 9 / 3
-  else if(L>=20) r = rr<56?0 : rr<80?1 : rr<94?2 : 3;              // 56 / 24 / 14 / 6
-  else           r = rr<66?0 : rr<90?1 : 2;                        // 66 / 24 / 10
-  return Math.min(rarityCap(), r+(boost||0));
+  const L=S.level, x=Math.floor(Math.random()*1000); let r;
+  if(L>=50)      r = x<699?0 : x<929?1 : x<980?2 : x<999?3 : 4;   // LEGENDARY = exactly 1/1000
+  else if(L>=40) r = x<700?0 : x<930?1 : x<980?2 : 3;              // +EPIC 2%
+  else if(L>=30) r = x<720?0 : x<960?1 : 2;                        // +UNIQUE 4%
+  else           r = x<750?0 : 1;                                  // COMMON & RARE only
+  if(r===4) return 4;                                              // true 1/1000 — never boosted
+  return Math.min(rarityCap(), 3, r+(boost||0));
 }
 const NOUNS = {
   weapon:['Rusty Blade','Iron Saber','Tempered Cleaver','Forged Waraxe','Refined Lance','Sacred Reaver','Glorious Edge','Mythric Fang','Void-touched Annihilator','CHIPFORGED Worldsplitter'],
@@ -1072,9 +1078,9 @@ const NOUNS = {
 };
 const SLOT_ICO = { weapon:'🗡️', armor:'🛡️', accessory:'💍', jetpack:'🚀' };
 const MOB_RANKS = [
-  { label:'NORMAL', tag:'', gold:1, exp:1, drop:0.14 },
-  { label:'RARE', tag:'✦ ', gold:2, exp:1.8, drop:0.45 },
-  { label:'EPIC', tag:'☠ ', gold:3.5, exp:3, drop:1 }
+  { label:'NORMAL', tag:'', gold:1, exp:1, drop:0.08 },
+  { label:'RARE', tag:'✦ ', gold:2, exp:1.8, drop:0.30 },
+  { label:'EPIC', tag:'☠ ', gold:3.5, exp:3, drop:0.75 }
 ];
 const SUFFIXES = ['of the Patriarch','of Novus','of the Chip War','of Annihilation','of the Silent Void'];
 
@@ -1314,7 +1320,7 @@ const TASKS = [
   { id:'mau', icon:'🤖', label:'MAU', hint:'Bellato mech sortie · burns fuel · fat loot', race:'bellato' },
   { id:'summon', icon:'🌑', label:'SUMMON', hint:'Cora summoning · auto hunt/mine', needSummon:true }
 ];
-const TABS = [ ['equip','EQUIP'],['salv','SALVAGE'],['skills','SKILLS'],['stats','STATS'],['log','LOG'],['shop','SHOP'] ];
+const TABS = [ ['equip','EQUIP'],['salv','INVENTORY'],['skills','SKILLS'],['stats','STATS'],['log','LOG'],['shop','SHOP'] ];
 
 // ═══ STATE ═══
 const SAVE_KEY = 'rfIdleSave';
@@ -1762,9 +1768,9 @@ function killMob(m){
   const dropChance = MR.drop * (1 + m.loot);
   if(Math.random() < dropChance) handleDrop(genItem(S.zone, mob.rank||0), m);
   // ── rare crafting ore drop ──
-  if(mob.rank===2){ grantOre(m,true); grantOre(m,true); }
-  else if(mob.rank===1){ if(Math.random()<0.30) grantOre(m,true); }
-  else if(Math.random() < 0.08) grantOre(m,true);
+  if(mob.rank===2){ grantOre(m,true); if(Math.random()<0.5) grantOre(m,true); }
+  else if(mob.rank===1){ if(Math.random()<0.20) grantOre(m,true); }
+  else if(Math.random() < 0.05) grantOre(m,true);
   if(mob.rank===2) log('☠ EPIC down: '+mob.name+' → +'+fmt(g)+' Gold, +'+fmt(x)+' EXP','epic');
   else if(mob.rank===1) log('✦ RARE down: '+mob.name+' → +'+fmt(g)+' Gold, +'+fmt(x)+' EXP','warn');
   else if(S.stats.kills%10===0) log('Killed '+mob.name+' → +'+fmt(g)+' Gold, +'+fmt(x)+' EXP');
@@ -1954,12 +1960,12 @@ function handleDrop(it, m){
   if(S.drops.length>6) S.drops.length=6;
   if(S.inv.length < S.invCap){
     S.inv.push(it);                       // player decides: equip, forge or salvage it later
-    log('DROP ▸ '+it.name+' ['+RARITY[it.r].label+'] → stashed in SACK ('+S.inv.length+'/'+S.invCap+')','lg-dr'+it.r);
+    log('DROP ▸ '+it.name+' ['+RARITY[it.r].label+'] → stashed in INVENTORY ('+S.inv.length+'/'+S.invCap+')','lg-dr'+it.r);
     float('dr'+it.r, '🎁 '+it.name);
   } else {
     const g=Math.round(it.power*1.2*(1+m.gold));
     S.gold+=g; S.stats.goldEarned+=g; S.salvGold+=g;
-    log('DROP ▸ '+it.name+' — SACK FULL, auto-salvaged → +'+fmt(g)+' Gold','warn');
+    log('DROP ▸ '+it.name+' — INVENTORY FULL, auto-salvaged → +'+fmt(g)+' Gold','warn');
     float('gold','+'+fmt(g)+' 🔩');
   }
   if(it.r>=2) levelFlash();
@@ -2017,7 +2023,7 @@ function salvageItem(i){
 function salvageBulk(maxR){
   const items=S.inv.filter(it=>it.r<=maxR);
   if(!items.length){ log('Nothing in the sack to salvage at that rarity.','warn'); return; }
-  const label = maxR===0 ? 'all STANDARD' : maxR===1 ? 'STANDARD + RARE' : 'STANDARD + RARE + UNIQUE';
+  const label = maxR===0 ? 'all COMMON' : maxR===1 ? 'COMMON + RARE' : 'COMMON + RARE + UNIQUE';
   openConfirm('SALVAGE '+items.length+' ITEMS?', 'Break down '+label+' gear in your sack for Gold (with a chance of farmed ore). This cannot be undone.', ()=>{
     let g=0; const ores={};
     for(const it of items){
@@ -2298,7 +2304,6 @@ function enterGame(withOffline){
   refresh();
   if(!S.mob) spawnMob();
   buildStage();
-  buildOreStrip();
   applyMotion();
   buildTasks(); renderTasks();
   buildZones(); refreshZoneLocks();
@@ -2398,7 +2403,7 @@ function renderEquip(){
   if(sig===RT.equipSig){ equipLive(); return; }
   RT.equipSig=sig;
   const statStr=o=>Object.entries(o).filter(([k,v])=>v).map(([k,v])=>'+'+fmt(v)+' '+k.toUpperCase()).join(' · ');
-  let html='<div class="drop-info">⚔ Gear is <b>farmed from monsters</b> — drop rate <b>'+Math.round(14*(1+m.loot))+'%</b> per kill · Epic-rank mobs always drop.<br>Rarity ladder: <span class="dr0">STANDARD</span> · <span class="dr1">RARE</span> · <span class="dr2">UNIQUE</span> · <span class="dr3">EPIC (Lv20+)</span> · <span class="dr4">LEGENDARY (Lv30+)</span>.<br>Drops land in your <b>SALVAGE</b> tab sack: <b>you</b> decide what to equip. Forge worn gear with Gold + farmed ore.';
+  let html='<div class="drop-info">⚔ Gear is <b>farmed from monsters</b> — drop rate <b>'+Math.round(8*(1+m.loot))+'%</b> per kill · epic-rank mobs 75%.<br>Rarity ladder: <span class="dr0">COMMON</span> · <span class="dr1">RARE</span> · <span class="dr2">UNIQUE (Lv30+)</span> · <span class="dr3">EPIC (Lv40+)</span> · <span class="dr4">LEGENDARY (Lv50+ · 1/1000)</span>.<br>Drops land in your <b>INVENTORY</b>: <b>you</b> decide what to equip. Forge worn gear with Gold + materials.';
   if(S.drops.length){
     html+='<div class="drop-chips">'+S.drops.map(d=>'<span class="dchip dr'+d.r+'">'+d.n+' ·'+d.p+'</span>').join('')+'</div>';
   }
@@ -2424,7 +2429,7 @@ function renderEquip(){
         '</div></div>';
     } else {
       html+='<div class="gear-card"><div class="gear-ico" style="opacity:.4">'+ico+'</div>'+
-        '<div class="gear-empty">EMPTY SLOT — farm '+slot+' drops, then equip them from the SALVAGE tab</div></div>';
+        '<div class="gear-empty">EMPTY SLOT — farm '+slot+' drops, then equip them from the INVENTORY tab</div></div>';
     }
   }
   box.innerHTML=html;
@@ -2443,17 +2448,24 @@ function equipLive(){   // cheap per-tick patch: no DOM rebuild, no animation re
 }
 function renderSalvage(){
   const m=mods(); const box=$('tabSalv');
-  const sig=S.inv.map(it=>it.name+'|'+it.power+'|'+it.tier+'|'+it.r).join(';')+'#'+S.inv.length+'#'+Object.values(S.gear).map(g=>g?g.power:0).join(',');
+  const sig=S.inv.map(it=>it.name+'|'+it.power+'|'+it.tier+'|'+it.r).join(';')+'#'+S.inv.length+'#'+Object.values(S.gear).map(g=>g?g.power:0).join(',')+'#'+Object.values(S.ores).join(',');
   if(sig===RT.salvSig){ salvLive(); return; }
   RT.salvSig=sig;
   const cap=S.invCap;
   const sorted=S.inv.map((it,i)=>({it,i})).sort((a,b)=>b.it.power-a.it.power);
   const full=S.inv.length>=cap;
-  let html='<div class="sack-head"><div class="sack-t">⛏ SACK <b class="'+(full?'full':'')+'">'+S.inv.length+' / '+cap+'</b>'+(full?' <span class="sack-warn">FULL — new drops auto-salvage!</span>':'')+'</div>'+
-    '<div class="sack-bulk"><button data-bulk="0">SALVAGE ALL STANDARD</button><button data-bulk="1">…+RARE</button><button data-bulk="2">…+EPIC</button></div></div>';
-  html+='<div class="drop-info">🎁 Farmed gear piles up here. <b>EQUIP</b> to wear it · <b>FORGE</b> with Gold + farmed ore to raise its tier (max T10) · <b>SALVAGE</b> for Gold, with a chance of ore. <b class="dr4">LEGENDARY</b> & high-tier pieces salvage richest — hoard or scrap, Commander.</div>';
+  let html='<div class="sack-head"><div class="sack-t">🎒 INVENTORY <b class="'+(full?'full':'')+'">'+S.inv.length+' / '+cap+'</b>'+(full?' <span class="sack-warn">FULL — new drops auto-salvage!</span>':'')+'</div>'+
+    '<div class="sack-bulk"><button data-bulk="0">SALVAGE ALL COMMON</button><button data-bulk="1">…+RARE</button><button data-bulk="2">…+UNIQUE</button></div></div>';
+  const matUse={ iron:'FORGE T2–3 · SKILLS', limestone:'FORGE T4–5', holy:'FORGE T6–7', mythril:'FORGE T8–9', dark:'FORGE T10' };
+  html+='<div class="inv-sect">⛏ UPGRADE MATERIALS <span class="hint">farmed from kills · mining · salvaging gear</span></div><div class="mat-grid">';
+  for(const k in ORES){
+    const o=ORES[k], v=S.ores[k]||0;
+    html+='<div class="mat-card" style="--mc:'+o.color+'"><span class="mat-ico">'+o.icon+'</span><span class="mat-n">'+o.name.toUpperCase()+'</span><span class="mat-c'+(v?'':' zero')+'">'+fmt(v)+'</span><span class="mat-u">'+matUse[k]+'</span></div>';
+  }
+  html+='</div><div class="inv-sect">🗡 GEAR SACK <span class="hint">equip · forge · salvage — your call</span></div>';
+  html+='<div class="drop-info">🎁 Farmed gear piles up here. <b>EQUIP</b> to wear it · <b>FORGE</b> with Gold + materials to raise its tier (max T10) · <b>SALVAGE</b> for Gold, with a chance of ore back. <b class="dr4">LEGENDARY</b> & high-tier pieces salvage richest — hoard or scrap, Commander.</div>';
   if(!S.inv.length){
-    html+='<div class="inv-empty">SACK EMPTY — go hunt. Every kill has a '+Math.round(14*(1+m.loot))+'% chance to drop gear · Elites always drop, with bumped rarity & tier.</div>';
+    html+='<div class="inv-empty">SACK EMPTY — go hunt. Gear is scarce: each kill has only a '+Math.round(8*(1+m.loot))+'% chance to drop · epic-rank mobs are the reliable source.</div>';
   } else {
     html+='<div class="inv-grid">';
     for(const {it,i} of sorted){
@@ -2493,7 +2505,7 @@ function salvLive(){    // cheap per-tick patch — keeps hover states & animati
     if(b.dataset.lb!==label){ b.dataset.lb=label; b.innerHTML=label; }
   });
   const counts=[0,0,0,0]; S.inv.forEach(it=>counts[it.r]++);
-  const bases=['SALVAGE ALL STANDARD','…+RARE','…+UNIQUE'];
+  const bases=['SALVAGE ALL COMMON','…+RARE','…+UNIQUE'];
   [0,1,2].forEach(r=>{
     const b=document.querySelector('#tabSalv [data-bulk="'+r+'"]'); if(!b) return;
     const n=counts.slice(0,r+1).reduce((a,v)=>a+v,0);
@@ -2592,7 +2604,7 @@ function renderStats(){
     line('Offline efficiency', Math.round(m.offline*100)+'%')+
     line('Gear power (total)', gearPow)+
     line('Equipment drops found', fmt(S.stats.drops)+' · best PWR '+fmt(S.stats.bestPow))+
-    line('Sack', S.inv.length+' / '+S.invCap+' items')+
+    line('Inventory', S.inv.length+' / '+S.invCap+' gear slots')+
     line('Items salvaged', fmt(S.stats.salvaged)+' · +'+fmt(S.salvGold)+' Gold lifetime')+
     line('Lifetime gold', fmt(S.stats.goldEarned))+
     line('Lifetime EXP', fmt(S.stats.expEarned))+
@@ -2647,28 +2659,6 @@ function renderLog(){
   const sl=$('stageLog');   // compact live feed under the battle stage (last 4)
   if(sl) sl.innerHTML=S.log.slice(0,4).map(e=>'<div class="sl '+e.cls+'"><span class="lt">'+e.t+'</span>'+e.msg+'</div>').join('');
 }
-function buildOreStrip(){
-  const box=$('oresStrip'); if(!box) return;
-  box.innerHTML='';
-  for(const k in ORES){
-    const o=ORES[k];
-    const el=document.createElement('span');
-    el.className='ochip'; el.id='oc_'+k; el.style.setProperty('--oc',o.color); el.title=o.name;
-    el.innerHTML='<span class="oi">'+o.icon+'</span><span class="ov" id="ocv_'+k+'">0</span>';
-    box.appendChild(el);
-  }
-  RT.oreCache={};
-}
-function renderOres(){
-  if(!RT.oreCache) RT.oreCache={};
-  for(const k in S.ores){
-    const v=S.ores[k]||0, el=$('ocv_'+k); if(!el) continue;
-    const txt=fmt(v);
-    if(el.textContent!==txt) el.textContent=txt;
-    if(v>RT.oreCache[k]){ const chip=$('oc_'+k); chip.classList.remove('pop'); void chip.offsetWidth; chip.classList.add('pop'); }
-    RT.oreCache[k]=v;
-  }
-}
 function render(){
   if(!S) return;
   const m=mods();
@@ -2683,7 +2673,6 @@ function render(){
   $('expFill').style.width=clamp(S.exp/need*100,0,100)+'%';
   $('expText').textContent=fmt(S.exp)+' / '+fmt(need)+' XP';
   $('goldVal').textContent=fmt(S.gold);
-  renderOres();
   $('cpVal').textContent=fmt(S.chipPoints);
   $('warTime').textContent=fmtTime(S.chipTimer);
   $('warChip').classList.toggle('hot', S.chipTimer<60 && !inWar);
