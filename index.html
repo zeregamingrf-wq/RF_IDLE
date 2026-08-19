@@ -167,7 +167,8 @@ button{font-family:inherit;cursor:pointer;background:none;border:none;color:inhe
 /* ═══ BATTLE STAGE ═══ */
 .stage{position:relative;height:252px;margin-top:9px;border:1px solid var(--line);overflow:hidden;background:#0e0e11;--zc:#e0b070;--zbg:none}
 .st-bgimg{position:absolute;inset:-5% -3%;overflow:hidden;pointer-events:none}
-.st-bgimg::before,.st-bgimg::after{content:'';position:absolute;inset:0;background-size:cover;background-position:center 62%}
+.st-bgimg::before,.st-bgimg::after{content:'';position:absolute;inset:0;background-size:cover;background-position:center 62%;
+  filter:brightness(.55) saturate(.85) contrast(1.04)}
 .st-bgimg::before{background-image:var(--zbg),linear-gradient(180deg,#141018 0%,#1c1420 55%,#120e14 100%)}
 .st-bgimg::after{background-image:var(--zbg);opacity:0;transition:opacity .34s ease;animation:kenburns 26s ease-in-out infinite alternate}
 .st-bgimg.swap::after{opacity:1}
@@ -664,7 +665,7 @@ body.nomotion .st-p{display:none}
 .war-alert{font-family:var(--font-m);font-size:10px;letter-spacing:.3em;color:var(--dmg);text-align:center;animation:blinkP .8s steps(2) infinite}
 .war-title{font-family:var(--font-d);font-weight:700;font-size:22px;letter-spacing:.14em;text-align:center;margin-top:6px;text-shadow:0 0 18px rgba(255,68,34,.6)}
 .war-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:.5}
-.war-bg::before{content:'';position:absolute;inset:-5%;background-size:cover;background-position:center;
+.war-bg::before{content:'';position:absolute;inset:-5%;background-size:cover;background-position:center;filter:brightness(.5) saturate(.9);
   background-image:url('https://image.qwenlm.ai/generated-images/169adec1-98cb-45b6-b201-60502684d6b5/_result.png');animation:kenburns 20s ease-in-out infinite alternate}
 body.nomotion .war-bg::before{animation:none}
 .war-arena{position:relative;display:flex;justify-content:space-between;align-items:flex-end;height:130px;margin-top:14px;padding:0 26px}
@@ -2010,8 +2011,7 @@ function spawnMob(spriteDelay){
    g:b.g*mult,x:b.x*mult,rank:rank,turnN:0,slowT:0,dotT:0,dotDps:0,el:ZONE_EL[S.zone][idx]||'normal'}; RT.pg=60;RT.eg=0;
  if(spriteDelay)setTimeout(buildFoeSprite,spriteDelay);else buildFoeSprite();
  if(rank>0){setTimeout(function(){
-  float(rank===2?'crit':'sk',(rank===2?'☠ EPIC ':'✦ RARE ')+b.n+'!','foe');
-  log(MOB_RANKS[rank].tag+MOB_RANKS[rank].label+' MOB ▸ '+b.n+' — ×'+MOB_RANKS[rank].gold+' Gold',rank===2?'epic':'warn')},(spriteDelay||0)+380)}}
+   float(rank===2?'crit':'sk',(rank===2?'☠ EPIC ':'✦ RARE ')+(ELEMENTS[S.mob.el||'normal'].icon)+' '+b.n+'!','foe');  log(MOB_RANKS[rank].tag+MOB_RANKS[rank].label+' MOB ▸ '+b.n+' — ×'+MOB_RANKS[rank].gold+' Gold',rank===2?'epic':'warn')},(spriteDelay||0)+380)}}
 function buildFoeSprite(){
  const sp=$('spFoe');if(!sp||!S.mob)return;
  sp.classList.remove('die','ko');
@@ -2488,7 +2488,8 @@ function startWar(m){
  animSprite($('warBossSprite'),'spawn',500);
  $('warYouSprite').innerHTML=playerSVG(S.race)+'<div class="p-weapon" id="pWeaponWar"></div>';
  RT.weapSig=null;renderWeapon();
- $('warBossName').textContent=warBoss.name;
+ const bnTxt=(ELEMENTS[warBoss.el||'normal'].icon)+' '+warBoss.name;
+ if(RT.bossNm!==bnTxt){RT.bossNm=bnTxt;$('warBossName').textContent=bnTxt}
  $('warCp').textContent='💠 '+warBoss.cp;
  log('⚔ CHIP WAR INITIATED — '+warBoss.name+' assaults your sector!','bad')}
 function warFloat(txt){const box=$('warFx');if(!box)return;
@@ -3041,7 +3042,8 @@ function render(){
  foe.classList.toggle('standby',!fighting);
  if(S.mob){
   const mr=MOB_RANKS[S.mob.rank||0];
-  $('fFoeName').textContent=S.mob.name;
+  const fnTxt=(ELEMENTS[S.mob.el||'normal'].icon)+' '+S.mob.name;
+  if(RT.foeNm!==fnTxt){RT.foeNm=fnTxt;$('fFoeName').textContent=fnTxt}
   const chip=$('fFoeRank');
   if(S.mob.rank){chip.classList.remove('hidden');chip.textContent=mr.label}
   else chip.classList.add('hidden');
