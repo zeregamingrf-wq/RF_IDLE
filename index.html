@@ -230,6 +230,46 @@ input{font-family:var(--font-m)}
     radial-gradient(95% 95% at 50% 42%,transparent 52%,rgba(8,8,10,.5))}
 @keyframes kenburns{from{transform:scale(1.04) translate(-.8%,0)}to{transform:scale(1.13) translate(.8%,-1.4%)}}
 body.nomotion .st-bgimg::before{animation:none}
+/* ── living sprite parts (GIF-like idle animation) ── */
+.stage .sprite svg,.war-arena .sprite svg{overflow:visible}
+.stage .sprite svg{filter:drop-shadow(0 5px 5px rgba(0,0,0,.55)) drop-shadow(0 0 9px color-mix(in srgb,var(--zc) 32%,transparent))}
+.war-arena .sprite svg{filter:drop-shadow(0 5px 6px rgba(0,0,0,.6)) drop-shadow(0 0 12px rgba(255,80,50,.3))}
+.sprite svg .fl,.sprite svg .fr,.sprite svg .tail,.sprite svg .core,.sprite svg .ant,.sprite svg .flame,
+.sprite svg .cape,.sprite svg .armS,.sprite svg .tng,.sprite svg .legs{transform-box:fill-box}
+.sprite svg .fl{transform-origin:80% 15%;animation:flapL 1.5s ease-in-out infinite}
+.sprite svg .fr{transform-origin:20% 15%;animation:flapR 1.5s ease-in-out infinite}
+.sprite svg .tail{transform-origin:8% 50%;animation:swayP 2.3s ease-in-out infinite}
+.sprite svg .core{transform-origin:center;animation:coreP 1.9s ease-in-out infinite}
+.sprite svg .ant{transform-origin:50% 100%;animation:swayP 3.1s ease-in-out infinite}
+.sprite svg .flame{transform-origin:50% 0%;animation:flickP .45s steps(2,jump-none) infinite}
+.sprite svg .cape{transform-origin:50% 0%;animation:swayP 2.7s ease-in-out infinite}
+.sprite svg .armS{transform-origin:50% 8%;animation:armSw 2.5s ease-in-out infinite}
+.sprite svg .tng{transform-origin:100% 50%;animation:tngP .9s steps(2,jump-none) infinite}
+.sprite svg .legs{transform-origin:50% 0%;animation:armSw 1.2s ease-in-out infinite}
+.fighter.hit .sprite svg .fl,.fighter.hit .sprite svg .fr{animation-play-state:paused}
+@keyframes flapL{50%{transform:rotate(17deg)}}
+@keyframes flapR{50%{transform:rotate(-17deg)}}
+@keyframes swayP{50%{transform:rotate(6deg)}}
+@keyframes coreP{50%{transform:scale(1.25);opacity:.8}}
+@keyframes flickP{50%{transform:scaleY(.55) scaleX(.8);opacity:.65}}
+@keyframes armSw{50%{transform:rotate(4deg)}}
+@keyframes tngP{50%{transform:scaleX(.3)}}
+body.nomotion .sprite svg .fl,body.nomotion .sprite svg .fr,body.nomotion .sprite svg .tail,
+body.nomotion .sprite svg .core,body.nomotion .sprite svg .ant,body.nomotion .sprite svg .flame,
+body.nomotion .sprite svg .cape,body.nomotion .sprite svg .armS,body.nomotion .sprite svg .tng,
+body.nomotion .sprite svg .legs{animation:none}
+/* ── game speed control ── */
+.speed-seg{display:flex;gap:3px;flex:none;border:1px solid var(--line);background:var(--panel2);padding:3px}
+.speed-seg button{width:32px;padding:4px 0;border:none;background:transparent;color:var(--muted);
+  font-family:var(--font-m);font-size:11px;font-weight:700;cursor:pointer;transition:all .15s}
+.speed-seg button:hover{color:var(--text);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.speed-seg button.on{background:var(--accent);color:#0d0d0d;box-shadow:0 0 12px -3px var(--accent)}
+.speed-seg button.on.paused{background:var(--dmg);box-shadow:0 0 12px -3px var(--dmg);animation:hotpulse 1.2s ease-in-out infinite}
+/* ── paused chip over the stage ── */
+.st-paused{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:5;
+  border:1px solid var(--dmg);color:var(--dmg);background:rgba(12,6,6,.85);
+  padding:5px 14px;font-size:11px;letter-spacing:.25em;animation:blinkP 1.1s steps(2,jump-none) infinite;pointer-events:none}
+@keyframes blinkP{50%{opacity:.45}}
 .st-sky{position:absolute;inset:0;mix-blend-mode:screen;pointer-events:none;background:
   radial-gradient(460px 170px at 80% 0%, color-mix(in srgb,var(--zc) 26%, transparent), transparent 70%),
   radial-gradient(320px 130px at 8% -4%, color-mix(in srgb,var(--accent) 14%, transparent), transparent 70%),
@@ -686,6 +726,11 @@ body.nomotion .st-sky{transition:none}
         <div class="res-chip gold"><span class="k">GOLD</span><span class="v" id="goldVal">0</span></div>
         <div class="res-chip cp"><span class="k">💠 CHIP</span><span class="v" id="cpVal">0</span></div>
         <div class="res-chip war" id="warChip"><span class="k">⚔ CHIP WAR</span><span class="v" id="warTime">10:00</span></div>
+        <div class="speed-seg" id="speedSeg" title="Game speed — Space pauses · 1 / 2 set speed">
+          <button data-sp="p" title="Pause (Space)">⏸</button>
+          <button data-sp="1" title="Normal speed (1)">1×</button>
+          <button data-sp="2" title="Double speed (2)">2×</button>
+        </div>
         <button class="gear-btn" id="gearBtn" title="Settings — save, motion, new commander">⚙</button>
       </div>
       <!-- economy shown in topbar: gold + chip only · materials live in INVENTORY -->
@@ -754,6 +799,7 @@ body.nomotion .st-sky{transition:none}
           <div class="gauge foe"><div class="gfill" id="egFill"></div></div>
         </div>
         <div class="st-vs" id="stVs">VS</div>
+        <div class="st-paused mono hidden" id="stPaused">⏸ PAUSED</div>
         <div class="st-floats" id="stFloats"></div>
         <div class="st-fx" id="stFx"></div>
         <div class="st-cast" id="stCast"></div>
@@ -1198,77 +1244,91 @@ const ZONE_BG = [
   'https://image.qwenlm.ai/generated-images/5f161c30-a64b-4a2f-b0b5-abd0082ed4de/_result.png',
   'https://image.qwenlm.ai/generated-images/2ca25753-b21a-419f-b557-fe3c6eec9d7b/_result.png'
 ];
+// painterly rigs — gradient shading, rim light, animated parts (wings/tails/cores/thrusters)
 const SPRITE_SHAPES = {
-  crawler:p=>'<path d="M30 78 L24 92 M48 82 L44 94 M70 82 L72 94 M88 76 L96 90" stroke="'+p.c2+'" stroke-width="4" fill="none" stroke-linecap="round"/>'
-    +'<ellipse cx="62" cy="62" rx="38" ry="22" fill="'+p.c1+'"/>'
-    +'<path d="M26 58 Q40 32 68 34 Q96 38 100 58 Q80 46 62 46 Q42 46 26 58 Z" fill="'+p.c2+'"/>'
-    +'<circle cx="32" cy="56" r="4.5" fill="'+p.g+'" class="glowP"/><circle cx="43" cy="51" r="3" fill="'+p.g+'" opacity=".85"/>'
-    +'<path d="M24 64 Q14 62 12 70 M24 70 Q16 72 16 79" stroke="'+p.c2+'" stroke-width="3.5" fill="none" stroke-linecap="round"/>',
-  beast:p=>'<path d="M96 54 Q112 46 116 56 Q108 58 98 62 Z" fill="'+p.c2+'"/>'
-    +'<ellipse cx="64" cy="58" rx="34" ry="19" fill="'+p.c1+'"/>'
-    +'<rect x="38" y="70" width="9" height="22" fill="'+p.c2+'"/><rect x="54" y="72" width="9" height="20" fill="'+p.c2+'"/>'
-    +'<rect x="72" y="72" width="9" height="20" fill="'+p.c2+'"/><rect x="86" y="70" width="9" height="22" fill="'+p.c2+'"/>'
-    +'<circle cx="30" cy="44" r="16" fill="'+p.c1+'"/>'
-    +'<path d="M15 46 L30 39 L30 53 Z" fill="'+p.c2+'"/><path d="M17 47 l3 6 l3 -6" fill="#e8e6e1"/>'
-    +'<path d="M24 30 L20 17 L31 26 Z M36 28 L38 15 L45 26 Z" fill="'+p.c2+'"/>'
-    +'<circle cx="28" cy="40" r="3.6" fill="'+p.g+'" class="glowP"/>'
-    +'<path d="M46 42 L54 34 L62 42 L70 35 L78 43" stroke="'+p.c2+'" stroke-width="3" fill="none"/>',
-  golem:p=>'<rect x="42" y="68" width="14" height="26" fill="'+p.c2+'"/><rect x="64" y="68" width="14" height="26" fill="'+p.c2+'"/>'
-    +'<path d="M36 34 L84 34 L88 70 L32 70 Z" fill="'+p.c1+'"/>'
-    +'<rect x="24" y="34" width="14" height="18" fill="'+p.c2+'"/><rect x="82" y="34" width="14" height="18" fill="'+p.c2+'"/>'
-    +'<rect x="20" y="46" width="11" height="26" fill="'+p.c1+'"/><rect x="89" y="46" width="11" height="26" fill="'+p.c1+'"/>'
-    +'<rect x="46" y="14" width="28" height="20" fill="'+p.c1+'"/>'
-    +'<rect x="50" y="20" width="8" height="6" fill="'+p.g+'" class="glowP"/><rect x="63" y="20" width="8" height="6" fill="'+p.g+'" class="glowP"/>'
-    +'<circle cx="60" cy="51" r="8" fill="'+p.g+'" class="glowP"/>'
-    +'<path d="M42 40 L50 48 L46 58 M78 40 L70 50 L76 60" stroke="'+p.c2+'" stroke-width="2.5" fill="none"/>',
-  wraith:p=>'<circle cx="30" cy="40" r="4" fill="'+p.g+'" opacity=".7" class="glowP"/>'
-    +'<path d="M60 10 C38 16 30 40 34 62 L42 56 L48 68 L56 60 L64 70 L72 60 L80 66 L86 54 C92 36 82 16 60 10 Z" fill="'+p.c1+'"/>'
+  crawler:p=>{const u=p.uid;return '<g class="legs"><path d="M30 78 L24 92 M48 82 L44 94 M70 82 L72 94 M88 76 L96 90" stroke="'+p.c2+'" stroke-width="4" fill="none" stroke-linecap="round"/></g>'
+    +'<ellipse cx="62" cy="62" rx="38" ry="22" fill="url(#'+u+'B)"/>'
+    +'<path d="M26 58 Q40 32 68 34 Q96 38 100 58 Q80 46 62 46 Q42 46 26 58 Z" fill="url(#'+u+'C)"/>'
+    +'<path d="M32 45 Q50 36 68 37" stroke="'+shade(p.c1,.55)+'" stroke-width="2" fill="none" opacity=".6" stroke-linecap="round"/>'
+    +'<g class="ant"><path d="M24 64 Q13 61 11 70" stroke="'+p.c2+'" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>'
+    +'<path d="M24 70 Q16 72 16 79" stroke="'+p.c2+'" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
+    +'<circle cx="32" cy="56" r="4.5" fill="url(#'+u+'G)" class="glowP"/><circle cx="43" cy="51" r="3" fill="url(#'+u+'G)" opacity=".85"/>';}},
+  beast:p=>{const u=p.uid;return '<g class="tail"><path d="M96 54 Q113 45 117 56 Q108 59 97 63 Z" fill="url(#'+u+'C)"/></g>'
+    +'<ellipse cx="64" cy="58" rx="34" ry="19" fill="url(#'+u+'B)"/>'
+    +'<path d="M34 46 Q60 36 92 46" stroke="'+shade(p.c1,.5)+'" stroke-width="2.5" fill="none" opacity=".55" stroke-linecap="round"/>'
+    +'<rect x="38" y="70" width="9" height="22" fill="url(#'+u+'C)"/><rect x="54" y="72" width="9" height="20" fill="url(#'+u+'C)"/>'
+    +'<rect x="72" y="72" width="9" height="20" fill="url(#'+u+'C)"/><rect x="86" y="70" width="9" height="22" fill="url(#'+u+'C)"/>'
+    +'<circle cx="30" cy="44" r="16" fill="url(#'+u+'B)"/>'
+    +'<path d="M15 46 L30 39 L30 53 Z" fill="url(#'+u+'C)"/><path d="M17 47 l3 6 l3 -6" fill="#e8e6e1"/>'
+    +'<path d="M24 30 L20 17 L31 26 Z M36 28 L38 15 L45 26 Z" fill="url(#'+u+'C)"/>'
+    +'<circle cx="28" cy="40" r="3.6" fill="url(#'+u+'G)" class="glowP"/>'
+    +'<path d="M46 42 L54 34 L62 42 L70 35 L78 43" stroke="'+p.c2+'" stroke-width="3" fill="none"/>';}},
+  golem:p=>{const u=p.uid;return '<rect x="42" y="68" width="14" height="26" fill="url(#'+u+'C)"/><rect x="64" y="68" width="14" height="26" fill="url(#'+u+'C)"/>'
+    +'<path d="M36 34 L84 34 L88 70 L32 70 Z" fill="url(#'+u+'B)"/>'
+    +'<path d="M38 35 L82 35" stroke="'+shade(p.c1,.5)+'" stroke-width="2" opacity=".55" stroke-linecap="round"/>'
+    +'<rect x="24" y="34" width="14" height="18" fill="url(#'+u+'C)"/><rect x="82" y="34" width="14" height="18" fill="url(#'+u+'C)"/>'
+    +'<g class="armS"><rect x="20" y="46" width="11" height="26" fill="url(#'+u+'B)"/></g><g class="armS"><rect x="89" y="46" width="11" height="26" fill="url(#'+u+'B)"/></g>'
+    +'<rect x="46" y="14" width="28" height="20" fill="url(#'+u+'B)"/>'
+    +'<rect x="50" y="20" width="8" height="6" fill="url(#'+u+'G)" class="glowP"/><rect x="63" y="20" width="8" height="6" fill="url(#'+u+'G)" class="glowP"/>'
+    +'<circle cx="60" cy="51" r="8" fill="url(#'+u+'G)" class="core"/>'
+    +'<path d="M42 40 L50 48 L46 58 M78 40 L70 50 L76 60" stroke="'+p.c2+'" stroke-width="2.5" fill="none"/>';}},
+  wraith:p=>{const u=p.uid;return '<circle cx="30" cy="40" r="4" fill="url(#'+u+'G)" opacity=".7" class="glowP"/>'
+    +'<path d="M60 10 C38 16 30 40 34 62 L42 56 L48 68 L56 60 L64 70 L72 60 L80 66 L86 54 C92 36 82 16 60 10 Z" fill="url(#'+u+'B)"/>'
+    +'<path d="M44 16 Q37 30 38 46" stroke="'+shade(p.c1,.45)+'" stroke-width="2" fill="none" opacity=".5" stroke-linecap="round"/>'
     +'<ellipse cx="56" cy="30" rx="13" ry="11" fill="#0b0b0e"/>'
-    +'<circle cx="51" cy="29" r="3.6" fill="'+p.g+'" class="glowP"/><circle cx="62" cy="29" r="3.6" fill="'+p.g+'" class="glowP"/>'
-    +'<path d="M48 44 Q58 50 70 44 L68 58 Q58 64 50 58 Z" fill="#0b0b0e" opacity=".6"/>'
-    +'<circle cx="34" cy="52" r="5" fill="'+p.c2+'"/><circle cx="84" cy="48" r="5" fill="'+p.c2+'"/>',
-  spider:p=>'<path d="M56 58 L34 42 L25 50 M60 64 L36 62 L25 73 M66 68 L48 82 L42 93 M76 66 L72 84 L64 94 M84 58 L94 74 L90 89 M84 50 L102 58 L104 74" stroke="'+p.c2+'" stroke-width="4" fill="none" stroke-linecap="round"/>'
-    +'<circle cx="72" cy="52" r="25" fill="'+p.c1+'"/>'
-    +'<path d="M60 40 L72 31 L84 40 L72 49 Z" fill="'+p.c2+'"/>'
-    +'<circle cx="38" cy="56" r="13" fill="'+p.c1+'"/>'
-    +'<circle cx="32" cy="52" r="3.4" fill="'+p.g+'" class="glowP"/><circle cx="41" cy="50" r="2.6" fill="'+p.g+'"/><circle cx="34" cy="60" r="2.2" fill="'+p.g+'" opacity=".8"/>'
-    +'<path d="M28 63 L26 71 M35 65 L34 72" stroke="#e8e6e1" stroke-width="2"/>',
-  serpent:p=>'<path d="M104 80 C84 88 78 62 62 60 C46 58 46 78 30 72" stroke="'+p.c1+'" stroke-width="17" fill="none" stroke-linecap="round"/>'
-    +'<path d="M104 80 C84 88 78 62 62 60 C46 58 46 78 30 72" stroke="'+p.c2+'" stroke-width="7" fill="none" stroke-linecap="round" opacity=".7"/>'
-    +'<path d="M84 66 L92 51 L99 64 Z M63 52 L70 39 L78 52 Z" fill="'+p.c2+'"/>'
-    +'<circle cx="24" cy="64" r="14" fill="'+p.c1+'"/>'
-    +'<circle cx="19" cy="60" r="3.6" fill="'+p.g+'" class="glowP"/>'
-    +'<path d="M10 66 L2 63 M10 66 L3 70" stroke="'+p.g+'" stroke-width="2"/>'
-    +'<path d="M52 72 L46 84 L59 79 Z" fill="'+p.c2+'"/>',
-  mech:p=>'<rect x="44" y="64" width="13" height="28" fill="'+p.c2+'"/><rect x="63" y="64" width="13" height="28" fill="'+p.c2+'"/>'
+    +'<circle cx="51" cy="29" r="3.6" fill="url(#'+u+'G)" class="glowP"/><circle cx="62" cy="29" r="3.6" fill="url(#'+u+'G)" class="glowP"/>'
+    +'<g class="flame"><path d="M48 44 Q58 50 70 44 L68 58 Q58 64 50 58 Z" fill="#0b0b0e" opacity=".65"/></g>'
+    +'<circle cx="34" cy="52" r="5" fill="url(#'+u+'C)"/><circle cx="84" cy="48" r="5" fill="url(#'+u+'C)"/>';}},
+  spider:p=>{const u=p.uid;return '<g class="legs"><path d="M56 58 L34 42 L25 50 M60 64 L36 62 L25 73 M66 68 L48 82 L42 93 M76 66 L72 84 L64 94 M84 58 L94 74 L90 89 M84 50 L102 58 L104 74" stroke="'+p.c2+'" stroke-width="4" fill="none" stroke-linecap="round"/></g>'
+    +'<circle cx="72" cy="52" r="25" fill="url(#'+u+'B)"/>'
+    +'<path d="M52 42 Q72 30 92 44" stroke="'+shade(p.c1,.5)+'" stroke-width="2.5" fill="none" opacity=".5" stroke-linecap="round"/>'
+    +'<path d="M60 40 L72 31 L84 40 L72 49 Z" fill="url(#'+u+'C)"/>'
+    +'<circle cx="38" cy="56" r="13" fill="url(#'+u+'B)"/>'
+    +'<circle cx="32" cy="52" r="3.4" fill="url(#'+u+'G)" class="glowP"/><circle cx="41" cy="50" r="2.6" fill="url(#'+u+'G)"/><circle cx="34" cy="60" r="2.2" fill="url(#'+u+'G)" opacity=".8"/>'
+    +'<path d="M28 63 L26 71 M35 65 L34 72" stroke="#e8e6e1" stroke-width="2"/>';}},
+  serpent:p=>{const u=p.uid;return '<g class="tail"><path d="M104 80 C96 84 90 76 84 72" stroke="url(#'+u+'B)" stroke-width="13" fill="none" stroke-linecap="round"/></g>'
+    +'<path d="M104 80 C84 88 78 62 62 60 C46 58 46 78 30 72" stroke="url(#'+u+'B)" stroke-width="17" fill="none" stroke-linecap="round"/>'
+    +'<path d="M104 80 C84 88 78 62 62 60 C46 58 46 78 30 72" stroke="'+shade(p.c2,.25)+'" stroke-width="6" fill="none" stroke-linecap="round" opacity=".65"/>'
+    +'<path d="M84 66 L92 51 L99 64 Z M63 52 L70 39 L78 52 Z" fill="url(#'+u+'C)"/>'
+    +'<circle cx="24" cy="64" r="14" fill="url(#'+u+'B)"/>'
+    +'<path d="M14 56 Q22 50 33 53" stroke="'+shade(p.c1,.5)+'" stroke-width="2" fill="none" opacity=".55" stroke-linecap="round"/>'
+    +'<circle cx="19" cy="60" r="3.6" fill="url(#'+u+'G)" class="glowP"/>'
+    +'<g class="tng"><path d="M10 66 L2 63 M10 66 L3 70" stroke="'+p.g+'" stroke-width="2"/></g>'
+    +'<path d="M52 72 L46 84 L59 79 Z" fill="url(#'+u+'C)"/>';}},
+  mech:p=>{const u=p.uid;return '<rect x="44" y="64" width="13" height="28" fill="url(#'+u+'C)"/><rect x="63" y="64" width="13" height="28" fill="url(#'+u+'C)"/>'
     +'<rect x="40" y="88" width="20" height="7" fill="#191c21"/><rect x="60" y="88" width="20" height="7" fill="#191c21"/>'
-    +'<path d="M40 32 L80 32 L84 66 L36 66 Z" fill="'+p.c1+'"/>'
-    +'<path d="M48 38 L72 38 L74 60 L46 60 Z" fill="'+p.c2+'" opacity=".55"/>'
-    +'<rect x="46" y="14" width="28" height="18" fill="'+p.c1+'"/>'
-    +'<rect x="42" y="19" width="22" height="8" fill="'+p.g+'" class="glowP"/>'
-    +'<rect x="16" y="38" width="24" height="12" fill="'+p.c2+'"/><rect x="7" y="41" width="11" height="6" fill="#191c21"/>'
-    +'<rect x="84" y="38" width="11" height="24" fill="'+p.c1+'"/>'
-    +'<circle cx="60" cy="48" r="6" fill="'+p.g+'" class="glowP"/>'
-    +'<line x1="70" y1="14" x2="76" y2="5" stroke="'+p.c2+'" stroke-width="2"/><circle cx="77" cy="4" r="2.5" fill="'+p.g+'" class="glowP"/>',
-  fiend:p=>'<path d="M66 40 L96 16 L92 40 L110 32 L98 52 Z" fill="'+p.c2+'" opacity=".9"/>'
-    +'<path d="M50 66 L46 92 M70 66 L76 92" stroke="'+p.c2+'" stroke-width="9" stroke-linecap="round"/>'
-    +'<path d="M46 34 L74 34 L78 68 L42 68 Z" fill="'+p.c1+'"/>'
-    +'<path d="M76 62 Q94 64 98 76 L91 74 L95 85 Q83 74 73 70 Z" fill="'+p.c2+'"/>'
-    +'<circle cx="52" cy="24" r="13" fill="'+p.c1+'"/>'
-    +'<path d="M44 14 Q35 8 37 -1 Q44 6 48 12 Z M60 12 Q64 3 73 1 Q66 10 64 14 Z" fill="'+p.c2+'"/>'
-    +'<circle cx="46" cy="22" r="3.2" fill="'+p.g+'" class="glowP"/><circle cx="57" cy="22" r="3.2" fill="'+p.g+'" class="glowP"/>'
+    +'<g class="flame"><path d="M47 93 L50 100 L53 93 M67 93 L70 100 L73 93" fill="'+p.g+'" opacity=".8"/></g>'
+    +'<path d="M40 32 L80 32 L84 66 L36 66 Z" fill="url(#'+u+'B)"/>'
+    +'<path d="M42 33 L78 33" stroke="'+shade(p.c1,.55)+'" stroke-width="2" opacity=".6" stroke-linecap="round"/>'
+    +'<path d="M48 38 L72 38 L74 60 L46 60 Z" fill="url(#'+u+'C)" opacity=".6"/>'
+    +'<rect x="46" y="14" width="28" height="18" fill="url(#'+u+'B)"/>'
+    +'<rect x="42" y="19" width="22" height="8" fill="url(#'+u+'G)" class="glowP"/>'
+    +'<rect x="16" y="38" width="24" height="12" fill="url(#'+u+'C)"/><rect x="7" y="41" width="11" height="6" fill="#191c21"/>'
+    +'<g class="armS"><rect x="84" y="38" width="11" height="24" fill="url(#'+u+'B)"/></g>'
+    +'<circle cx="60" cy="48" r="6" fill="url(#'+u+'G)" class="core"/>'
+    +'<line x1="70" y1="14" x2="76" y2="5" stroke="'+p.c2+'" stroke-width="2"/><circle cx="77" cy="4" r="2.5" fill="url(#'+u+'G)" class="glowP"/>';}},
+  fiend:p=>{const u=p.uid;return '<g class="fr"><path d="M50 38 L22 14 L28 38 L12 32 L26 50 Z" fill="url(#'+u+'C)" opacity=".95"/></g>'
+    +'<g class="fl"><path d="M66 40 L96 16 L92 40 L110 32 L98 52 Z" fill="url(#'+u+'C)" opacity=".95"/></g>'
+    +'<path d="M50 66 L46 92 M70 66 L76 92" stroke="url(#'+u+'C)" stroke-width="9" stroke-linecap="round"/>'
+    +'<path d="M46 34 L74 34 L78 68 L42 68 Z" fill="url(#'+u+'B)"/>'
+    +'<path d="M48 35 L72 35" stroke="'+shade(p.c1,.5)+'" stroke-width="2" opacity=".55" stroke-linecap="round"/>'
+    +'<g class="tail"><path d="M76 62 Q94 64 98 76 L91 74 L95 85 Q83 74 73 70 Z" fill="url(#'+u+'C)"/></g>'
+    +'<circle cx="52" cy="24" r="13" fill="url(#'+u+'B)"/>'
+    +'<path d="M44 14 Q35 8 37 -1 Q44 6 48 12 Z M60 12 Q64 3 73 1 Q66 10 64 14 Z" fill="url(#'+u+'C)"/>'
+    +'<circle cx="46" cy="22" r="3.2" fill="url(#'+u+'G)" class="glowP"/><circle cx="57" cy="22" r="3.2" fill="url(#'+u+'G)" class="glowP"/>'
     +'<path d="M44 31 L50 34 L56 31" stroke="#0b0b0e" stroke-width="2" fill="none"/>'
-    +'<path d="M42 44 L27 50 L29 57 M78 44 L93 52" stroke="'+p.c1+'" stroke-width="6" stroke-linecap="round"/>',
-  titan:p=>'<circle cx="60" cy="48" r="45" fill="none" stroke="'+p.g+'" stroke-width="2" stroke-dasharray="12 16" opacity=".3" class="aura"/>'
-    +'<path d="M44 12 L48 -1 L54 10 L60 -3 L66 10 L72 -1 L76 12 Z" fill="'+p.c2+'"/>'
-    +'<rect x="44" y="10" width="32" height="22" fill="'+p.c1+'"/>'
-    +'<rect x="49" y="17" width="9" height="6" fill="'+p.g+'" class="glowP"/><rect x="63" y="17" width="9" height="6" fill="'+p.g+'" class="glowP"/>'
-    +'<path d="M34 32 L86 32 L92 72 L28 72 Z" fill="'+p.c1+'"/>'
-    +'<path d="M20 34 L36 30 L36 52 L22 54 Z M100 34 L84 30 L84 52 L98 54 Z" fill="'+p.c2+'"/>'
-    +'<path d="M22 34 L13 21 L30 29 M98 34 L107 21 L90 29" fill="'+p.c2+'"/>'
-    +'<rect x="18" y="50" width="12" height="26" fill="'+p.c1+'"/><rect x="90" y="50" width="12" height="26" fill="'+p.c1+'"/>'
-    +'<circle cx="60" cy="50" r="15" fill="none" stroke="'+p.g+'" opacity=".35"/><circle cx="60" cy="50" r="10" fill="'+p.g+'" class="glowP"/>'
-    +'<rect x="40" y="70" width="15" height="26" fill="'+p.c2+'"/><rect x="65" y="70" width="15" height="26" fill="'+p.c2+'"/>'
+    +'<path d="M42 44 L27 50 L29 57 M78 44 L93 52" stroke="url(#'+u+'B)" stroke-width="6" stroke-linecap="round"/>';}},
+  titan:p=>{const u=p.uid;return '<circle cx="60" cy="48" r="45" fill="none" stroke="'+p.g+'" stroke-width="2" stroke-dasharray="12 16" opacity=".3" class="aura"/>'
+    +'<path d="M44 12 L48 -1 L54 10 L60 -3 L66 10 L72 -1 L76 12 Z" fill="url(#'+u+'C)"/>'
+    +'<rect x="44" y="10" width="32" height="22" fill="url(#'+u+'B)"/>'
+    +'<rect x="49" y="17" width="9" height="6" fill="url(#'+u+'G)" class="glowP"/><rect x="63" y="17" width="9" height="6" fill="url(#'+u+'G)" class="glowP"/>'
+    +'<path d="M34 32 L86 32 L92 72 L28 72 Z" fill="url(#'+u+'B)"/>'
+    +'<path d="M37 33 L83 33" stroke="'+shade(p.c1,.5)+'" stroke-width="2.5" opacity=".55" stroke-linecap="round"/>'
+    +'<path d="M20 34 L36 30 L36 52 L22 54 Z M100 34 L84 30 L84 52 L98 54 Z" fill="url(#'+u+'C)"/>'
+    +'<path d="M22 34 L13 21 L30 29 M98 34 L107 21 L90 29" fill="url(#'+u+'C)"/>'
+    +'<g class="armS"><rect x="18" y="50" width="12" height="26" fill="url(#'+u+'B)"/></g><g class="armS"><rect x="90" y="50" width="12" height="26" fill="url(#'+u+'B)"/></g>'
+    +'<circle cx="60" cy="50" r="15" fill="none" stroke="'+p.g+'" opacity=".35"/><circle cx="60" cy="50" r="10" fill="url(#'+u+'G)" class="core"/>'
+    +'<rect x="40" y="70" width="15" height="26" fill="url(#'+u+'C)"/><rect x="65" y="70" width="15" height="26" fill="url(#'+u+'C)"/>';}}
 };
 const MOB_SPRITE = {
   'Sand Lurker':{sh:'crawler',c1:'#c2a16b',c2:'#8a6f45',g:'#ff4422'},
@@ -1306,39 +1366,58 @@ const BOSS_SPRITE = {
   'Void Chip Harbinger':{sh:'wraith',c1:'#5a3a8a',c2:'#331f56',g:'#c06bff'},
   'THE UNMAKER':{sh:'titan',c1:'#3a3a42',c2:'#1c1c22',g:'#ff4422'}
 };
-const PLAYER_SPRITES = {
-  accretia:'<rect x="46" y="70" width="12" height="24" fill="#262a30"/><rect x="62" y="70" width="12" height="24" fill="#2e333a"/>'
-    +'<path d="M42 38 L78 38 L82 70 L38 70 Z" fill="#3a4048"/>'
+let SPR_N=0;
+function shade(hex,amt){   // lighten(+)/darken(−) a #rrggbb color
+  const n=parseInt(hex.slice(1),16); let r=n>>16&255,g=n>>8&255,b=n&255;
+  const t=amt<0?0:255, a=Math.abs(amt);
+  return 'rgb('+Math.round(r+(t-r)*a)+','+Math.round(g+(t-g)*a)+','+Math.round(b+(t-b)*a)+')';
+}
+function spriteDefs(u,p){
+  return '<defs><linearGradient id="'+u+'B" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+shade(p.c1,.3)+'"/><stop offset="1" stop-color="'+shade(p.c1,-.34)+'"/></linearGradient>'
+    +'<linearGradient id="'+u+'C" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+shade(p.c2,.28)+'"/><stop offset="1" stop-color="'+shade(p.c2,-.3)+'"/></linearGradient>'
+    +'<radialGradient id="'+u+'G"><stop offset="0" stop-color="'+shade(p.g,.55)+'"/><stop offset="1" stop-color="'+p.g+'"/></radialGradient></defs>';
+}
+function playerSprite(race,u){
+  if(race==='accretia') return '<rect x="46" y="70" width="12" height="24" fill="url(#'+u+'C)"/><rect x="62" y="70" width="12" height="24" fill="url(#'+u+'C)"/>'
+    +'<path d="M42 38 L78 38 L82 70 L38 70 Z" fill="url(#'+u+'B)"/>'
+    +'<path d="M44 39 L76 39" stroke="'+shade('#3a4048',.55)+'" stroke-width="2" opacity=".6" stroke-linecap="round"/>'
     +'<path d="M42 40 L50 40 L46 68 L40 68 Z" fill="#22262c"/>'
-    +'<rect x="30" y="36" width="14" height="17" fill="#2e333a"/>'
-    +'<rect x="74" y="35" width="22" height="13" fill="#262a30"/><rect x="92" y="38" width="13" height="7" fill="#1a1d22"/>'
-    +'<circle cx="66" cy="52" r="6" fill="#ff4422" class="glowP"/>'
-    +'<rect x="48" y="16" width="24" height="20" fill="#3a4048"/>'
-    +'<rect x="57" y="22" width="17" height="6" fill="#ff4422" class="glowP"/>'
-    +'<line x1="50" y1="16" x2="45" y2="7" stroke="#5a626e" stroke-width="2"/><circle cx="44" cy="6" r="2.5" fill="#ff4422" class="glowP"/>',
-  bellato:'<rect x="44" y="64" width="13" height="28" fill="#2e333a"/><rect x="63" y="64" width="13" height="28" fill="#262a30"/>'
+    +'<rect x="30" y="36" width="14" height="17" fill="url(#'+u+'C)"/>'
+    +'<g class="armS"><rect x="74" y="35" width="22" height="13" fill="url(#'+u+'C)"/><rect x="92" y="38" width="13" height="7" fill="#1a1d22"/></g>'
+    +'<circle cx="66" cy="52" r="6" fill="url(#'+u+'G)" class="core"/>'
+    +'<rect x="48" y="16" width="24" height="20" fill="url(#'+u+'B)"/>'
+    +'<rect x="57" y="22" width="17" height="6" fill="url(#'+u+'G)" class="glowP"/>'
+    +'<line x1="50" y1="16" x2="45" y2="7" stroke="#5a626e" stroke-width="2"/><circle cx="44" cy="6" r="2.5" fill="url(#'+u+'G)" class="glowP"/>';
+  if(race==='bellato') return '<rect x="44" y="64" width="13" height="28" fill="url(#'+u+'C)"/><rect x="63" y="64" width="13" height="28" fill="url(#'+u+'C)"/>'
     +'<rect x="39" y="88" width="22" height="7" fill="#1a1d22"/><rect x="59" y="88" width="22" height="7" fill="#1a1d22"/>'
-    +'<rect x="30" y="42" width="14" height="21" fill="#262a30"/>'
-    +'<line x1="37" y1="42" x2="37" y2="30" stroke="#5a626e" stroke-width="2"/><circle cx="37" cy="28" r="3" fill="#22ccff" class="glowP"/>'
-    +'<path d="M46 44 L74 44 L78 66 L42 66 Z" fill="#3a4048"/>'
-    +'<circle cx="60" cy="55" r="4.5" fill="#22ccff" class="glowP"/>'
-    +'<rect x="76" y="47" width="17" height="9" fill="#2e333a"/>'
-    +'<rect x="44" y="16" width="32" height="25" rx="4" fill="#454c56"/>'
-    +'<rect x="55" y="23" width="23" height="10" rx="2" fill="#22ccff" class="glowP"/>',
-  cora:'<path d="M52 34 L68 34 L82 93 L38 93 Z" fill="#2e4038"/>'
-    +'<path d="M54 34 L66 34 L73 93 L47 93 Z" fill="#3a5247"/>'
+    +'<g class="flame"><path d="M46 93 L50 100 L54 93 M66 93 L70 100 L74 93" fill="'+('#22ccff')+'" opacity=".75"/></g>'
+    +'<rect x="30" y="42" width="14" height="21" fill="url(#'+u+'C)"/>'
+    +'<g class="ant"><line x1="37" y1="42" x2="37" y2="30" stroke="#5a626e" stroke-width="2"/><circle cx="37" cy="28" r="3" fill="url(#'+u+'G)" class="glowP"/></g>'
+    +'<path d="M46 44 L74 44 L78 66 L42 66 Z" fill="url(#'+u+'B)"/>'
+    +'<path d="M48 45 L72 45" stroke="'+shade('#3a4048',.55)+'" stroke-width="2" opacity=".6" stroke-linecap="round"/>'
+    +'<circle cx="60" cy="55" r="4.5" fill="url(#'+u+'G)" class="core"/>'
+    +'<g class="armS"><rect x="76" y="47" width="17" height="9" fill="url(#'+u+'C)"/></g>'
+    +'<rect x="44" y="16" width="32" height="25" rx="4" fill="url(#'+u+'B)"/>'
+    +'<rect x="55" y="23" width="23" height="10" rx="2" fill="url(#'+u+'G)" class="glowP"/>';
+  return '<g class="cape"><path d="M52 34 L68 34 L82 93 L38 93 Z" fill="url(#'+u+'C)"/></g>'
+    +'<path d="M54 34 L66 34 L73 93 L47 93 Z" fill="url(#'+u+'B)"/>'
     +'<path d="M52 40 L68 40 L66 49 L54 49 Z" fill="#ffd257" opacity=".7"/>'
-    +'<path d="M48 35 Q47 12 62 12 Q77 12 76 35 Z" fill="#2e4038"/>'
-    +'<circle cx="63" cy="26" r="7.5" fill="#0d1a14"/><circle cx="66" cy="25" r="3.5" fill="#44ff88" class="glowP"/>'
+    +'<path d="M48 35 Q47 12 62 12 Q77 12 76 35 Z" fill="url(#'+u+'C)"/>'
+    +'<circle cx="63" cy="26" r="7.5" fill="#0d1a14"/><circle cx="66" cy="25" r="3.5" fill="url(#'+u+'G)" class="glowP"/>'
     +'<ellipse cx="62" cy="7" rx="12" ry="3" fill="none" stroke="#44ff88" stroke-width="2" opacity=".8" class="glowP"/>'
     +'<line x1="80" y1="93" x2="87" y2="30" stroke="#5a4a30" stroke-width="3"/>'
-    +'<circle cx="88" cy="25" r="6" fill="#44ff88" class="glowP"/><circle cx="88" cy="25" r="10" fill="none" stroke="#44ff88" opacity=".3"/>'
-};
+    +'<circle cx="88" cy="25" r="6" fill="url(#'+u+'G)" class="core"/><circle cx="88" cy="25" r="10" fill="none" stroke="#44ff88" opacity=".3"/>';
+}
+const PLAYER_PAL = { accretia:{c1:'#3a4048',c2:'#262a30',g:'#ff4422'}, bellato:{c1:'#3a4048',c2:'#262a30',g:'#22ccff'}, cora:{c1:'#3a5247',c2:'#2e4038',g:'#44ff88'} };
 function mobSVG(name){
   const spec = MOB_SPRITE[name] || BOSS_SPRITE[name] || {sh:'crawler',c1:'#8a8a92',c2:'#55555c',g:'#ff4422'};
-  return '<svg viewBox="0 0 120 100">'+SPRITE_SHAPES[spec.sh](spec)+'</svg>';
+  const p=Object.assign({},spec,{uid:'sg'+(SPR_N++)});
+  return '<svg viewBox="0 0 120 100">'+spriteDefs(p.uid,p)+SPRITE_SHAPES[p.sh](p)+'</svg>';
 }
-function playerSVG(race){ return '<svg viewBox="0 0 120 100">'+PLAYER_SPRITES[race]+'</svg>'; }
+function playerSVG(race){
+  const p=Object.assign({},PLAYER_PAL[race]||PLAYER_PAL.accretia,{uid:'sg'+(SPR_N++)});
+  return '<svg viewBox="0 0 120 100">'+spriteDefs(p.uid,p)+playerSprite(race,p.uid)+'</svg>';
+}
 
 // ═══ DATA: PATRIARCH SHOP ═══
 const TITLES = ["Patriarch's Blade",'Chip Baron','Nova Warlord','Eternal Commander'];
@@ -1700,12 +1779,19 @@ function startLoop(){
   setInterval(()=>{
     const now=Date.now(); let dt=(now-lastT)/1000; lastT=now;
     if(dt>2) dt=2;
-    tick(dt);
+    tick(RT.paused ? 0 : dt*(RT.speedMult||1));   // ⏸ pause / 1× / 2× game speed
   },100);
   setInterval(()=>save(),15000);
   window.addEventListener('beforeunload',()=>save());
   window.addEventListener('pointerdown',()=>SFX.unlock());   // satisfy autoplay policy on first interaction
   window.addEventListener('keydown',()=>SFX.unlock());
+  window.addEventListener('keydown',e=>{                     // speed hotkeys: Space ⏸ · 1 · 2
+    if(!S || ($('creation') && !$('creation').classList.contains('hidden'))) return;
+    if(/INPUT|TEXTAREA/.test((e.target&&e.target.tagName)||'')) return;
+    if(e.code==='Space'){ e.preventDefault(); setSpeed('p'); }
+    else if(e.key==='1') setSpeed('1');
+    else if(e.key==='2') setSpeed('2');
+  });
 }
 function tick(dt){
   if(!S) return;
@@ -2404,7 +2490,7 @@ function load(){
     // deep-ish merge so new fields never break old saves
     for(const k in fresh){ if(d[k]===undefined) d[k]=fresh[k]; }
     d.ores=Object.assign(fresh.ores, d.ores||{});
-    d.settings=Object.assign({sound:true,reduceMotion:false}, d.settings||{});
+    d.settings=Object.assign({sound:true,reduceMotion:false,speed:1}, d.settings||{});
     d.gear=Object.assign({weapon:null,armor:null,accessory:null,jetpack:null}, d.gear||{});
     d.stats=Object.assign(fresh.stats, d.stats||{});
     d.buffs=Object.assign(fresh.buffs, d.buffs||{});
@@ -2469,6 +2555,8 @@ function enterGame(withOffline){
   if(!S.mob) spawnMob();
   buildStage();
   applyMotion();
+  RT.speedMult=(S.settings&&S.settings.speed)||1;   // restore saved game speed; always start unpaused
+  RT.paused=false;
   buildTasks(); renderTasks();
   buildZones(); refreshZoneLocks();
   buildTabs(); setTab('equip');
@@ -2850,6 +2938,16 @@ function render(){
   $('cpVal').textContent=fmt(S.chipPoints);
   $('warTime').textContent=fmtTime(S.chipTimer);
   $('warChip').classList.toggle('hot', S.chipTimer<60 && !inWar);
+  // game speed control state (⏸ / 1× / 2×)
+  const seg=$('speedSeg');
+  if(seg){
+    const active = RT.paused ? 'p' : String(RT.speedMult||1);
+    [...seg.children].forEach(b=>{
+      b.classList.toggle('on', b.dataset.sp===active);
+      b.classList.toggle('paused', !!RT.paused && b.dataset.sp==='p');
+    });
+  }
+  $('stPaused').classList.toggle('hidden', !RT.paused);
   // character card
   const cc=currentClass();
   $('avatar').textContent=RACES[S.race].icon;
@@ -2944,6 +3042,7 @@ function bindGameEvents(){
   $('setSave').onclick=()=>{ save(); log('Progress saved manually.','good'); };
   $('setMotion').onclick=()=>{ S.settings.reduceMotion=!S.settings.reduceMotion; applyMotion(); save(); };
   $('setSound').onclick=()=>{ S.settings.sound = (S.settings.sound===false); syncSettings(); save(); if(S.settings.sound) SFX.play('buy'); };
+  [...$('speedSeg').children].forEach(b=>b.onclick=()=>setSpeed(b.dataset.sp));
   $('setNew').onclick=()=>{
     $('settingsModal').classList.add('hidden');
     openConfirm('RETIRE THIS COMMANDER?', 'Wipes the save completely — level, gear, sack and Chip Points — then returns you to race & class selection for a fresh start.', doWipe);
@@ -2956,6 +3055,15 @@ function syncSettings(){
 function applyMotion(){
   document.body.classList.toggle('nomotion', !!(S.settings&&S.settings.reduceMotion));
   syncSettings();
+}
+// ═══ GAME SPEED — pause / 1× / 2× ═══
+function setSpeed(sp){
+  if(!S) return;
+  if(sp==='p') RT.paused=!RT.paused;
+  else { RT.paused=false; RT.speedMult=(+sp)||1; }
+  if(S.settings) S.settings.speed=RT.speedMult||1;
+  SFX.play('ui');
+  render();
 }
 function openConfirm(title, body, cb){
   $('cfTitle').textContent=title; $('cfBody').textContent=body; confirmCb=cb;
