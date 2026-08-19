@@ -287,6 +287,24 @@ body.nomotion .sprite svg .legs{animation:none}
 .speed-seg button:hover{color:var(--text);background:color-mix(in srgb,var(--accent) 10%,transparent)}
 .speed-seg button.on{background:var(--accent);color:#0d0d0d;box-shadow:0 0 12px -3px var(--accent)}
 .speed-seg button.on.paused{background:var(--dmg);box-shadow:0 0 12px -3px var(--dmg);animation:hotpulse 1.2s ease-in-out infinite}
+/* ── skill cooldown HUD on the battle stage ── */
+.st-skills{position:absolute;top:8px;left:8px;display:flex;gap:6px;z-index:6}
+.hud-skill{position:relative;width:46px;height:40px;border:1px solid var(--line2);background:rgba(10,10,12,.74);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;overflow:hidden;
+  transition:border-color .25s,box-shadow .25s}
+.hs-cd{position:absolute;inset:0;pointer-events:none;
+  background:conic-gradient(rgba(4,4,6,.82) calc(var(--p,0)*1turn), transparent 0)}
+.hs-ico{font-size:15px;line-height:1;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--accent) 45%,transparent));transition:filter .25s}
+.hs-t{font-size:8px;letter-spacing:.05em;color:var(--muted);min-height:9px;transition:color .25s}
+.hud-skill.ready{border-color:color-mix(in srgb,var(--accent) 65%,var(--line));box-shadow:0 0 10px -4px var(--accent)}
+.hud-skill.ready .hs-ico{filter:drop-shadow(0 0 7px color-mix(in srgb,var(--accent) 85%,transparent))}
+.hud-skill.ready .hs-t{color:var(--accent)}
+.hud-skill.locked{opacity:.5}
+.hud-skill.locked .hs-ico{filter:grayscale(1) brightness(.8)}
+.hud-skill.castflash{animation:hudCast .45s ease}
+@keyframes hudCast{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 80%,transparent)}100%{box-shadow:0 0 20px 3px transparent}}
+body.nomotion .hud-skill{transition:none}
+body.nomotion .hud-skill.castflash{animation:none}
 /* ── paused chip over the stage ── */
 .st-paused{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:5;
   border:1px solid var(--dmg);color:var(--dmg);background:rgba(12,6,6,.85);
@@ -838,6 +856,7 @@ body.nomotion #stage.shakeS,body.nomotion #stage.shakeL,body.nomotion .war-frame
           <div class="gauge foe"><div class="gfill" id="egFill"></div></div>
         </div>
         <div class="st-vs" id="stVs">VS</div>
+        <div class="st-skills" id="stSkills"></div>
         <div class="st-paused mono hidden" id="stPaused">⏸ PAUSED</div>
         <div class="st-floats" id="stFloats"></div>
         <div class="st-fx" id="stFx"></div>
@@ -2231,6 +2250,7 @@ function castSkill(i,sk,m){
   S.skillCd[i]=e.cd*m.cd;
   castFx(sk);
   SFX.play(sk.type==='heal'?'castHeal' : (sk.type==='buffAtk'||sk.type==='buffBoth')?'castBuff' : sk.type==='slow'?'castSlow' : 'castZap');
+  const chip=$('hudSk'+i); if(chip) animSprite(chip,'castflash',470);   // HUD chip fires with the skill
   const power=atkEff(m)*(1+m.skillDmg);
   const toBoss=inWar && warBoss;
   switch(sk.type){
@@ -3134,8 +3154,38 @@ function render(){
       ? (heavyNext ? '⚠ INCOMING — next enemy turn is a <b>HEAVY BLOW ×1.5</b>' : 'TURN-BASED ENGAGEMENT — gauges fill by SPD · every 3rd enemy turn is a <b>HEAVY BLOW ×1.5</b>')
       : 'COMBAT PAUSED — '+({mine:'mining operation in progress',rest:'unit under repair',mau:'MAU sortie burning fuel',summon:'summon working the field'}[S.task]||'change orders to re-engage');
   }
+  // skill cooldown HUD on the battle stage
+  renderSkillHud();
   // war overlay
   if(inWar && warBoss){ renderWar(); }
+}
+function renderSkillHud(){
+  const box=$('stSkills'); if(!box||!S) return;
+  const archId=arch();
+  const sig=archId+'#'+S.level;
+  if(sig!==RT.hudSig){                              // rebuild only on class change / skill unlock
+    RT.hudSig=sig; RT.hudTxt=[null,null,null];
+    box.innerHTML=SKILLS[archId].active.map((sk,i)=>{
+      const un=S.level>=sk.lv;
+      return '<div class="hud-skill'+(un?'':' locked')+'" id="hudSk'+i+'" title="'+sk.name+(un?'':' · unlocks at Lv'+sk.lv)+'">'
+        +'<div class="hs-cd" id="hudCd'+i+'"></div>'
+        +'<span class="hs-ico">'+(un?sk.icon:'🔒')+'</span>'
+        +'<span class="hs-t mono" id="hudT'+i+'">'+(un?'':sk.lv)+'</span></div>';
+    }).join('');
+  }
+  const m=mods();
+  SKILLS[archId].active.forEach((sk,i)=>{
+    if(S.level<sk.lv) return;
+    const total=skillEff(sk,S.skillLv[i]||1).cd*m.cd;
+    const cd=S.skillCd[i]||0;
+    const cdEl=$('hudCd'+i);
+    if(cdEl) cdEl.style.setProperty('--p', (total>0?clamp(cd/total,0,1):0).toFixed(3));
+    const tEl=$('hudT'+i);
+    const txt=cd>0.05? cd.toFixed(1) : 'RDY';
+    if(tEl && RT.hudTxt[i]!==txt){ RT.hudTxt[i]=txt; tEl.textContent=txt; }
+    const chip=$('hudSk'+i);
+    if(chip) chip.classList.toggle('ready', cd<=0.05);
+  });
 }
 function renderWar(){
   const b=warBoss; if(!b) return;
