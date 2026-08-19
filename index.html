@@ -1941,14 +1941,51 @@ function buildStage(){
   p.style.setProperty('--pl',(-Math.random()*7).toFixed(1)+'s');
   const s=(2+Math.random()*2.5).toFixed(1);p.style.width=s+'px';p.style.height=s+'px';box.appendChild(p)}}
  setStageZone()}
+// ═══ SIEGE RIG FORM — Gunner with the shoulder-mounted cannon deployed ═══
+function siegeSVG(race){
+ const p=Object.assign({},PLAYER_PAL[race]||PLAYER_PAL.accretia,{uid:'sg'+(SPR_N++)});
+ const u='sz'+(SPR_N++);
+ const glow='#ffd257',heat='#ff7a3a';
+ let s='<svg viewBox="0 0 120 100">';
+ s+=spriteDefs(p.uid,p);
+ s+='<defs><linearGradient id="'+u+'B" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a626e"/><stop offset="1" stop-color="#23272e"/></linearGradient></defs>';
+ // ── back-mounted ammo drum & power cell (behind the body) ──
+ s+='<path d="M28 36 L44 32 L46 58 L30 60 Z" fill="#23272e" stroke="#14161a" stroke-width="1"/>';
+ s+='<circle cx="32" cy="47" r="12" fill="url(#'+u+'B)" stroke="#14161a" stroke-width="1.5"/>';
+ s+='<circle cx="32" cy="47" r="7.5" fill="#1c1f24"/>';
+ s+='<path d="M32 37 L32 41 M40 43 L36 45 M38 54 L35 51 M26 54 L29 51 M24 43 L28 45" stroke="#5a626e" stroke-width="1.6"/>';
+ s+='<circle cx="32" cy="47" r="3.2" fill="'+glow+'" class="glowP"/>';
+ // ── support strut to the shoulder ──
+ s+='<path d="M38 40 L54 33 L58 38 L42 47 Z" fill="#262a30" stroke="#14161a" stroke-width=".8"/>';
+ // ── the commander ──
+ s+=playerSprite(race,p.uid);
+ // ── barrel assembly over the shoulder (in front) ──
+ s+='<g class="armS">';
+ s+='<rect x="54" y="27" width="10" height="12" fill="#262a30" stroke="#14161a" stroke-width=".8"/>';                       // breech block
+ s+='<path d="M54 30 L96 22 L98 31 L56 39 Z" fill="url(#'+u+'B)" stroke="#14161a" stroke-width="1"/>';                     // main barrel
+ s+='<path d="M70 25 L74 23 L76 29 L72 31 Z M82 23 L86 21 L88 27 L84 29 Z" fill="#1c1f24"/>';                             // muzzle brakes
+ s+='<path d="M62 37 L60 43 M69 36 L67 42 M76 34 L74 40" stroke="#14161a" stroke-width="1.5"/>';                          // cooling fins
+ s+='<ellipse cx="98" cy="26.5" rx="3.2" ry="5" fill="#14161a"/>';                                                        // muzzle mouth
+ s+='<circle cx="97.5" cy="26.5" r="2" fill="'+glow+'" class="glowP"/>';                                                  // charged shot
+ s+='</g>';
+ // ── feed line from drum to breech ──
+ s+='<path d="M40 52 Q48 56 55 38" stroke="#3a4048" stroke-width="2.5" fill="none" stroke-linecap="round"/>';
+ s+='<path d="M40 52 Q48 56 55 38" stroke="'+heat+'" stroke-width=".9" fill="none" stroke-linecap="round" opacity=".55" class="wf2"/>';
+ // ── heat vent + exhaust ember ──
+ s+='<g class="wfire" opacity=".85"><path class="wf1" d="M46 56 Q40 62 42 70 Q48 64 50 60 Z" fill="'+heat+'"/></g>';
+ s+='<circle cx="43" cy="63" r="1.6" fill="'+heat+'" class="wember"/>';
+ s+='<circle cx="48" cy="58" r="1.2" fill="'+glow+'" class="wember" style="animation-delay:.7s"/>';
+ s+='</svg>';
+ return s}
 function renderPlayerModel(){
  if(!S)return;
  const riding=!!(S.rigOn&&S.rigOn.mau&&S.rig.mau);
- const sig=riding?('mau:'+S.rig.mau.type):('self:'+S.race);
- if(sig===RT.playerSig){const pw=$('pWeapon');if(pw)pw.classList.toggle('hidden',riding);return}
+ const sieged=!riding&&!!(S.rigOn&&S.rigOn.siege&&S.rig.siege&&S.rig.siege.dur>0);
+ const sig=riding?('mau:'+S.rig.mau.type):sieged?('siege:'+S.race):('self:'+S.race);
+ if(sig===RT.playerSig){const pw=$('pWeapon');if(pw)pw.classList.toggle('hidden',riding||sieged);return}
  RT.playerSig=sig;
  const sp=$('spYou');if(!sp)return;
- sp.innerHTML=(riding?mauSVG(S.rig.mau.type):playerSVG(S.race))+'<div class="p-weapon'+(riding?' hidden':'')+'" id="pWeapon"></div>';
+ sp.innerHTML=(riding?mauSVG(S.rig.mau.type):sieged?siegeSVG(S.race):playerSVG(S.race))+'<div class="p-weapon'+((riding||sieged)?' hidden':'')+'" id="pWeapon"></div>';
  RT.weapSig=null;animSprite(sp,'spawn',450);SFX.play('task')}
 function renderWeapon(){
  if(!S)return;
@@ -2250,7 +2287,7 @@ function toggleSiege(){
  if(!k||k.dur<=0){setTab('shop');log('No functional siege kit — visit the Black Market.','warn');SFX.play('deny');return}
  S.rigOn.siege=!S.rigOn.siege;
  log(S.rigOn.siege?'🔧 Siege kit shouldered — launcher skills online, weapon kit offline.':'🔧 Siege kit stowed.','good');
- SFX.play('task');refresh();rigShopRefresh();render();save()}
+ SFX.play('task');renderPlayerModel();refresh();rigShopRefresh();render();save()}
 function buySiege(){
  if(!S||!kitUnlocked())return;
  const cur=(S.rig.siege&&S.rig.siege.dur>0)?S.rig.siege.tier:0;
@@ -2261,7 +2298,7 @@ function buySiege(){
  S.rig.siege={tier:nt,dur:T.dur,maxDur:T.dur};
  S.rigOn.siege=true;
  log('🔧 Siege Kit Mk'+SIEGE_ROMAN[nt-1]+' acquired & equipped — +'+Math.round(T.dmg*100)+'% DMG · +'+Math.round((T.spd-1)*100)+'% attack speed.','epic');
- SFX.play('buy');levelFlash();refresh();rigShopRefresh();render();save()}
+ SFX.play('buy');levelFlash();renderPlayerModel();refresh();rigShopRefresh();render();save()}
 function repairSiege(){
  const k=S.rig&&S.rig.siege;if(!k||k.dur>=k.maxDur)return;
  const cost=Math.round(SIEGE_TIERS[k.tier-1].cost*0.15);
