@@ -217,17 +217,27 @@ input{font-family:var(--font-m)}
 /* ── 2D battle stage ── */
 .stage{position:relative;height:236px;margin-top:12px;border:1px solid var(--line);overflow:hidden;background:#0e0e11;
   --zc:#e0b070}
-.st-sky{position:absolute;inset:0;background:
-  radial-gradient(460px 170px at 80% 0%, color-mix(in srgb,var(--zc) 24%, transparent), transparent 70%),
-  radial-gradient(320px 130px at 8% -4%, color-mix(in srgb,var(--accent) 13%, transparent), transparent 70%),
-  radial-gradient(240px 120px at 45% 110%, color-mix(in srgb,var(--zc) 10%, transparent), transparent 72%),
-  linear-gradient(180deg,#0a0a0e,#121218 60%,#0d0d11)}
+.st-bgimg{position:absolute;inset:-5% -3%;overflow:hidden;pointer-events:none}
+.st-bgimg::before{content:'';position:absolute;inset:0;will-change:transform;
+  background:url('https://image.qwenlm.ai/generated-images/30e5737c-887d-49a8-9b67-97eb8baeeb89/_result.png') center 40%/cover no-repeat,
+    linear-gradient(180deg,#0a0a0e,#121218 60%,#0d0d11);
+  filter:saturate(.82) brightness(.78) contrast(1.08);
+  animation:kenburns 26s ease-in-out infinite alternate}
+.st-bgimg::after{content:'';position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(10,10,12,.5),transparent 32%,transparent 52%,rgba(10,10,12,.78)),
+    radial-gradient(95% 95% at 50% 42%,transparent 52%,rgba(8,8,10,.5))}
+@keyframes kenburns{from{transform:scale(1.04) translate(-.8%,0)}to{transform:scale(1.13) translate(.8%,-1.4%)}}
+body.nomotion .st-bgimg::before{animation:none}
+.st-sky{position:absolute;inset:0;mix-blend-mode:screen;pointer-events:none;background:
+  radial-gradient(460px 170px at 80% 0%, color-mix(in srgb,var(--zc) 26%, transparent), transparent 70%),
+  radial-gradient(320px 130px at 8% -4%, color-mix(in srgb,var(--accent) 14%, transparent), transparent 70%),
+  radial-gradient(240px 120px at 45% 110%, color-mix(in srgb,var(--zc) 12%, transparent), transparent 72%)}
 .st-ridge{position:absolute;left:-6%;right:-6%;bottom:32px;height:74px;opacity:.55;background:#171820;
   clip-path:polygon(0 100%,0 62%,7% 38%,13% 66%,21% 30%,28% 60%,36% 22%,44% 58%,52% 34%,60% 64%,68% 26%,76% 58%,84% 36%,92% 62%,100% 44%,100% 100%)}
 .st-ridge.r2{height:52px;bottom:30px;opacity:.8;background:#13141b;
   clip-path:polygon(0 100%,0 70%,9% 46%,17% 74%,26% 42%,34% 72%,43% 50%,52% 76%,61% 44%,70% 72%,79% 52%,88% 74%,100% 56%,100% 100%)}
-.st-ground{position:absolute;left:0;right:0;bottom:0;height:32px;background:linear-gradient(180deg,#1b1c22,#0f1015);
-  border-top:1px solid color-mix(in srgb,var(--zc) 40%,var(--line))}
+.st-ground{position:absolute;left:0;right:0;bottom:0;height:32px;background:linear-gradient(180deg,rgba(20,21,27,.82),rgba(13,14,18,.94));
+  border-top:1px solid color-mix(in srgb,var(--zc) 45%,var(--line));box-shadow:0 -10px 22px -12px color-mix(in srgb,var(--zc) 45%,transparent)}
 .st-ground::after{content:'';position:absolute;inset:0;
   background:repeating-linear-gradient(90deg,transparent 0 44px, rgba(255,255,255,.035) 44px 46px),
   linear-gradient(180deg, color-mix(in srgb,var(--zc) 10%, transparent), transparent 70%)}
@@ -715,8 +725,8 @@ body.nomotion .st-sky{transition:none}
       <div class="card-h">OPERATION ZONE <span class="zone-kills mono">KILLS <b id="killCount">0</b></span></div>
       <div class="zone-chips" id="zoneChips"></div>
       <div class="stage" id="stage">
+        <div class="st-bgimg"></div>
         <div class="st-sky"></div>
-        <div class="st-ridge"></div><div class="st-ridge r2"></div>
         <div class="st-particles" id="stParticles"></div>
         <div class="st-ground"></div>
         <div class="fighter you" id="fYou">
