@@ -1060,14 +1060,14 @@ const CLASS_TREE = {
     warrior:{
       adv1:{
         gladiator:{ icon:'🗡️', tag:'ARENA DPS', desc:'Pit-forged brawler who treats war as sport.', passive:'+12% ATK · +10% DEF', mods:{atk:0.12,def:0.10} },
-        champion:{ icon:'🏆', tag:'VANGUARD', desc:'Banner-carrier. The line holds because he does.', passive:'+20% DEF · +15% Max HP', mods:{def:0.20,hp:0.15} }
+        armorRaider:{ icon:'🦾', tag:'ARMOR RAIDER', desc:'Climbs into the MAU chassis and never quite climbs out. Unlocks the MAU task.', passive:'MAU SORTIE unlocked · +15% DEF · +10% Max HP', mods:{def:0.15,hp:0.10} }
       },
       adv2:{
         gladiator:{
           warlord:{ icon:'👑', tag:'COMMAND DPS', desc:'Takes the hill, then taxes it.', passive:'+25% ATK · +10% Gold from kills', mods:{atk:0.25,gold:0.10} },
           berserker:{ icon:'😤', tag:'RAGE', desc:'Damage limiters removed. Pain is just data.', passive:'+35% ATK while HP below 50%', mods:{berserk:0.35} }
         },
-        champion:{
+        armorRaider:{
           paladin:{ icon:'🛡️', tag:'MAU TANK', desc:'Blessed chassis. The MAU burns half the fuel.', passive:'MAU fuel cost −50% · +25% HP · +15% DEF', mods:{fuelCost:0.5,hp:0.25,def:0.15} },
           commander:{ icon:'🎖️', tag:'MAU DPS', desc:'Runs the sortie like a spreadsheet of explosions.', passive:'MAU rewards +40% · +15% ATK', mods:{mauReward:0.40,atk:0.15} }
         }
@@ -1125,7 +1125,7 @@ const CLASS_TREE = {
     },
     mage:{
       adv1:{
-        summoner:{ icon:'📖', tag:'SUMMONER', desc:'Unlocks the SUMMON task — a servant fights or mines for you.', passive:'Summon task: +15% DMG or +65% mine rate', mods:{summon:true,sDmgT:0.15} },
+        summoner:{ icon:'📖', tag:'SUMMONER', desc:'Unlocks the SUMMON task and the Rite of Binding — choose one of five Animus servants.', passive:'SUMMON unlocked · bind an Animus · +15% DMG or +65% mine rate', mods:{summon:true,sDmgT:0.15} },
         enchanter:{ icon:'🪄', tag:'SUPPORT', desc:'Bends holy script into faster incantations.', passive:'−15% Skill cooldowns · +15% Skill DMG', mods:{cd:0.85,skillDmg:0.15} }
       },
       adv2:{
@@ -1228,6 +1228,20 @@ const MOB_RANKS = [
   { label:'EPIC', tag:'☠ ', gold:3.5, exp:3, drop:0.20 }
 ];
 const SUFFIXES = ['of the Patriarch','of Novus','of the Chip War','of Annihilation','of the Silent Void'];
+
+// ═══ DATA: ANIMUS — Cora Summoner's bound servants (Rite of Binding at Lv30) ═══
+const ANIMI = {
+  animus:{ icon:'⚜️', name:'ANIMUS', tag:'THE FIRST BLADE', desc:'The prototype spirit Cora ever bound. Fights and digs with equal zeal.', mods:{sDmgT:0.25, mine:0.15} },
+  isis:{ icon:'💚', name:'ISIS', tag:'LIFEWEAVER', desc:'Wings of green light. Knits your flesh back together between battles.', mods:{regen:0.01, exp:0.10} },
+  hecate:{ icon:'🌘', name:'HECATE', tag:'RAVAGER', desc:'Three-faced fury at the crossroads. Every summon strike lands far harder.', mods:{sDmgT:0.60} },
+  inana:{ icon:'⭐', name:'INANA', tag:'STAR DOWSER', desc:'Star-eyed seeker of the deep veins. Smells ore through solid bedrock.', mods:{mine:0.40, loot:0.05} },
+  paimon:{ icon:'👑', name:'PAIMON', tag:'THE GILDED KING', desc:'A crowned spirit in chains. Everything he touches turns to coin.', mods:{gold:0.15, sDmgT:0.10} }
+};
+
+// ═══ DATA: SIEGE KIT — Accretia Gunner-line field artillery rig ═══
+const KIT = { dur:20, cd:60, atk:0.35, spd:1.30, def:-0.15 };
+function kitUnlocked(){ return !!(S && S.race==='accretia' && S.adv1==='gunner'); }
+function mauUnlocked(){ return !!(S && S.race==='bellato' && S.adv1==='armorRaider'); }
 
 // ═══ DATA: SKILLS — 3 active + 3 passive per archetype ═══
 // Actives auto-cast on your turn. Passives are always on. Both rank up with GOLD (rare ore at rank 6+).
@@ -1519,8 +1533,8 @@ const TASKS = [
   { id:'hunt', icon:'🗡️', label:'HUNT', hint:'Turn-based combat · Gold + EXP + loot drops' },
   { id:'mine', icon:'⛏️', label:'MINE', hint:'Slow steady ore + small EXP' },
   { id:'rest', icon:'💤', label:'REST', hint:'Regenerate HP' },
-  { id:'mau', icon:'🤖', label:'MAU', hint:'Bellato mech sortie · burns fuel · fat loot', race:'bellato' },
-  { id:'summon', icon:'🌑', label:'SUMMON', hint:'Cora summoning · auto hunt/mine', needSummon:true }
+  { id:'mau', icon:'🤖', label:'MAU', hint:'Armor Raider sortie · burns fuel · fat loot', need:'mau' },
+  { id:'summon', icon:'🌑', label:'SUMMON', hint:"Summoner's bound Animus · auto hunt/mine", needSummon:true }
 ];
 const TABS = [ ['equip','EQUIP'],['salv','INVENTORY'],['skills','SKILLS'],['stats','STATS'],['log','LOG'],['shop','SHOP'] ];
 
@@ -1545,7 +1559,7 @@ function defaultState(race, base, name){
     skillLv:[1,1,1,1,1,1],                              // [active×3, passive×3]
     skillCd:[0,0,0],
     drops:[],                                           // recent loot chips
-    task:'hunt', summonMode:'hunt',
+    task:'hunt', summonMode:'hunt', animus:null, kitT:0, kitCd:0,
     zone:0, mob:null, killCount:0,
     buffs:{ atk:0, atkT:0, def:0, defT:0 },
     fuel:60,
@@ -1701,6 +1715,13 @@ function mods(){
   m.offline = Math.max(m.offline, 0.5 + 0.10*sl('offline'));
   const tt = Math.min(S.titles, TITLES.length);
   m.atk += 0.02*tt; m.gold += 0.02*tt; m.exp += 0.02*tt;
+  // Animus bond (Cora Summoner line) — the bound spirit's gift
+  if(m.summon && S.animus && ANIMI[S.animus]){
+    const am = ANIMI[S.animus].mods;
+    for(const k in am){ if(k==='summon') m.summon=true; else m[k]=(m[k]||0)+am[k]; }
+  }
+  // Siege Kit (Accretia Gunner line) — deployed: +DMG +attack speed, vents armor
+  if(S.kitT>0){ m.atk += KIT.atk; m.def += KIT.def; }
   return m;
 }
 
@@ -1745,7 +1766,7 @@ function dmgMult(m){
 function fuelMax(m){ return 100 + 25*(S.shop.fuel||0); }
 function fuelRegen(m){ return 2*(1+0.3*(S.shop.fuel||0)); }
 function expNeed(l){ return Math.floor(100*Math.pow(l,1.8)); }
-function pTurnRate(){ return 44 + S.spd*1.2; }   // gauge points per second
+function pTurnRate(){ return (44 + S.spd*1.2) * (S.kitT>0?KIT.spd:1); }   // gauge points per second · siege kit = attack speed
 
 // ═══ LOG & FLOATS ═══
 function log(msg, cls){
@@ -1922,6 +1943,9 @@ function tick(dt){
   // buffs & skill cooldowns
   if(S.buffs.atkT>0) S.buffs.atkT-=dt;
   if(S.buffs.defT>0) S.buffs.defT-=dt;
+  // siege kit timer (Gunner line)
+  if(S.kitT>0){ S.kitT-=dt; if(S.kitT<=0){ S.kitT=0; S.kitCd=KIT.cd; log('🔧 Siege kit vented — recharging ('+KIT.cd+'s).','warn'); } }
+  else if(S.kitCd>0) S.kitCd=Math.max(0,S.kitCd-dt);
   for(let i=0;i<3;i++) S.skillCd[i]=Math.max(0,S.skillCd[i]-dt);
 
   // passive regen (Guardian / Medic lines + Sanctified Flesh)
@@ -1936,11 +1960,13 @@ function tick(dt){
     switch(S.task){
       case 'hunt':   combat(dt,m,1); break;
       case 'mau':
+        if(!mauUnlocked()){ S.task='hunt'; break; }
         if(S.fuel>0.05){ S.fuel-=dt*4*m.fuelCost; combat(dt,m,1); }
         else { setTask('hunt'); log('MAU fuel depleted — mech returned to bay.','warn'); }
         break;
       case 'mine':   mineStep(dt,m,1); break;
       case 'summon':
+        if(!mods().summon || !S.animus){ S.task='hunt'; break; }
         if(S.summonMode==='hunt') combat(dt,m,0.75);
         else mineStep(dt,m,1);
         break;
@@ -2429,8 +2455,11 @@ function salvageBulk(maxR){
 
 // ═══ TASKS ═══
 function setTask(id){
-  if(id==='mau' && S.race!=='bellato') return;
-  if(id==='summon' && !mods().summon) return;
+  if(id==='mau' && !mauUnlocked()) return;
+  if(id==='summon'){
+    if(!mods().summon) return;
+    if(!S.animus){ openAnimusPick(); return; }   // Rite of Binding first
+  }
   if(S.task===id) return;
   S.task=id; RT.mineAcc=0; RT.pg=60; RT.eg=0;
   SFX.play(id==='summon'?'summon':'task');
@@ -2723,7 +2752,8 @@ function buildTasks(){
     el.className='task-btn'; el.dataset.task=t.id; el.title=t.hint;
     let locked=false, lockTxt='';
     if(t.race && S.race!==t.race){ locked=true; lockTxt='🔒'; }
-    if(t.needSummon && !mods().summon){ locked=true; lockTxt='🔒'; }
+    if(t.need==='mau' && !mauUnlocked()){ locked=true; lockTxt='🔒'; el.title='Bellato · Armor Raider class (Lv30)'; }
+    if(t.needSummon && !mods().summon){ locked=true; lockTxt='🔒'; el.title='Cora · Summoner class (Lv30)'; }
     el.classList.toggle('locked', locked);
     el.innerHTML='<span class="ti">'+t.icon+'</span><span class="tl">'+t.label+'</span>'+(locked?'<span class="lk">'+lockTxt+'</span>':'');
     el.onclick=()=>setTask(t.id);
