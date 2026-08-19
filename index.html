@@ -422,6 +422,17 @@ input{font-family:var(--font-m)}
 /* skills */
 .sk-group-h{font-family:var(--font-d);font-weight:700;font-size:10px;letter-spacing:.25em;color:var(--muted);margin:12px 0 7px;display:flex;gap:8px;align-items:center}
 .sk-group-h::after{content:'';flex:1;height:1px;background:var(--line)}
+.sk-ores{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),#101012);padding:8px 11px;margin-bottom:11px}
+.sko-h{font-family:var(--font-d);font-weight:700;font-size:9.5px;letter-spacing:.18em;color:var(--muted);flex:none}
+.sko-h em{font-style:normal;font-family:var(--font-m);font-size:8.5px;letter-spacing:.02em;color:var(--dim);margin-left:6px}
+.sko-row{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.sko-chip{display:flex;align-items:center;gap:5px;border:1px solid color-mix(in srgb,var(--mc) 35%,var(--line));background:#0e0e10;padding:3px 8px 3px 6px;transition:border-color .2s,box-shadow .2s,transform .15s}
+.sko-chip:hover{border-color:var(--mc);box-shadow:0 0 10px -4px var(--mc);transform:translateY(-1px)}
+.sko-chip i{font-style:normal;font-size:12px;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--mc) 60%,transparent))}
+.sko-chip b{font-family:var(--font-m);font-size:12px;color:var(--mc)}
+.sko-chip b.zero{color:var(--dim)}
+.sko-chip u{text-decoration:none;font-family:var(--font-m);font-size:8.5px;letter-spacing:.04em;color:var(--dim)}
+@media(max-width:420px){.sko-chip u{display:none}.sko-h em{display:none}}
 .sk-group-h:first-child{margin-top:0}
 .sk2{display:flex;gap:10px;align-items:center;border:1px solid var(--line);background:var(--panel2);padding:9px 11px;margin-bottom:7px}
 .sk2.locked{opacity:.45}
@@ -2631,7 +2642,10 @@ function renderSkills(){
   const sig=S.skillLv.join(',')+'#'+S.level+'#'+arch();
   if(sig===RT.skillSig){ skillsLive(); return; }
   RT.skillSig=sig;
-  let html='<div style="font-size:11px;color:var(--dim);font-family:var(--font-m);margin-bottom:10px">ACTIVES auto-cast on your turn · PASSIVES are always on · rank up with <span style="color:var(--gold)">GOLD</span> (+ rare ore at Rank 6+)</div>';
+  let html='<div class="sk-ores"><span class="sko-h">⛏ MATERIALS <em>Rank 6+ upgrades consume ore</em></span><span class="sko-row">';
+  for(const k in ORES) html+='<span class="sko-chip" style="--mc:'+ORES[k].color+'"><i>'+ORES[k].icon+'</i><b class="'+((S.ores[k]||0)?'':'zero')+'" data-ore="'+k+'">'+fmt(S.ores[k]||0)+'</b><u>'+ORES[k].name+'</u></span>';
+  html+='</span></div>';
+  html+='<div style="font-size:11px;color:var(--dim);font-family:var(--font-m);margin-bottom:10px">ACTIVES auto-cast on your turn · PASSIVES are always on · rank up with <span style="color:var(--gold)">GOLD</span> (+ rare ore at Rank 6+)</div>';
   const card=(sk,k,isAct)=>{
     const unlocked=S.level>=sk.lv;
     const lv=S.skillLv[k]||1;
@@ -2689,6 +2703,11 @@ function skillsLive(){  // live cooldown bars + affordability, no rebuild
       const ok=S.gold>=gold && (!ore || (S.ores[ore.type]||0)>=ore.count);
       if(b.disabled===ok) b.disabled=!ok;
     }
+  });
+  // patch the materials strip in place — ore amounts shift while you play
+  document.querySelectorAll('#tabSkills [data-ore]').forEach(b=>{
+    const v=S.ores[b.dataset.ore]||0, txt=fmt(v);
+    if(b.textContent!==txt){ b.textContent=txt; b.classList.toggle('zero',!v); }
   });
 }
 function renderStats(){
