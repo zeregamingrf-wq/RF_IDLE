@@ -1596,9 +1596,8 @@ function defaultState(race,base,name){return{
  rig:{siege:null,mau:null,vessel:null},rigOn:{siege:false,mau:false},
  inv:[],invCap:30,salvGold:0,
  skillLv:[1,1,1,1,1,1],skillCd:[0,0,0],
- task:'hunt',summonMode:'hunt',animus:null,kitT:0,
- zone:0,mob:null,killCount:0,
- buffs:{atk:0,atkT:0,def:0,defT:0},
+  task:'hunt',summonMode:'hunt',animus:null,kitT:0,
+  zone:0,mob:null,killCount:0,ammoSel:'normal',ammo:{fire:0,water:0,wind:0,earth:0}, buffs:{atk:0,atkT:0,def:0,defT:0},
  fuel:60,chipTimer:WAR.cycle,warsFought:0,warsWon:0,
  dead:false,deadT:0,shop:{},titles:0,
  stats:{goldEarned:0,expEarned:0,oresMined:0,kills:0,wars:0,wins:0,deaths:0,drops:0,bestPow:0,salvaged:0},
@@ -1947,10 +1946,9 @@ function spawnMob(spriteDelay){
  const mult=1+0.12*z.lvl;
  const hm=[1,1.7,2.6][rank],am=[1,1.2,1.4][rank],dm=[1,1.1,1.25][rank];
  const b=z.mobs[idx];
- S.mob={name:b.n,hp:Math.round(b.hp*mult*hm),maxHp:Math.round(b.hp*mult*hm),
-  atk:Math.round(b.atk*mult*am),def:Math.round(b.def*mult*dm),spd:b.spd,
-  g:b.g*mult,x:b.x*mult,rank:rank,turnN:0,slowT:0,dotT:0,dotDps:0};
- RT.pg=60;RT.eg=0;
+  S.mob={name:b.n,hp:Math.round(b.hp*mult*hm),maxHp:Math.round(b.hp*mult*hm),
+   atk:Math.round(b.atk*mult*am),def:Math.round(b.def*mult*dm),spd:b.spd,
+   g:b.g*mult,x:b.x*mult,rank:rank,turnN:0,slowT:0,dotT:0,dotDps:0,el:ZONE_EL[S.zone][idx]||'normal'}; RT.pg=60;RT.eg=0;
  if(spriteDelay)setTimeout(buildFoeSprite,spriteDelay);else buildFoeSprite();
  if(rank>0){setTimeout(function(){
   float(rank===2?'crit':'sk',(rank===2?'☠ EPIC ':'✦ RARE ')+b.n+'!','foe');
@@ -2125,11 +2123,10 @@ function playerTurn(m,mult){
  castSkills(m);
  castRigOrWeapon(m,false);
  if(!S.mob||S.dead)return;
- animSprite($('spYou'),'lunge-r');
- const mob=S.mob;
- let base=atkEff(m)*mult*dmgMult(m);
- const def=mob.def;
- let dmg=Math.max(1,base-def)*(0.9+Math.random()*0.2);
+  animSprite($('spYou'),'lunge-r');
+  const mob=S.mob;
+  let base=atkEff(m)*mult*dmgMult(m)*elMult();
+  const def=mob.def; let dmg=Math.max(1,base-def)*(0.9+Math.random()*0.2);
  let crit=false;
  if(Math.random()*100<S.crit){dmg*=S.critDmg;crit=true}
  if(Math.random()<m.doubleHit){dmg*=2;float('sk','DOUBLE HIT')}
@@ -2421,7 +2418,7 @@ function startWar(m){
  S.chipTimer=WAR.cycle;S.warsFought++;S.stats.wars++;
  inWar=true;
  SFX.play('warStart');
- warBoss={name:boss.name+' · T'+(tier+1),icon:'⚙️',tier:tier,
+ warBoss={name:boss.name+' · T'+(tier+1),icon:'⚙️',tier:tier,el:BOSS_EL[tier]||'normal',
   hp:Math.round(S.level*500*spec.hpMult),maxHp:Math.round(S.level*500*spec.hpMult),
   atk:Math.round(S.baseAtk*0.55*spec.atkMult),def:Math.round(S.defBase*0.5*spec.defMult),
   spd:26+tier*2,t:WAR.duration,turnN:0,dealt:0,cp:spec.cpBase};
