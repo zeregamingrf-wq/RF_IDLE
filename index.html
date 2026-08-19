@@ -214,14 +214,88 @@ input{font-family:var(--font-m)}
 .zchip:hover{border-color:var(--line2);transform:translateY(-1px)}
 .zchip.on{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel2))}
 .zchip.locked{opacity:.4}
-.mob-row{display:flex;gap:12px;align-items:center;margin-top:12px}
-#mobIcon{font-size:34px;width:56px;height:56px;flex:none;display:flex;align-items:center;justify-content:center;
-  border:1px solid var(--line);background:#121212;filter:drop-shadow(0 0 8px rgba(255,123,107,.35))}
-.mob-row>div:last-child{flex:1;min-width:0}
-.mob-name{display:flex;gap:8px;align-items:baseline;font-family:var(--font-d);font-weight:600;font-size:13px}
-#mobTag{font-size:9px;color:var(--dmg)}
-.bar.mob{margin-top:4px}
-.bar.mob .fill{background:linear-gradient(90deg,#8a2a1e,#ff7b6b)}
+/* ── 2D battle stage ── */
+.stage{position:relative;height:236px;margin-top:12px;border:1px solid var(--line);overflow:hidden;background:#0e0e11;
+  --zc:#e0b070}
+.st-sky{position:absolute;inset:0;background:
+  radial-gradient(460px 170px at 80% 0%, color-mix(in srgb,var(--zc) 24%, transparent), transparent 70%),
+  radial-gradient(320px 130px at 8% -4%, color-mix(in srgb,var(--accent) 13%, transparent), transparent 70%),
+  radial-gradient(240px 120px at 45% 110%, color-mix(in srgb,var(--zc) 10%, transparent), transparent 72%),
+  linear-gradient(180deg,#0a0a0e,#121218 60%,#0d0d11)}
+.st-ridge{position:absolute;left:-6%;right:-6%;bottom:32px;height:74px;opacity:.55;background:#171820;
+  clip-path:polygon(0 100%,0 62%,7% 38%,13% 66%,21% 30%,28% 60%,36% 22%,44% 58%,52% 34%,60% 64%,68% 26%,76% 58%,84% 36%,92% 62%,100% 44%,100% 100%)}
+.st-ridge.r2{height:52px;bottom:30px;opacity:.8;background:#13141b;
+  clip-path:polygon(0 100%,0 70%,9% 46%,17% 74%,26% 42%,34% 72%,43% 50%,52% 76%,61% 44%,70% 72%,79% 52%,88% 74%,100% 56%,100% 100%)}
+.st-ground{position:absolute;left:0;right:0;bottom:0;height:32px;background:linear-gradient(180deg,#1b1c22,#0f1015);
+  border-top:1px solid color-mix(in srgb,var(--zc) 40%,var(--line))}
+.st-ground::after{content:'';position:absolute;inset:0;
+  background:repeating-linear-gradient(90deg,transparent 0 44px, rgba(255,255,255,.035) 44px 46px),
+  linear-gradient(180deg, color-mix(in srgb,var(--zc) 10%, transparent), transparent 70%)}
+.st-particles{position:absolute;inset:0;pointer-events:none}
+.st-p{position:absolute;bottom:34px;width:3px;height:3px;border-radius:50%;background:var(--zc);opacity:0;
+  animation:riseP var(--pd,7s) linear var(--pl,0s) infinite}
+@keyframes riseP{0%{transform:translateY(0);opacity:0}12%{opacity:.6}85%{opacity:.25}100%{transform:translateY(-170px);opacity:0}}
+.stage.heavy::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 46px rgba(255,70,50,.4);animation:hvPulse .8s ease-in-out infinite}
+@keyframes hvPulse{50%{box-shadow:inset 0 0 70px rgba(255,70,50,.55)}}
+
+.fighter{position:absolute;bottom:26px;width:120px;display:flex;flex-direction:column;align-items:center;z-index:3}
+.fighter.you{left:3.5%}.fighter.foe{right:3.5%}
+.f-plate{width:134px;margin-bottom:5px;text-align:center}
+.f-name{font-family:var(--font-d);font-weight:700;font-size:11px;letter-spacing:.06em;display:block;
+  text-shadow:0 1px 4px #000}
+.fighter.you .f-name{color:var(--accent)} .fighter.foe .f-name{color:var(--dmg)}
+.f-tag{display:block;font-size:8px;color:var(--muted);margin-top:1px}
+.bar.f-hp{height:9px;margin-top:3px;background:#191a1f;border:1px solid var(--line)}
+.bar.f-hp .fill{background:linear-gradient(90deg,#2a8a5a,#7ce7a0);transition:width .18s ease}
+.bar.f-hp.foe .fill{background:linear-gradient(90deg,#8a2a1e,#ff7b6b)}
+.sprite{width:106px;height:100px;margin-top:2px;position:relative;animation:bob 2.6s ease-in-out infinite}
+.fighter.foe .sprite{animation-delay:-1.3s}
+.sprite svg{width:100%;height:100%;overflow:visible;display:block;filter:drop-shadow(0 4px 8px rgba(0,0,0,.55))}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.f-shadow{width:80px;height:11px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.7),transparent);margin-top:-4px}
+.fighter .gauge{width:96px;height:6px;margin-top:4px}
+.sprite.lunge-r{animation:lungeR .32s cubic-bezier(.3,1.4,.5,1)}
+@keyframes lungeR{38%{transform:translateX(36px) rotate(5deg) scale(1.06)}}
+.sprite.lunge-l{animation:lungeL .32s cubic-bezier(.3,1.4,.5,1)}
+@keyframes lungeL{38%{transform:translateX(-36px) rotate(-5deg) scale(1.06)}}
+.sprite.hit{animation:hitSh .34s ease}
+@keyframes hitSh{22%{transform:translateX(-6px);filter:brightness(2.6) saturate(.3)}55%{transform:translateX(5px);filter:brightness(1.7)}100%{filter:none}}
+.sprite.die{animation:dieS .55s ease-in forwards}
+@keyframes dieS{to{transform:translateY(18px) rotate(11deg) scale(.82);opacity:0;filter:grayscale(1) brightness(.5)}}
+.sprite.spawn{animation:spawnS .45s cubic-bezier(.2,1,.4,1) both}
+@keyframes spawnS{from{transform:translateX(58px);opacity:0}}
+.sprite.ko{animation:none;transform:rotate(-9deg) translateY(8px);filter:grayscale(1) brightness(.5);transition:all .45s ease}
+.fighter.foe.standby{opacity:.5;filter:saturate(.45)} .fighter.foe.standby .sprite{animation-play-state:paused}
+.fighter.foe.charging svg{filter:drop-shadow(0 0 12px rgba(255,80,55,.85));animation:chgPulse .7s ease-in-out infinite}
+@keyframes chgPulse{50%{filter:drop-shadow(0 0 20px rgba(255,80,55,1)) brightness(1.25)}}
+.fighter.foe.elite::before{content:'';position:absolute;left:50%;top:52px;width:96px;height:96px;transform:translate(-50%,-50%);
+  border-radius:50%;border:1px solid color-mix(in srgb,var(--gold) 65%,transparent);
+  box-shadow:0 0 22px -4px color-mix(in srgb,var(--gold) 55%,transparent),inset 0 0 18px -6px var(--gold);
+  animation:eliteRing 1.8s ease-in-out infinite;pointer-events:none}
+@keyframes eliteRing{50%{transform:translate(-50%,-50%) scale(1.12);opacity:.6}}
+.telegraph{position:absolute;top:-4px;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:6;
+  font-family:var(--font-m);font-size:9px;letter-spacing:.14em;color:#ffb0a0;background:rgba(60,14,10,.9);
+  border:1px solid rgba(255,110,85,.6);padding:3px 8px;animation:tBlink .5s steps(2) infinite}
+@keyframes tBlink{50%{opacity:.35}}
+.st-vs{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-family:var(--font-d);font-weight:700;
+  font-size:17px;letter-spacing:.3em;color:var(--dim);z-index:2;text-shadow:0 0 14px color-mix(in srgb,var(--zc) 40%,transparent)}
+.st-vs.hot{color:#ff8a70;animation:hvPulse2 .6s ease-in-out infinite}
+@keyframes hvPulse2{50%{text-shadow:0 0 16px rgba(255,90,60,.9);transform:translate(-50%,-50%) scale(1.12)}}
+.st-floats{position:absolute;inset:0;pointer-events:none;z-index:7}
+.st-floats .fnum{position:absolute;animation:fUp .95s ease-out forwards}
+.stage-note{margin-top:8px;font-family:var(--font-m);font-size:10px;color:var(--dim);min-height:14px}
+.stage-note b{color:#ff9a86}
+
+/* war arena inside overlay */
+.war-arena{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding:6px 8px 0}
+.wa-side{display:flex;flex-direction:column;align-items:center;gap:4px}
+.wa-side .sprite{width:92px;height:88px;animation:bob 2.2s ease-in-out infinite}
+.wa-side.foeS .sprite{width:126px;height:118px;filter:drop-shadow(0 0 16px rgba(255,70,50,.5))}
+.wa-lb{font-family:var(--font-m);font-size:8.5px;letter-spacing:.2em;color:var(--muted)}
+.sprite svg .glowP,.wa-side svg .glowP{animation:glowPulse 2.1s ease-in-out infinite}
+@keyframes glowPulse{50%{opacity:.5}}
+.sprite svg .aura{animation:auraSpin 6s linear infinite;transform-origin:60px 48px}
+@keyframes auraSpin{to{transform:rotate(360deg)}}
 
 /* ── turn gauges ── */
 .gauges{display:grid;gap:5px;margin-top:11px;padding-top:11px;border-top:1px dashed var(--line)}
@@ -420,7 +494,7 @@ input{font-family:var(--font-m)}
 @keyframes alertPulse{0%,100%{opacity:1}50%{opacity:.65}}
 .war-sub{text-align:center;font-size:10px;letter-spacing:.3em;color:var(--muted);margin-top:4px}
 .war-boss{display:flex;gap:14px;align-items:center;margin-top:18px}
-#warBossIcon{font-size:44px;filter:drop-shadow(0 0 14px rgba(255,68,34,.8));animation:bob 2.4s ease-in-out infinite}
+#warBossIcon{color:#ffb4a4}
 .war-boss>div:last-child{flex:1}
 #warBossName{font-family:var(--font-d);font-weight:700;font-size:15px;letter-spacing:.05em;color:#ffb4a4}
 .bar.bossbar{margin-top:5px;height:20px;border-color:#5a2a20}
@@ -540,18 +614,32 @@ input{font-family:var(--font-m)}
     <section class="card">
       <div class="card-h">OPERATION ZONE <span class="zone-kills mono">KILLS <b id="killCount">0</b></span></div>
       <div class="zone-chips" id="zoneChips"></div>
-      <div class="mob-row">
-        <div id="mobIcon">🦎</div>
-        <div>
-          <div class="mob-name"><span id="mobName">—</span><span class="mono" id="mobTag"></span></div>
-          <div class="bar mob"><div class="fill" id="mobFill"></div><span class="btxt" id="mobHpText"></span></div>
+      <div class="stage" id="stage">
+        <div class="st-sky"></div>
+        <div class="st-ridge"></div><div class="st-ridge r2"></div>
+        <div class="st-particles" id="stParticles"></div>
+        <div class="st-ground"></div>
+        <div class="fighter you" id="fYou">
+          <div class="f-plate"><span class="f-name" id="fYouName">YOU</span>
+            <div class="bar f-hp"><div class="fill" id="fYouHp"></div></div>
+          </div>
+          <div class="sprite" id="spYou"></div>
+          <div class="f-shadow"></div>
+          <div class="gauge you"><div class="gfill" id="pgFill"></div></div>
         </div>
+        <div class="fighter foe" id="fFoe">
+          <div class="f-plate"><span class="f-name" id="fFoeName">—</span><span class="f-tag mono" id="fFoeTag"></span>
+            <div class="bar f-hp foe"><div class="fill" id="mobFill"></div><span class="btxt" id="mobHpText"></span></div>
+          </div>
+          <div class="telegraph hidden" id="telegraph">⚠ HEAVY BLOW INCOMING</div>
+          <div class="sprite" id="spFoe"></div>
+          <div class="f-shadow"></div>
+          <div class="gauge foe"><div class="gfill" id="egFill"></div></div>
+        </div>
+        <div class="st-vs" id="stVs">VS</div>
+        <div class="st-floats" id="stFloats"></div>
       </div>
-      <div class="gauges" id="gaugeBox">
-        <div class="g-row"><span class="g-lb">YOU</span><div class="gauge you"><div class="gfill" id="pgFill"></div></div><span class="g-val mono" id="pgVal"></span></div>
-        <div class="g-row"><span class="g-lb">FOE</span><div class="gauge foe"><div class="gfill" id="egFill"></div></div><span class="g-val mono" id="egVal"></span></div>
-        <div class="turn-note" id="turnNote">TURN-BASED ENGAGEMENT — gauges fill by SPD · every 3rd enemy turn is a <b>HEAVY BLOW ×1.5</b></div>
-      </div>
+      <div class="stage-note" id="turnNote">TURN-BASED ENGAGEMENT — gauges fill by SPD · every 3rd enemy turn is a <b>HEAVY BLOW ×1.5</b></div>
     </section>
 
     <section class="card">
@@ -610,8 +698,11 @@ input{font-family:var(--font-m)}
   <div class="war-frame" id="warFrame">
     <div class="war-alert">⚠ CHIP WAR INITIATED ⚠</div>
     <div class="war-sub mono">DEFEND THE SECTOR · ELIMINATE THE COMMAND UNIT</div>
+    <div class="war-arena">
+      <div class="wa-side youS"><div class="sprite" id="warYouSprite"></div><span class="wa-lb">YOU</span></div>
+      <div class="wa-side foeS"><div class="sprite" id="warBossSprite"></div><span class="wa-lb" id="warBossIcon">BOSS</span></div>
+    </div>
     <div class="war-boss">
-      <div id="warBossIcon">🤖</div>
       <div>
         <div id="warBossName">—</div>
         <div class="bar bossbar"><div class="fill" id="warBossFill"></div><span class="btxt mono" id="warBossHp"></span></div>
@@ -927,6 +1018,150 @@ const CHIP_BOSSES = [
 const WAR = { cycle:600, duration:60, baseHpPerLevel:500 };
 function warSpec(tier){ return { hpMult:1+0.5*tier, atkMult:1+0.18*tier, defMult:1+0.12*tier, cpBase:20+10*tier }; }
 
+// ═══ DATA: 2D SPRITES — zone palettes, creature archetypes, player rigs ═══
+const ZONE_COLOR = ['#e0b070','#c9a86a','#8ab8d8','#a87ae0','#c06a52','#7ac8e8','#e8703a','#a06ae0'];
+const SPRITE_SHAPES = {
+  crawler:p=>'<path d="M30 78 L24 92 M48 82 L44 94 M70 82 L72 94 M88 76 L96 90" stroke="'+p.c2+'" stroke-width="4" fill="none" stroke-linecap="round"/>'
+    +'<ellipse cx="62" cy="62" rx="38" ry="22" fill="'+p.c1+'"/>'
+    +'<path d="M26 58 Q40 32 68 34 Q96 38 100 58 Q80 46 62 46 Q42 46 26 58 Z" fill="'+p.c2+'"/>'
+    +'<circle cx="32" cy="56" r="4.5" fill="'+p.g+'" class="glowP"/><circle cx="43" cy="51" r="3" fill="'+p.g+'" opacity=".85"/>'
+    +'<path d="M24 64 Q14 62 12 70 M24 70 Q16 72 16 79" stroke="'+p.c2+'" stroke-width="3.5" fill="none" stroke-linecap="round"/>',
+  beast:p=>'<path d="M96 54 Q112 46 116 56 Q108 58 98 62 Z" fill="'+p.c2+'"/>'
+    +'<ellipse cx="64" cy="58" rx="34" ry="19" fill="'+p.c1+'"/>'
+    +'<rect x="38" y="70" width="9" height="22" fill="'+p.c2+'"/><rect x="54" y="72" width="9" height="20" fill="'+p.c2+'"/>'
+    +'<rect x="72" y="72" width="9" height="20" fill="'+p.c2+'"/><rect x="86" y="70" width="9" height="22" fill="'+p.c2+'"/>'
+    +'<circle cx="30" cy="44" r="16" fill="'+p.c1+'"/>'
+    +'<path d="M15 46 L30 39 L30 53 Z" fill="'+p.c2+'"/><path d="M17 47 l3 6 l3 -6" fill="#e8e6e1"/>'
+    +'<path d="M24 30 L20 17 L31 26 Z M36 28 L38 15 L45 26 Z" fill="'+p.c2+'"/>'
+    +'<circle cx="28" cy="40" r="3.6" fill="'+p.g+'" class="glowP"/>'
+    +'<path d="M46 42 L54 34 L62 42 L70 35 L78 43" stroke="'+p.c2+'" stroke-width="3" fill="none"/>',
+  golem:p=>'<rect x="42" y="68" width="14" height="26" fill="'+p.c2+'"/><rect x="64" y="68" width="14" height="26" fill="'+p.c2+'"/>'
+    +'<path d="M36 34 L84 34 L88 70 L32 70 Z" fill="'+p.c1+'"/>'
+    +'<rect x="24" y="34" width="14" height="18" fill="'+p.c2+'"/><rect x="82" y="34" width="14" height="18" fill="'+p.c2+'"/>'
+    +'<rect x="20" y="46" width="11" height="26" fill="'+p.c1+'"/><rect x="89" y="46" width="11" height="26" fill="'+p.c1+'"/>'
+    +'<rect x="46" y="14" width="28" height="20" fill="'+p.c1+'"/>'
+    +'<rect x="50" y="20" width="8" height="6" fill="'+p.g+'" class="glowP"/><rect x="63" y="20" width="8" height="6" fill="'+p.g+'" class="glowP"/>'
+    +'<circle cx="60" cy="51" r="8" fill="'+p.g+'" class="glowP"/>'
+    +'<path d="M42 40 L50 48 L46 58 M78 40 L70 50 L76 60" stroke="'+p.c2+'" stroke-width="2.5" fill="none"/>',
+  wraith:p=>'<circle cx="30" cy="40" r="4" fill="'+p.g+'" opacity=".7" class="glowP"/>'
+    +'<path d="M60 10 C38 16 30 40 34 62 L42 56 L48 68 L56 60 L64 70 L72 60 L80 66 L86 54 C92 36 82 16 60 10 Z" fill="'+p.c1+'"/>'
+    +'<ellipse cx="56" cy="30" rx="13" ry="11" fill="#0b0b0e"/>'
+    +'<circle cx="51" cy="29" r="3.6" fill="'+p.g+'" class="glowP"/><circle cx="62" cy="29" r="3.6" fill="'+p.g+'" class="glowP"/>'
+    +'<path d="M48 44 Q58 50 70 44 L68 58 Q58 64 50 58 Z" fill="#0b0b0e" opacity=".6"/>'
+    +'<circle cx="34" cy="52" r="5" fill="'+p.c2+'"/><circle cx="84" cy="48" r="5" fill="'+p.c2+'"/>',
+  spider:p=>'<path d="M56 58 L34 42 L25 50 M60 64 L36 62 L25 73 M66 68 L48 82 L42 93 M76 66 L72 84 L64 94 M84 58 L94 74 L90 89 M84 50 L102 58 L104 74" stroke="'+p.c2+'" stroke-width="4" fill="none" stroke-linecap="round"/>'
+    +'<circle cx="72" cy="52" r="25" fill="'+p.c1+'"/>'
+    +'<path d="M60 40 L72 31 L84 40 L72 49 Z" fill="'+p.c2+'"/>'
+    +'<circle cx="38" cy="56" r="13" fill="'+p.c1+'"/>'
+    +'<circle cx="32" cy="52" r="3.4" fill="'+p.g+'" class="glowP"/><circle cx="41" cy="50" r="2.6" fill="'+p.g+'"/><circle cx="34" cy="60" r="2.2" fill="'+p.g+'" opacity=".8"/>'
+    +'<path d="M28 63 L26 71 M35 65 L34 72" stroke="#e8e6e1" stroke-width="2"/>',
+  serpent:p=>'<path d="M104 80 C84 88 78 62 62 60 C46 58 46 78 30 72" stroke="'+p.c1+'" stroke-width="17" fill="none" stroke-linecap="round"/>'
+    +'<path d="M104 80 C84 88 78 62 62 60 C46 58 46 78 30 72" stroke="'+p.c2+'" stroke-width="7" fill="none" stroke-linecap="round" opacity=".7"/>'
+    +'<path d="M84 66 L92 51 L99 64 Z M63 52 L70 39 L78 52 Z" fill="'+p.c2+'"/>'
+    +'<circle cx="24" cy="64" r="14" fill="'+p.c1+'"/>'
+    +'<circle cx="19" cy="60" r="3.6" fill="'+p.g+'" class="glowP"/>'
+    +'<path d="M10 66 L2 63 M10 66 L3 70" stroke="'+p.g+'" stroke-width="2"/>'
+    +'<path d="M52 72 L46 84 L59 79 Z" fill="'+p.c2+'"/>',
+  mech:p=>'<rect x="44" y="64" width="13" height="28" fill="'+p.c2+'"/><rect x="63" y="64" width="13" height="28" fill="'+p.c2+'"/>'
+    +'<rect x="40" y="88" width="20" height="7" fill="#191c21"/><rect x="60" y="88" width="20" height="7" fill="#191c21"/>'
+    +'<path d="M40 32 L80 32 L84 66 L36 66 Z" fill="'+p.c1+'"/>'
+    +'<path d="M48 38 L72 38 L74 60 L46 60 Z" fill="'+p.c2+'" opacity=".55"/>'
+    +'<rect x="46" y="14" width="28" height="18" fill="'+p.c1+'"/>'
+    +'<rect x="42" y="19" width="22" height="8" fill="'+p.g+'" class="glowP"/>'
+    +'<rect x="16" y="38" width="24" height="12" fill="'+p.c2+'"/><rect x="7" y="41" width="11" height="6" fill="#191c21"/>'
+    +'<rect x="84" y="38" width="11" height="24" fill="'+p.c1+'"/>'
+    +'<circle cx="60" cy="48" r="6" fill="'+p.g+'" class="glowP"/>'
+    +'<line x1="70" y1="14" x2="76" y2="5" stroke="'+p.c2+'" stroke-width="2"/><circle cx="77" cy="4" r="2.5" fill="'+p.g+'" class="glowP"/>',
+  fiend:p=>'<path d="M66 40 L96 16 L92 40 L110 32 L98 52 Z" fill="'+p.c2+'" opacity=".9"/>'
+    +'<path d="M50 66 L46 92 M70 66 L76 92" stroke="'+p.c2+'" stroke-width="9" stroke-linecap="round"/>'
+    +'<path d="M46 34 L74 34 L78 68 L42 68 Z" fill="'+p.c1+'"/>'
+    +'<path d="M76 62 Q94 64 98 76 L91 74 L95 85 Q83 74 73 70 Z" fill="'+p.c2+'"/>'
+    +'<circle cx="52" cy="24" r="13" fill="'+p.c1+'"/>'
+    +'<path d="M44 14 Q35 8 37 -1 Q44 6 48 12 Z M60 12 Q64 3 73 1 Q66 10 64 14 Z" fill="'+p.c2+'"/>'
+    +'<circle cx="46" cy="22" r="3.2" fill="'+p.g+'" class="glowP"/><circle cx="57" cy="22" r="3.2" fill="'+p.g+'" class="glowP"/>'
+    +'<path d="M44 31 L50 34 L56 31" stroke="#0b0b0e" stroke-width="2" fill="none"/>'
+    +'<path d="M42 44 L27 50 L29 57 M78 44 L93 52" stroke="'+p.c1+'" stroke-width="6" stroke-linecap="round"/>',
+  titan:p=>'<circle cx="60" cy="48" r="45" fill="none" stroke="'+p.g+'" stroke-width="2" stroke-dasharray="12 16" opacity=".3" class="aura"/>'
+    +'<path d="M44 12 L48 -1 L54 10 L60 -3 L66 10 L72 -1 L76 12 Z" fill="'+p.c2+'"/>'
+    +'<rect x="44" y="10" width="32" height="22" fill="'+p.c1+'"/>'
+    +'<rect x="49" y="17" width="9" height="6" fill="'+p.g+'" class="glowP"/><rect x="63" y="17" width="9" height="6" fill="'+p.g+'" class="glowP"/>'
+    +'<path d="M34 32 L86 32 L92 72 L28 72 Z" fill="'+p.c1+'"/>'
+    +'<path d="M20 34 L36 30 L36 52 L22 54 Z M100 34 L84 30 L84 52 L98 54 Z" fill="'+p.c2+'"/>'
+    +'<path d="M22 34 L13 21 L30 29 M98 34 L107 21 L90 29" fill="'+p.c2+'"/>'
+    +'<rect x="18" y="50" width="12" height="26" fill="'+p.c1+'"/><rect x="90" y="50" width="12" height="26" fill="'+p.c1+'"/>'
+    +'<circle cx="60" cy="50" r="15" fill="none" stroke="'+p.g+'" opacity=".35"/><circle cx="60" cy="50" r="10" fill="'+p.g+'" class="glowP"/>'
+    +'<rect x="40" y="70" width="15" height="26" fill="'+p.c2+'"/><rect x="65" y="70" width="15" height="26" fill="'+p.c2+'"/>'
+};
+const MOB_SPRITE = {
+  'Sand Lurker':{sh:'crawler',c1:'#c2a16b',c2:'#8a6f45',g:'#ff4422'},
+  'Dune Stalker':{sh:'beast',c1:'#b3885a',c2:'#7a5a38',g:'#ffd257'},
+  'Cursed Scorpion':{sh:'spider',c1:'#9a4a3a',c2:'#5e2a22',g:'#7ce7a0'},
+  'Ore Rat':{sh:'crawler',c1:'#8d8d95',c2:'#5c5c64',g:'#ff7b6b'},
+  'Crag Golem':{sh:'golem',c1:'#8a8272',c2:'#57503f',g:'#ffd257'},
+  'Mine Wraith':{sh:'wraith',c1:'#7a9a8a',c2:'#4a6a5a',g:'#7ce7a0'},
+  'Cliff Harpy':{sh:'fiend',c1:'#7a8fa8',c2:'#4a5a70',g:'#ffd257'},
+  'Wind Serpent':{sh:'serpent',c1:'#6aa8a0',c2:'#3f7a72',g:'#8ae4ff'},
+  'Pass Guardian':{sh:'golem',c1:'#9aa8b8',c2:'#5f7186',g:'#8ae4ff'},
+  'Ether Shade':{sh:'wraith',c1:'#8a6ab8',c2:'#5a4486',g:'#c9a2ff'},
+  'Mana Fiend':{sh:'fiend',c1:'#5a7ad0',c2:'#33488a',g:'#8ae4ff'},
+  'Dungeon Keeper':{sh:'mech',c1:'#a8885a',c2:'#6a5236',g:'#ffd257'},
+  'War Construct':{sh:'mech',c1:'#7a8258',c2:'#4a5034',g:'#ff7b6b'},
+  'Siege Horror':{sh:'fiend',c1:'#8a3a3a',c2:'#54201f',g:'#ffd257'},
+  'D-Sector Captain':{sh:'mech',c1:'#3e444e',c2:'#23272e',g:'#ffd257'},
+  'Frost Wraith':{sh:'wraith',c1:'#9ac8e8',c2:'#5f8fb0',g:'#8ae4ff'},
+  'Glacier Beast':{sh:'beast',c1:'#c8e0f0',c2:'#8aa8c0',g:'#22ccff'},
+  'Abyss Tyrant':{sh:'titan',c1:'#3a6a8a',c2:'#1f3f56',g:'#8ae4ff'},
+  'Ember Imp':{sh:'fiend',c1:'#d06a2a',c2:'#8a3f18',g:'#ffd257'},
+  'Magma Colossus':{sh:'golem',c1:'#7a4a3a',c2:'#45261c',g:'#ff7b6b'},
+  'Citadel Overlord':{sh:'titan',c1:'#a83a22',c2:'#5e1f14',g:'#ffd257'},
+  'Void Spawn':{sh:'crawler',c1:'#7a4ab8',c2:'#48297a',g:'#c9a2ff'},
+  'Rift Devourer':{sh:'serpent',c1:'#5a3a8a',c2:'#331f56',g:'#c9a2ff'},
+  'Entropy Lord':{sh:'titan',c1:'#4a2a6a',c2:'#241340',g:'#c06bff'}
+};
+const BOSS_SPRITE = {
+  'Accretia Siege Golem':{sh:'golem',c1:'#8a4436',c2:'#4a201a',g:'#ff4422'},
+  'Bellato MAU Titan':{sh:'mech',c1:'#3a6a8a',c2:'#1f3f56',g:'#22ccff'},
+  'Cora Fallen Avatar':{sh:'fiend',c1:'#3a8a5a',c2:'#1f5636',g:'#44ff88'},
+  'Chip Guardian Prime':{sh:'titan',c1:'#a8905a',c2:'#6a5636',g:'#ffd257'},
+  'Ore Devourer King':{sh:'crawler',c1:'#8a6a4a',c2:'#54402a',g:'#ffd257'},
+  'Patriarch Warlord':{sh:'mech',c1:'#5a5a3a',c2:'#33331f',g:'#ffd257'},
+  'Void Chip Harbinger':{sh:'wraith',c1:'#5a3a8a',c2:'#331f56',g:'#c06bff'},
+  'THE UNMAKER':{sh:'titan',c1:'#3a3a42',c2:'#1c1c22',g:'#ff4422'}
+};
+const PLAYER_SPRITES = {
+  accretia:'<rect x="46" y="70" width="12" height="24" fill="#262a30"/><rect x="62" y="70" width="12" height="24" fill="#2e333a"/>'
+    +'<path d="M42 38 L78 38 L82 70 L38 70 Z" fill="#3a4048"/>'
+    +'<path d="M42 40 L50 40 L46 68 L40 68 Z" fill="#22262c"/>'
+    +'<rect x="30" y="36" width="14" height="17" fill="#2e333a"/>'
+    +'<rect x="74" y="35" width="22" height="13" fill="#262a30"/><rect x="92" y="38" width="13" height="7" fill="#1a1d22"/>'
+    +'<circle cx="66" cy="52" r="6" fill="#ff4422" class="glowP"/>'
+    +'<rect x="48" y="16" width="24" height="20" fill="#3a4048"/>'
+    +'<rect x="57" y="22" width="17" height="6" fill="#ff4422" class="glowP"/>'
+    +'<line x1="50" y1="16" x2="45" y2="7" stroke="#5a626e" stroke-width="2"/><circle cx="44" cy="6" r="2.5" fill="#ff4422" class="glowP"/>',
+  bellato:'<rect x="44" y="64" width="13" height="28" fill="#2e333a"/><rect x="63" y="64" width="13" height="28" fill="#262a30"/>'
+    +'<rect x="39" y="88" width="22" height="7" fill="#1a1d22"/><rect x="59" y="88" width="22" height="7" fill="#1a1d22"/>'
+    +'<rect x="30" y="42" width="14" height="21" fill="#262a30"/>'
+    +'<line x1="37" y1="42" x2="37" y2="30" stroke="#5a626e" stroke-width="2"/><circle cx="37" cy="28" r="3" fill="#22ccff" class="glowP"/>'
+    +'<path d="M46 44 L74 44 L78 66 L42 66 Z" fill="#3a4048"/>'
+    +'<circle cx="60" cy="55" r="4.5" fill="#22ccff" class="glowP"/>'
+    +'<rect x="76" y="47" width="17" height="9" fill="#2e333a"/>'
+    +'<rect x="44" y="16" width="32" height="25" rx="4" fill="#454c56"/>'
+    +'<rect x="55" y="23" width="23" height="10" rx="2" fill="#22ccff" class="glowP"/>',
+  cora:'<path d="M52 34 L68 34 L82 93 L38 93 Z" fill="#2e4038"/>'
+    +'<path d="M54 34 L66 34 L73 93 L47 93 Z" fill="#3a5247"/>'
+    +'<path d="M52 40 L68 40 L66 49 L54 49 Z" fill="#ffd257" opacity=".7"/>'
+    +'<path d="M48 35 Q47 12 62 12 Q77 12 76 35 Z" fill="#2e4038"/>'
+    +'<circle cx="63" cy="26" r="7.5" fill="#0d1a14"/><circle cx="66" cy="25" r="3.5" fill="#44ff88" class="glowP"/>'
+    +'<ellipse cx="62" cy="7" rx="12" ry="3" fill="none" stroke="#44ff88" stroke-width="2" opacity=".8" class="glowP"/>'
+    +'<line x1="80" y1="93" x2="87" y2="30" stroke="#5a4a30" stroke-width="3"/>'
+    +'<circle cx="88" cy="25" r="6" fill="#44ff88" class="glowP"/><circle cx="88" cy="25" r="10" fill="none" stroke="#44ff88" opacity=".3"/>'
+};
+function mobSVG(name){
+  const spec = MOB_SPRITE[name] || BOSS_SPRITE[name] || {sh:'crawler',c1:'#8a8a92',c2:'#55555c',g:'#ff4422'};
+  return '<svg viewBox="0 0 120 100">'+SPRITE_SHAPES[spec.sh](spec)+'</svg>';
+}
+function playerSVG(race){ return '<svg viewBox="0 0 120 100">'+PLAYER_SPRITES[race]+'</svg>'; }
+
 // ═══ DATA: PATRIARCH SHOP ═══
 const TITLES = ["Patriarch's Blade",'Chip Baron','Nova Warlord','Eternal Commander'];
 const SHOP_ITEMS = [
@@ -1097,7 +1332,17 @@ function log(msg, cls){
   if(S.log.length>80) S.log.length=80;
   renderLog();
 }
-function float(cls, txt){
+function float(cls, txt, anchor){
+  if(anchor==='foe'||anchor==='you'){
+    const box=$('stFloats'); if(!box) return;
+    const el=document.createElement('span');
+    el.className='fnum '+cls; el.textContent=txt;
+    el.style.left=(anchor==='foe' ? 62+Math.random()*22 : 6+Math.random()*20)+'%';
+    el.style.top=(14+Math.random()*24)+'%';
+    box.appendChild(el);
+    setTimeout(()=>el.remove(), 950);
+    return;
+  }
   const box=$('floats'); if(!box) return;
   const el=document.createElement('span');
   el.className='fnum '+cls; el.textContent=txt;
@@ -1222,7 +1467,7 @@ function tick(dt){
   if(S.dead){
     S.deadT -= dt;
     healPlayer(S.maxHp*0.10*dt, m);
-    if(S.hp>=S.maxHp || S.deadT<=0){ S.dead=false; setTask('hunt'); log('Systems restored — returning to the hunt.'); }
+    if(S.hp>=S.maxHp || S.deadT<=0){ S.dead=false; const sp=$('spYou'); if(sp) sp.classList.remove('ko'); setTask('hunt'); log('Systems restored — returning to the hunt.'); }
   } else if(!inWar) {
     switch(S.task){
       case 'hunt':   combat(dt,m,1); break;
@@ -1255,7 +1500,7 @@ function tick(dt){
 }
 
 // ═══ COMBAT — turn-based (ATB gauges) ═══
-function spawnMob(){
+function spawnMob(spriteDelay){
   const z=ZONES[S.zone];
   const elite = (S.killCount+1)%10===0;
   const idx = elite ? 2 : Math.floor(Math.random()*2);
@@ -1272,7 +1517,38 @@ function spawnMob(){
   };
   S.mob.hp = S.mob.maxHp;
   RT.pg=60; RT.eg=0; RT.mineAcc=0;   // you act first
+  if(spriteDelay) setTimeout(buildFoeSprite, spriteDelay);
+  else buildFoeSprite();
 }
+// ── battle stage sprite helpers ──
+function animSprite(el, cls, ms){
+  if(!el) return;
+  el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+  setTimeout(()=>el.classList.remove(cls), ms||360);
+}
+function buildFoeSprite(){
+  const sp=$('spFoe'); if(!sp||!S.mob) return;
+  sp.classList.remove('die','ko');
+  sp.innerHTML=mobSVG(S.mob.name);
+  animSprite(sp,'spawn',480);
+  $('fFoe').classList.toggle('elite', !!S.mob.elite);
+}
+function buildStage(){
+  const sp=$('spYou'); if(sp) sp.innerHTML=playerSVG(S.race);
+  const box=$('stParticles');
+  if(box && !box.children.length){
+    for(let i=0;i<14;i++){
+      const p=document.createElement('i'); p.className='st-p';
+      p.style.left=(4+Math.random()*92)+'%';
+      p.style.setProperty('--pd',(5+Math.random()*6).toFixed(1)+'s');
+      p.style.setProperty('--pl',(-Math.random()*7).toFixed(1)+'s');
+      const s=(2+Math.random()*2.5).toFixed(1); p.style.width=s+'px'; p.style.height=s+'px';
+      box.appendChild(p);
+    }
+  }
+  setStageZone();
+}
+function setStageZone(){ const st=$('stage'); if(st) st.style.setProperty('--zc', ZONE_COLOR[S.zone]||'#e0b070'); }
 function combat(dt,m,mult){
   if(!S.mob){ spawnMob(); return; }
   const mob=S.mob;
@@ -1293,6 +1569,7 @@ function pulseGauge(id){
 function playerTurn(m,mult){
   castSkills(m);                    // skills fire on your turn
   if(!S.mob || S.dead) return;
+  animSprite($('spYou'),'lunge-r');
   const mob=S.mob;
   let base = atkEff(m)*mult*dmgMult(m);
   const def = mob.def*(1-m.defBreak);
@@ -1307,10 +1584,13 @@ function enemyTurn(m){
   const mob=S.mob; if(!mob || S.dead) return;
   mob.turnN=(mob.turnN||0)+1;
   const heavy = mob.turnN%3===0;                     // every 3rd turn hits ×1.5
-  if(Math.random() < m.dodge){ float('miss','DODGE'); return; }
+  animSprite($('spFoe'),'lunge-l');
+  if(Math.random() < m.dodge){ float('miss','DODGE','you'); return; }
   const dmg = Math.max(1, mob.atk*(heavy?1.5:1) - defEff(m)) * (0.9+Math.random()*0.2);
   S.hp -= dmg;
-  float('dmg', (heavy?'💢 HEAVY −':'−')+fmt(dmg));
+  float('dmg', (heavy?'💢 HEAVY −':'−')+fmt(dmg),'you');
+  animSprite($('spYou'),'hit');
+  if(heavy){ const st=$('stage'); st.classList.remove('heavy'); void st.offsetWidth; st.classList.add('heavy'); setTimeout(()=>st.classList.remove('heavy'),750); }
   const cc=$('charCard'); cc.classList.remove('hit'); void cc.offsetWidth; cc.classList.add('hit');
   if(m.reflect>0){ damageMob(dmg*m.reflect, false, true); float('sk','REFLECT'); }
   if(S.hp<=0) die(m);
@@ -1318,7 +1598,7 @@ function enemyTurn(m){
 function damageMob(dmg, crit, silent){
   const mob=S.mob; if(!mob) return;
   mob.hp -= dmg;
-  if(!silent && dmg>=1) float(crit?'crit':'dmg', (crit?'✸':'')+fmt(dmg));
+  if(!silent && dmg>=1){ float(crit?'crit':'dmg', (crit?'✸':'')+fmt(dmg), 'foe'); animSprite($('spFoe'),'hit'); }
   const m=mods();
   if(m.lifesteal>0) healPlayer(dmg*m.lifesteal, m);
   if(mob.hp<=0) killMob(m);
@@ -1339,10 +1619,12 @@ function killMob(m){
   else if(Math.random() < 0.08) grantOre(m,true);
   if(mob.elite) log('ELITE down: '+mob.name+' → +'+fmt(g)+' Gold, +'+fmt(x)+' EXP','warn');
   else if(S.stats.kills%10===0) log('Killed '+mob.name+' → +'+fmt(g)+' Gold, +'+fmt(x)+' EXP');
-  spawnMob();
+  animSprite($('spFoe'),'die',560);
+  spawnMob(430);
 }
 function die(m){
   S.hp=0; S.dead=true; S.deadT=10; S.stats.deaths++;
+  const sp=$('spYou'); if(sp){ sp.classList.remove('hit','lunge-r'); sp.classList.add('ko'); }
   const lost=Math.floor(S.gold*0.05); S.gold-=lost;
   setTask('rest');
   log('DEFEATED — auto-rest 10s, lost '+fmt(lost)+' Gold (5%).','bad');
@@ -1353,7 +1635,7 @@ function healPlayer(amt,m){
   const before=S.hp;
   S.hp=clamp(S.hp+amt,0,S.maxHp);
   const healed=S.hp-before;
-  if(healed>1 && Math.random()<0.15) float('heal','+'+fmt(healed));
+  if(healed>1 && Math.random()<0.15) float('heal','+'+fmt(healed),'you');
   if(m.healExp>0 && healed>0) gainExp(healed*m.healExp, true);
 }
 function gainExp(x, quiet){
@@ -1661,7 +1943,10 @@ function startWar(m){
     t:WAR.duration, dealt:0
   };
   warBoss.hp=warBoss.maxHp;
-  $('warBossIcon').textContent=boss.icon;
+  $('warBossSprite').innerHTML=mobSVG(boss.name);
+  animSprite($('warBossSprite'),'spawn',500);
+  $('warYouSprite').innerHTML=playerSVG(S.race);
+  $('warBossIcon').textContent=boss.icon+' BOSS';
   $('warBossName').textContent=warBoss.name;
   $('warResult').classList.add('hidden');
   $('warOverlay').classList.remove('hidden');
@@ -1694,6 +1979,8 @@ function warTick(dt,m){
 }
 function warPlayerHit(m){
   const b=warBoss; if(!b) return;
+  animSprite($('warYouSprite'),'lunge-r');
+  animSprite($('warBossSprite'),'hit');
   let dmg=Math.max(1, atkEff(m)*dmgMult(m) - b.def)*(0.9+Math.random()*0.2);
   if(Math.random()*100<S.crit) dmg*=S.critDmg;
   if(Math.random()<m.doubleHit) dmg*=2;
@@ -1711,6 +1998,8 @@ function bossTurn(m){
   let dmg=Math.max(1, b.atk*(heavy?1.8:1) - defEff(m))*0.6;   // sector fortifications absorb 40%
   S.hp-=dmg;
   warFloat((heavy?'💥 SIEGE SLAM ':'')+'−'+fmt(dmg));
+  animSprite($('warBossSprite'),'lunge-l');
+  animSprite($('warYouSprite'),'hit');
   const cc=$('charCard'); cc.classList.remove('hit'); void cc.offsetWidth; cc.classList.add('hit');
   if(m.reflect>0){ b.hp=Math.max(0,b.hp-dmg*m.reflect); if(b.hp<=0){ endWar(true,'SECTOR SECURED'); return; } }
   if(S.hp<=0){ die(m); }
@@ -1819,6 +2108,7 @@ function enterGame(withOffline){
   $('game').classList.remove('hidden');
   refresh();
   if(!S.mob) spawnMob();
+  buildStage();
   buildTasks(); renderTasks();
   buildZones(); refreshZoneLocks();
   buildTabs(); setTab('equip');
@@ -1863,7 +2153,7 @@ function buildZones(){
     el.onclick=()=>{
       if(S.level<z.lvl){ log(ZONES[i].name+' is locked — requires Level '+z.lvl+'.','warn'); return; }
       if(S.zone===i) return;
-      S.zone=i; S.killCount=0; spawnMob();
+      S.zone=i; S.killCount=0; setStageZone(); spawnMob();
       log('Redeployed to '+z.name+'.');
       refreshZoneLocks(); render();
     };
@@ -2157,21 +2447,27 @@ function render(){
   }
   $('killCount').textContent=fmt(S.killCount);
   const fighting = !S.dead && !inWar && (S.task==='hunt'||S.task==='mau'||S.task==='summon');
-  $('gaugeBox').classList.toggle('hidden', !fighting && !S.mob);
+  // battle stage
+  $('fYouName').textContent=S.name+' · LV'+S.level;
+  $('fYouHp').style.width=hpPct+'%';
+  const foe=$('fFoe');
+  foe.classList.toggle('standby', !fighting);
   if(S.mob){
-    $('mobIcon').textContent=S.mob.icon;
-    $('mobName').textContent=S.mob.name;
-    $('mobTag').textContent=(S.mob.elite?'☠ ELITE · ':'')+'ATK '+fmt(S.mob.atk)+' · DEF '+fmt(S.mob.def)+' · SPD '+S.mob.spd;
+    $('fFoeName').textContent=S.mob.name;
+    $('fFoeTag').textContent=(S.mob.elite?'☠ ELITE · ':'')+'ATK '+fmt(S.mob.atk)+' · DEF '+fmt(S.mob.def)+' · SPD '+S.mob.spd;
     $('mobFill').style.width=clamp(S.mob.hp/S.mob.maxHp*100,0,100)+'%';
     $('mobHpText').textContent=fmt(Math.max(0,S.mob.hp))+' / '+fmt(S.mob.maxHp);
     $('pgFill').style.width=clamp(RT.pg||0,0,100)+'%';
     $('egFill').style.width=clamp(RT.eg||0,0,100)+'%';
-    $('pgVal').textContent=Math.floor(clamp(RT.pg||0,0,100));
-    $('egVal').textContent=Math.floor(clamp(RT.eg||0,0,100));
     const heavyNext = S.mob.turnN%3===2;
+    $('telegraph').classList.toggle('hidden', !(fighting && heavyNext));
+    foe.classList.toggle('charging', fighting && heavyNext);
+    const vs=$('stVs');
+    vs.textContent = fighting ? 'VS' : ({mine:'⛏',rest:'💤',mau:'🤖',summon:'🌑'}[S.task]||'—');
+    vs.classList.toggle('hot', fighting && heavyNext);
     $('turnNote').innerHTML = fighting
       ? (heavyNext ? '⚠ INCOMING — next enemy turn is a <b>HEAVY BLOW ×1.5</b>' : 'TURN-BASED ENGAGEMENT — gauges fill by SPD · every 3rd enemy turn is a <b>HEAVY BLOW ×1.5</b>')
-      : 'COMBAT PAUSED — change orders to re-engage';
+      : 'COMBAT PAUSED — '+({mine:'mining operation in progress',rest:'unit under repair',mau:'MAU sortie burning fuel',summon:'summon working the field'}[S.task]||'change orders to re-engage');
   }
   // war overlay
   if(inWar && warBoss){ renderWar(); }
