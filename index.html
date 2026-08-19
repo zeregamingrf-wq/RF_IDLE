@@ -1135,6 +1135,13 @@ function elMult(){
  return 1}
 function elemTag(el){const E=ELEMENTS[el]||ELEMENTS.normal;return E.icon+' '+E.name}
 function ammoCost(){return Math.round(400*(1+S.level*0.03))}
+function elResist(){const v=elMult();return v>1?0.8:v<1?1.2:1}   // enemy strikes back through the element matchup
+function useAmmo(){
+ if(!S)return;
+ const a=S.ammoSel||'normal';
+ if(a==='normal')return;
+ if((S.ammo[a]||0)>0){S.ammo[a]--;if(S.ammo[a]===0){S.ammoSel='normal';log(ELEMENTS[a].name+' ammo depleted — reverting to normal rounds.','warn');SFX.play('deny')}}
+ else S.ammoSel='normal'}
 
 // ═══ DATA: ZONES (8 zones × 3 mobs) ═══
 const ZONE_BG=[
@@ -2065,7 +2072,7 @@ function castWeaponSkill(m,isWar){
   S.wskCd[i]=e.cd*m.cd;
   if(e.sk.buffDef){S.buffs.def+=e.sk.buffDef;S.buffs.defT=e.sk.buffT||8;
    float('buff','🛡 +'+Math.round(e.sk.buffDef*100)+'% DEF');castFx({icon:e.sk.ico,name:nm,type:'buffBoth'});SFX.play('castBuff')}
-  else{let dmg=Math.max(1,atkEff(m)*e.mult*(1+m.skillDmg)-(isWar?(warBoss?warBoss.def:0):(S.mob?S.mob.def:0)))*(0.9+Math.random()*0.2);
+  else{let dmg=Math.max(1,atkEff(m)*e.mult*(1+m.skillDmg)-(isWar?(warBoss?warBoss.def:0):(S.mob?S.mob.def:0)))*(0.9+Math.random()*0.2)*elMult();
    const crit=Math.random()*100<S.crit;if(crit)dmg*=S.critDmg;
    if(isWar&&warBoss){warBoss.hp-=dmg;warBoss.dealt+=dmg;warFloat((crit?'✸ ':'')+fmt(dmg));impact('wfoe',crit?'crit':'norm');if(warBoss.hp<=0){warBoss.hp=0;endWar(true,'SECTOR SECURED')}}
    else if(!isWar&&S.mob){damageMob(dmg,crit,false)}
@@ -2085,7 +2092,7 @@ function castRigSkill(rig,m,isWar){
   S.rigCd[i]=e.cd*m.cd;
   if(e.sk.buffDef){S.buffs.def+=e.sk.buffDef;S.buffs.defT=e.sk.buffT||8;
    float('buff','🛡 +'+Math.round(e.sk.buffDef*100)+'% DEF');castFx({icon:e.sk.ico,name:e.sk.n,type:'buffBoth'});SFX.play('castBuff')}
-  else{let dmg=Math.max(1,atkEff(m)*e.mult*(1+m.skillDmg)-(isWar?(warBoss?warBoss.def:0):(S.mob?S.mob.def:0)))*(0.9+Math.random()*0.2);
+  else{let dmg=Math.max(1,atkEff(m)*e.mult*(1+m.skillDmg)-(isWar?(warBoss?warBoss.def:0):(S.mob?S.mob.def:0)))*(0.9+Math.random()*0.2)*elMult();
    const crit=Math.random()*100<S.crit;if(crit)dmg*=S.critDmg;
    if(isWar&&warBoss){warBoss.hp-=dmg;warBoss.dealt+=dmg;warFloat((crit?'✸ ':'')+fmt(dmg));impact('wfoe',crit?'crit':'norm');if(warBoss.hp<=0){warBoss.hp=0;endWar(true,'SECTOR SECURED')}}
    else if(!isWar&&S.mob){damageMob(dmg,crit,false)}
@@ -2148,7 +2155,7 @@ function enemyTurn(m){
   if(ves.hp<=0){ves.hp=0;RT.vDeadT=25;log('🌑 Your Animus is banished! Re-manifesting in 25s…','warn');SFX.play('hurt')}
   return}
  if(Math.random()<m.dodge+(S.equipDodge||0)/100){float('miss','DODGE','you');SFX.play('dodge');return}
- const dmg=Math.max(1,mob.atk*(heavy?1.5:1)-defEff(m))*(0.9+Math.random()*0.2);
+ const dmg=Math.max(1,mob.atk*(heavy?1.5:1)-defEff(m))*(0.9+Math.random()*0.2)*elResist();
  S.hp-=dmg;
  if(S.rigOn){
   if(S.rigOn.siege&&S.rig.siege){S.rig.siege.dur=Math.max(0,S.rig.siege.dur-2);if(S.rig.siege.dur<=0)rigDestroyed('siege')}
@@ -2455,7 +2462,7 @@ function warTick(dt,m){
   const heavy=b.turnN%3===0;
   animSprite($('warBossSprite'),'lunge-l');
   if(Math.random()<m.dodge+(S.equipDodge||0)/100){warFloat('DODGE');SFX.play('dodge')}
-  else{let dmg=Math.max(1,b.atk*(heavy?1.5:1)-defEff(m))*0.4*(0.9+Math.random()*0.2);
+  else{let dmg=Math.max(1,b.atk*(heavy?1.5:1)-defEff(m))*0.4*(0.9+Math.random()*0.2)*elResist();
    S.hp-=dmg;
    warFloat((heavy?'💥 SIEGE SLAM ':'')+'−'+fmt(dmg));
    animSprite($('warYouSprite'),'hit');
