@@ -427,8 +427,7 @@ body.nomotion .sprite svg .legs{animation:none}
 .gear-empty{color:var(--dim);font-family:var(--font-m);font-size:11px}
 .drop-info{border:1px dashed var(--line2);padding:9px 11px;font-family:var(--font-m);font-size:10.5px;color:var(--muted);margin-bottom:10px}
 .drop-info b{color:var(--accent)}
-.drop-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.dchip{font-family:var(--font-m);font-size:9.5px;border:1px solid;padding:2px 8px;animation:riseIn .4s both}
+
 .dr0{color:var(--r0)} .dr1{color:var(--r1)} .dr2{color:var(--r2)} .dr3{color:var(--r3)} .dr4{color:var(--r4)}
 .dr0{border-color:color-mix(in srgb,var(--r0) 45%,transparent)}
 .dr1{border-color:color-mix(in srgb,var(--r1) 50%,transparent)}
@@ -2212,8 +2211,6 @@ function itemPower(st){
 function handleDrop(it, m){
   S.stats.drops++;
   if(it.power > S.stats.bestPow) S.stats.bestPow = it.power;
-  S.drops.unshift({ n:it.name, r:it.r, p:it.power });
-  if(S.drops.length>6) S.drops.length=6;
   if(S.inv.length < S.invCap){
     S.inv.push(it);                       // player decides: equip, forge or salvage it later
     log('DROP ▸ '+it.name+' ['+RARITY[it.r].label+'] → stashed in INVENTORY ('+S.inv.length+'/'+S.invCap+')','lg-dr'+it.r);
@@ -2671,17 +2668,13 @@ function heavyRender(){
 }
 function renderEquip(){
   const m=mods(); const box=$('tabEquip');
-  // signature render: rebuild ONLY when gear/drops change — affordability is patched in place
+  // signature render: rebuild ONLY when gear changes — affordability is patched in place
   let sig=''; for(const s in S.gear){ const it=S.gear[s]; sig+=s+':'+(it?it.name+'|'+it.tier+'|'+it.power+'|'+it.r:'-')+';'; }
-  sig+='d:'+S.drops.map(d=>d.n+d.p).join(',')+'#'+m.loot;
+  sig+='l:'+m.loot;
   if(sig===RT.equipSig){ equipLive(); return; }
   RT.equipSig=sig;
   const statStr=o=>Object.entries(o).filter(([k,v])=>v).map(([k,v])=>'+'+fmt(v)+' '+k.toUpperCase()).join(' · ');
-  let html='<div class="drop-info">⚔ Gear is <b>farmed from monsters</b> — drop rate <b>'+Math.round(8*(1+m.loot))+'%</b> per kill · epic-rank mobs 75%.<br>Rarity ladder: <span class="dr0">COMMON</span> · <span class="dr1">RARE</span> · <span class="dr2">UNIQUE (Lv30+)</span> · <span class="dr3">EPIC (Lv40+)</span> · <span class="dr4">LEGENDARY (Lv50+ · 1/1000)</span>.<br>Drops land in your <b>INVENTORY</b>: <b>you</b> decide what to equip. Forge worn gear with Gold + materials.';
-  if(S.drops.length){
-    html+='<div class="drop-chips">'+S.drops.map(d=>'<span class="dchip dr'+d.r+'">'+d.n+' ·'+d.p+'</span>').join('')+'</div>';
-  }
-  html+='</div>';
+  let html='<div class="drop-info">⚔ Gear is <b>farmed from monsters</b> — drop rate <b>'+Math.round(8*(1+m.loot))+'%</b> per kill · epic-rank mobs 75%.<br>Rarity ladder: <span class="dr0">COMMON</span> · <span class="dr1">RARE</span> · <span class="dr2">UNIQUE (Lv30+)</span> · <span class="dr3">EPIC (Lv40+)</span> · <span class="dr4">LEGENDARY (Lv50+ · 1/1000)</span>.<br>Drops land in your <b>INVENTORY</b>: <b>you</b> decide what to equip. Forge worn gear with Gold + materials.</div>';
   for(const slot in {weapon:1,armor:1,accessory:1,jetpack:1}){
     const it=S.gear[slot];
     const ico = SLOT_ICO[slot];
