@@ -1108,7 +1108,7 @@ const ZONES=[
    {n:'Void Spawn',hp:1400,atk:140,def:40,spd:22,g:300,x:360},{n:'Rift Devourer',hp:1650,atk:156,def:44,spd:19,g:330,x:396},{n:'Entropy Lord',hp:1900,atk:150,def:58,spd:15,g:362,x:430}]}
 ];
 const MOB_RANKS=[
- {label:'NORMAL',tag:'',gold:1,exp:1,drop:.05},
+ {label:'NORMAL',tag:'',gold:1,exp:1,drop:.02},
  {label:'RARE',tag:'✦ ',gold:2,exp:1.8,drop:.12},
  {label:'EPIC',tag:'☠ ',gold:3.5,exp:3,drop:.20}
 ];
@@ -1628,7 +1628,7 @@ function applyOffline(){
  const offMult=m.offline;
  const g=Math.floor(kills*mobGold*(1+m.gold)*offMult);
  const x=Math.floor(kills*mobExp*(1+m.exp)*offMult);
- const salvage=Math.floor(kills*0.05*6*(1+m.gold)*offMult);
+ const salvage=Math.floor(kills*0.02*6*(1+m.gold)*offMult);
  let oreGain=0;
  if(m.sMineA>0){oreGain=Math.floor(t*m.sMineA/S.miningDur);if(oreGain>0){const o=z.ores;const best=o[o.length-1][0];S.ores[best]+=oreGain;S.stats.oresMined+=oreGain}}
  S.gold+=g+salvage;S.stats.goldEarned+=g+salvage;S.stats.kills+=Math.floor(kills);
@@ -2490,7 +2490,7 @@ function renderSalvage(){
  for(const k in ORES){const o=ORES[k];const v=S.ores[k]||0;
   html+='<div class="mat-card" style="--mc:'+o.color+'"><span class="mat-ico">'+o.icon+'</span><span class="mat-n">'+o.name.toUpperCase()+'</span><span class="mat-c'+(v?'':' zero')+'" data-matv="'+k+'">'+fmt(v)+'</span><span class="mat-u">'+matUse[k]+'</span></div>'}
  html+='</div><div class="inv-sect">🗡 GEAR SACK <span class="hint">equip · forge · salvage — your call</span></div>';
- if(!S.inv.length)html+='<div class="inv-empty">SACK EMPTY — gear is scarce: ~5% per kill. Epic-rank mobs are the reliable source.</div>';
+ if(!S.inv.length)html+='<div class="inv-empty">SACK EMPTY — gear is scarce: ~2% per kill. Rare &amp; epic-rank mobs are the reliable source.</div>';
  else{
   html+='<div class="inv-grid" id="invGrid">';
   [...S.inv].sort(function(a,b){return b.power-a.power}).forEach(function(it){html+=invCardHTML(it)});
@@ -2612,7 +2612,7 @@ function renderStats(){
   line('Gold bonus','×'+(1+m.gold).toFixed(2))+
   line('EXP bonus','×'+(1+m.exp).toFixed(2))+
   line('Mining time',S.miningDur.toFixed(2)+'s')+
-  line('Drop rate',Math.round(5*(1+m.loot))+'% per kill')+
+  line('Drop rate',Math.round(2*(1+m.loot))+'% per kill')+
   line('Offline efficiency',Math.round(m.offline*100)+'%')+
   line('Gear power (total)',gearPow)+
   line('Equipment drops found',fmt(S.stats.drops)+' · best PWR '+fmt(S.stats.bestPow))+
