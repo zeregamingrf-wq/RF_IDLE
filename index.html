@@ -1789,7 +1789,7 @@ function atkEff(m){let v=S.baseAtk*(1+(S.buffs.atkT>0?S.buffs.atk:0));
  if(m.berserk>0&&S.hp<S.maxHp*0.5)v*=1+m.berserk;return v}
 function defEff(m){return S.defBase*(1+(S.buffs.defT>0?S.buffs.def:0))}
 function dmgMult(m){let v=1+(m.sDmgA||0);
- if(S.task==='summon'&&S.summonMode==='hunt')v+=0.35+(m.sDmgT||0);return v*elMult()}
+ if(S.task==='summon'&&S.summonMode==='hunt')v+=0.35+(m.sDmgT||0);return v}
 function fuelMax(m){return 100+25*(S.shop.fuel||0)}
 function pTurnRate(){return(44+S.spd*1.2)*siegeSpdMult()}
 
@@ -2502,7 +2502,7 @@ function warTick(dt,m){
  RT.weg=(RT.weg||0)+dt*b.spd;
  if(RT.wpg>=100){RT.wpg-=100;
   animSprite($('warYouSprite'),'lunge-r');
-  let dmg=Math.max(1,atkEff(m)*dmgMult(m)-b.def)*(0.9+Math.random()*0.2);
+  let dmg=Math.max(1,atkEff(m)*dmgMult(m)*elMult()-b.def)*(0.9+Math.random()*0.2);
   const crit=Math.random()*100<S.crit;if(crit)dmg*=S.critDmg;
   b.hp-=dmg;b.dealt+=dmg;
   warFloat((crit?'✸ ':'')+fmt(dmg));
@@ -2860,10 +2860,25 @@ function shopRigsHTML(){
    +'</div></div>'}
  if(!any)h+='<div class="rig-teaser">No rigs available to your class.<br><span class="mono" style="font-size:9.5px;color:var(--dim)">ACC GUNNER → Siege Kit · BELLATO ARMOR RAIDER → MAU Keys · CORA SUMMONER → Animus Vessel</span></div>';
  return h}
+function shopAmmoHTML(){
+ const cost=ammoCost();
+ let h='<div class="shop-head" style="margin-top:16px"><span class="sh-k">MUNITIONS DEPOT — ELEMENTAL AMMO</span><span class="shop-bal">🪙 '+fmt(S.gold)+'</span></div>';
+ h+='<div class="ammo-shop-note">Load elemental rounds to exploit weaknesses · <b>+20% DMG</b> vs the element you beat · take <b>20% less</b> from what beats you. Fire ▸ Water ▸ Wind ▸ Earth ▸ Fire.</div>';
+ h+='<div class="ammo-shop-grid">';
+ ['fire','water','wind','earth'].forEach(function(el){
+  const E=ELEMENTS[el];const own=S.ammo[el]||0;const ok=S.gold>=cost;
+  h+='<div class="ammo-card" style="--ac:'+E.c+'">'
+   +'<div class="ac-top"><span class="ac-ico">'+E.icon+'</span><span class="ac-nm">'+E.name+'</span><span class="ac-own mono">×'+own+'</span></div>'
+   +'<div class="ac-ds">Beats '+ELEMENTS[E.beats].icon+' '+ELEMENTS[E.beats].name+'</div>'
+   +'<button class="ac-buy" data-ammo="'+el+'" '+(ok?'':'disabled')+'>'+(ok?'BUY CRATE':'NEED')+' · '+fmt(cost)+' 🪙</button>'
+   +'</div>'});
+ h+='</div>';
+ return h}
 function renderShop(){
  const box=$('tabShop');if(!box)return;
  const rigSig=JSON.stringify(S.rig)+'|'+JSON.stringify(S.rigOn)+'|'+S.level;
- const sig=S.chipPoints+'#'+SHOP_ITEMS.map(function(i){return S.shop[i.id]||0}).join(',')+'#'+Math.floor(S.gold/50)+'#'+rigSig;
+ const amSig=Object.values(S.ammo).join(',')+'#'+(S.ammoSel||'normal');
+ const sig=S.chipPoints+'#'+SHOP_ITEMS.map(function(i){return S.shop[i.id]||0}).join(',')+'#'+Math.floor(S.gold/50)+'#'+rigSig+'#'+amSig;
  if(sig===RT.shopSig)return;
  RT.shopSig=sig;
  let html='<div class="shop-head"><span class="sh-k">PERMANENT MULTIPLIERS</span><span class="shop-bal">💠 '+fmt(S.chipPoints)+'</span></div><div class="shop-grid">';
@@ -2880,9 +2895,11 @@ function renderShop(){
    +'</div>'});
  html+='</div><div style="margin-top:10px;font-size:10.5px;color:var(--dim);font-family:var(--font-m)">Earn 💠 Chip Points by winning Chip Wars every 10 minutes.</div>';
  html+=shopRigsHTML();
+ html+=shopAmmoHTML();
  box.innerHTML=html;
  box.querySelectorAll('[data-buy]').forEach(function(b){b.onclick=function(){buyShop(b.dataset.buy)}});
- box.querySelectorAll('[data-rig]').forEach(function(b){b.onclick=function(){rigAction(b.dataset.rig)}})}
+ box.querySelectorAll('[data-rig]').forEach(function(b){b.onclick=function(){rigAction(b.dataset.rig)}});
+ box.querySelectorAll('[data-ammo]').forEach(function(b){b.onclick=function(){buyAmmo(b.dataset.ammo)}})}
 function renderLog(){
  const first=S.log[0];
  const sig=S.log.length+'|'+(first?first.t+first.msg:'');
@@ -3088,6 +3105,7 @@ function render(){
  renderWeapon();
  renderSkillHud();
  renderWeaponHud();
+ renderAmmo();
  renderLog();
  if(inWar&&warBoss)renderWar()}
 // ═══ CONFIRM · SETTINGS · SPEED ═══
