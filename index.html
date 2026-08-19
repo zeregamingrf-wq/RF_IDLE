@@ -268,11 +268,54 @@ input{font-family:var(--font-m)}
 .fighter.foe.standby{opacity:.5;filter:saturate(.45)} .fighter.foe.standby .sprite{animation-play-state:paused}
 .fighter.foe.charging svg{filter:drop-shadow(0 0 12px rgba(255,80,55,.85));animation:chgPulse .7s ease-in-out infinite}
 @keyframes chgPulse{50%{filter:drop-shadow(0 0 20px rgba(255,80,55,1)) brightness(1.25)}}
-.fighter.foe.elite::before{content:'';position:absolute;left:50%;top:52px;width:96px;height:96px;transform:translate(-50%,-50%);
-  border-radius:50%;border:1px solid color-mix(in srgb,var(--gold) 65%,transparent);
-  box-shadow:0 0 22px -4px color-mix(in srgb,var(--gold) 55%,transparent),inset 0 0 18px -6px var(--gold);
-  animation:eliteRing 1.8s ease-in-out infinite;pointer-events:none}
-@keyframes eliteRing{50%{transform:translate(-50%,-50%) scale(1.12);opacity:.6}}
+/* ── monster ranks: normal / rare / epic ── */
+.fighter.foe.rank1::before,.fighter.foe.rank2::before{content:'';position:absolute;left:50%;top:52px;width:96px;height:96px;transform:translate(-50%,-50%);
+  border-radius:50%;pointer-events:none;animation:rankRing 1.8s ease-in-out infinite}
+.fighter.foe.rank1::before{border:1px solid rgba(34,204,255,.65);box-shadow:0 0 22px -4px rgba(34,204,255,.6),inset 0 0 18px -6px #22ccff}
+.fighter.foe.rank2::before{border:1px solid rgba(192,107,255,.7);box-shadow:0 0 26px -4px rgba(192,107,255,.65),inset 0 0 20px -6px #c06bff}
+@keyframes rankRing{50%{transform:translate(-50%,-50%) scale(1.12);opacity:.6}}
+.fighter.foe.rank1 .sprite .bob{filter:drop-shadow(0 0 12px rgba(34,204,255,.55)) saturate(1.15)}
+.fighter.foe.rank2 .sprite .bob{filter:drop-shadow(0 0 14px rgba(192,107,255,.65)) saturate(1.25) brightness(1.08)}
+#fFoe.rank1 #fFoeName{color:#7ad4ff}
+#fFoe.rank2 #fFoeName{color:#d8a8ff}
+#fFoe.rank1 .bar.mob .fill{background:linear-gradient(90deg,#155a7a,#22ccff)}
+#fFoe.rank2 .bar.mob .fill{background:linear-gradient(90deg,#6a2a9a,#c06bff)}
+.f-rank{font-size:8px;letter-spacing:.16em;padding:1px 6px;margin-left:7px;border:1px solid var(--line2);color:var(--dim);vertical-align:2px}
+#fFoe.rank1 .f-rank{color:#22ccff;border-color:rgba(34,204,255,.6);text-shadow:0 0 8px rgba(34,204,255,.6)}
+#fFoe.rank2 .f-rank{color:#c06bff;border-color:rgba(192,107,255,.65);text-shadow:0 0 8px rgba(192,107,255,.6)}
+
+/* ── skill cast VFX ── */
+.st-cast{position:absolute;top:7px;left:50%;transform:translateX(-50%);z-index:7;white-space:nowrap;opacity:0;
+  font-family:var(--font-d);font-weight:700;font-size:13px;letter-spacing:.24em;color:var(--accent);
+  text-shadow:0 0 14px color-mix(in srgb,var(--accent) 80%,transparent)}
+.st-cast.go{animation:stCast 1s ease both}
+@keyframes stCast{0%{opacity:0;transform:translateX(-50%) translateY(-9px) scale(.9)}14%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}72%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-4px) scale(1)}}
+.st-fx{position:absolute;inset:0;pointer-events:none;z-index:6}
+.fx{position:absolute;pointer-events:none}
+.fx-proj{left:21%;top:55%;font-size:23px;line-height:1;filter:drop-shadow(0 0 9px var(--accent));animation:fxProj .24s cubic-bezier(.25,.7,.35,1) forwards}
+.fx-proj.big{font-size:32px}
+@keyframes fxProj{0%{transform:translate(0,0) scale(.5) rotate(-12deg);opacity:0}18%{opacity:1}100%{transform:translate(min(46vw,296px),-8px) scale(1.2) rotate(8deg);opacity:1}}
+.fx-burst{left:73%;top:47%;width:76px;height:76px;margin:-38px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,224,130,.95),rgba(255,123,60,.55) 42%,transparent 70%);animation:fxBurst .5s ease-out forwards}
+@keyframes fxBurst{0%{transform:scale(.12);opacity:1}100%{transform:scale(1.75);opacity:0}}
+.fx-slash{left:73%;top:47%;width:86px;height:86px;margin:-43px;border-radius:50%;
+  border:4px solid transparent;border-top-color:#fff;border-right-color:rgba(255,210,87,.7);
+  filter:drop-shadow(0 0 10px #ffd257);animation:fxSlash .42s ease-out forwards}
+@keyframes fxSlash{0%{transform:rotate(-150deg) scale(.45);opacity:1}100%{transform:rotate(150deg) scale(1.3);opacity:0}}
+.fx-ice{left:73%;top:47%;width:70px;height:70px;margin:-35px;border-radius:50%;border:3px solid #8ae4ff;
+  box-shadow:0 0 18px rgba(138,228,255,.7),inset 0 0 16px rgba(138,228,255,.4);animation:fxIce .6s ease-out forwards}
+@keyframes fxIce{0%{transform:scale(.2) rotate(0deg);opacity:1}100%{transform:scale(1.6) rotate(45deg);opacity:0}}
+.fx-healring{left:19%;top:50%;width:66px;height:66px;margin:-33px;border-radius:50%;border:3px solid #7ce7a0;
+  box-shadow:0 0 16px rgba(124,231,160,.65);animation:fxHeal .7s ease-out forwards}
+@keyframes fxHeal{0%{transform:scale(.4) translateY(14px);opacity:1}100%{transform:scale(1.5) translateY(-26px);opacity:0}}
+.fx-aura{left:19%;top:50%;width:80px;height:80px;margin:-40px;border-radius:50%;
+  border:2px solid var(--accent);box-shadow:0 0 20px color-mix(in srgb,var(--accent) 60%,transparent),inset 0 0 18px color-mix(in srgb,var(--accent) 35%,transparent);
+  animation:fxAura .8s ease-out forwards}
+@keyframes fxAura{0%{transform:scale(.5);opacity:1}55%{opacity:.9}100%{transform:scale(1.55);opacity:0}}
+.fxspark{position:absolute;left:73%;top:47%;width:5px;height:5px;border-radius:50%;background:var(--sc,#ffd257);
+  box-shadow:0 0 8px var(--sc,#ffd257);animation:fxSpark .55s ease-out forwards}
+.fxspark.at-you{left:19%;top:52%}
+@keyframes fxSpark{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--sx),var(--sy)) scale(0);opacity:0}}
 .telegraph{position:absolute;top:-4px;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:6;
   font-family:var(--font-m);font-size:9px;letter-spacing:.14em;color:#ffb0a0;background:rgba(60,14,10,.9);
   border:1px solid rgba(255,110,85,.6);padding:3px 8px;animation:tBlink .5s steps(2) infinite}
@@ -668,7 +711,7 @@ body.nomotion .st-sky{transition:none}
           <div class="gauge you"><div class="gfill" id="pgFill"></div></div>
         </div>
         <div class="fighter foe" id="fFoe">
-          <div class="f-plate"><span class="f-name" id="fFoeName">—</span><span class="f-tag mono" id="fFoeTag"></span>
+          <div class="f-plate"><span class="f-name"><span id="fFoeName">—</span><span class="f-rank mono hidden" id="fFoeRank">RARE</span></span><span class="f-tag mono" id="fFoeTag"></span>
             <div class="bar f-hp foe"><div class="fill" id="mobFill"></div><span class="btxt" id="mobHpText"></span></div>
           </div>
           <div class="telegraph hidden" id="telegraph">⚠ HEAVY BLOW INCOMING</div>
@@ -678,6 +721,8 @@ body.nomotion .st-sky{transition:none}
         </div>
         <div class="st-vs" id="stVs">VS</div>
         <div class="st-floats" id="stFloats"></div>
+        <div class="st-fx" id="stFx"></div>
+        <div class="st-cast" id="stCast"></div>
       </div>
       <div class="stage-note" id="turnNote">TURN-BASED ENGAGEMENT — gauges fill by SPD · every 3rd enemy turn is a <b>HEAVY BLOW ×1.5</b></div>
       <div class="stage-log" id="stageLog"></div>
@@ -1010,8 +1055,15 @@ const RARITY = [
 const NOUNS = {
   weapon:['Rusty Blade','Iron Saber','Tempered Cleaver','Forged Waraxe','Refined Lance','Sacred Reaver','Glorious Edge','Mythric Fang','Void-touched Annihilator','CHIPFORGED Worldsplitter'],
   armor:['Padded Vest','Iron Mail','Tempered Plating','Forged Aegis','Refined Bulwark','Sacred Carapace','Glorious Ward','Mythric Bastion','Void-touched Titanframe','CHIPFORGED Immortal Shell'],
-  accessory:['Copper Band','Iron Charm','Tempered Loop','Forged Core','Refined Circuit','Sacred Sigil','Glorious Halo','Mythric Eye','Void-touched Crown','CHIPFORGED Singularity']
+  accessory:['Copper Band','Iron Charm','Tempered Loop','Forged Core','Refined Circuit','Sacred Sigil','Glorious Halo','Mythric Eye','Void-touched Crown','CHIPFORGED Singularity'],
+  jetpack:['Sputter Pack','Kerosene Rig','Tempered Thrusters','Forged Vector Frame','Refined Ion Harness','Sacred Gale Wings','Glorious Booster Lattice','Mythric Comet Rig','Void-touched Skybreaker','CHIPFORGED Singularity Drive']
 };
+const SLOT_ICO = { weapon:'🗡️', armor:'🛡️', accessory:'💍', jetpack:'🚀' };
+const MOB_RANKS = [
+  { label:'NORMAL', tag:'', gold:1, exp:1, drop:0.14 },
+  { label:'RARE', tag:'✦ ', gold:2, exp:1.8, drop:0.45 },
+  { label:'EPIC', tag:'☠ ', gold:3.5, exp:3, drop:1 }
+];
 const SUFFIXES = ['of the Patriarch','of Novus','of the Chip War','of Annihilation','of the Silent Void'];
 
 // ═══ DATA: SKILLS — 3 active + 3 passive per archetype ═══
@@ -1268,7 +1320,7 @@ function defaultState(race, base, name){
     level:1, exp:0, hp:50, maxHp:50,
     gold:0, chipPoints:0,
     ores:{ iron:0, limestone:0, holy:0, mythril:0, dark:0 },
-    gear:{ weapon:null, armor:null, accessory:null },   // equipped item objects (monster drops)
+    gear:{ weapon:null, armor:null, accessory:null, jetpack:null },   // equipped item objects (monster drops)
     inv:[], invCap:30, salvGold:0,                      // salvage sack: farmed items the player manages
     skillLv:[1,1,1,1,1,1],                              // [active×3, passive×3]
     skillCd:[0,0,0],
@@ -1352,7 +1404,7 @@ function mods(){
 
 // ═══ STATS ═══
 function equipStats(){
-  const out={atk:0,def:0,hp:0,spd:0,crit:0};
+  const out={atk:0,def:0,hp:0,spd:0,crit:0,dodge:0};
   for(const s in S.gear){
     const it=S.gear[s]; if(!it) continue;
     for(const k in it.st) out[k]=(out[k]||0)+it.st[k];
@@ -1373,6 +1425,7 @@ function refresh(){
   S.spd = Math.round(dex + (es.spd||0) + m.spd*10 + (m.spdFlat||0));
   S.crit = clamp(5 + dex*0.5 + m.crit + (es.crit||0), 0, 75);
   S.critDmg = 2 + m.critDmg;
+  S.equipDodge = es.dodge||0;              // jetpack dodge, in percent
   S.miningDur = 5.5 / ((1+dex*0.008)*(1+m.mine));
   S.hp = clamp(Math.round(S.maxHp*ratio), 1, S.maxHp);
 }
@@ -1566,18 +1619,25 @@ function tick(dt){
 }
 
 // ═══ COMBAT — turn-based (ATB gauges) ═══
+function rollRank(){
+  let r=Math.random();
+  let rank = r<0.03 ? 2 : r<0.11 ? 1 : 0;          // 3% epic · 8% rare · 89% normal
+  if((S.killCount+1)%10===0) rank=Math.max(rank,1); // every 10th kill is at least RARE
+  return rank;
+}
 function spawnMob(spriteDelay){
   const z=ZONES[S.zone];
-  const elite = (S.killCount+1)%10===0;
-  const idx = elite ? 2 : Math.floor(Math.random()*2);
+  const rank = rollRank();
+  const idx = rank===2 ? 2 : rank===1 ? 1 : Math.floor(Math.random()*2);
   const mult = 1 + 0.12*z.lvl;
+  const hm=[1,1.7,2.6][rank], am=[1,1.2,1.4][rank], dm=[1,1.1,1.25][rank];
   const b=z.mobs[idx];
   S.mob = {
-    name:b.n, icon:b.i, elite,
-    maxHp:Math.round(b.hp*mult*(elite?2.5:1)),
-    atk:Math.round(b.atk*mult*(elite?1.4:1)),
-    def:Math.round(b.def*mult),
-    spd:Math.round((24 + z.lvl*1.1 + idx*3) * (elite?1.15:1)),
+    name:b.n, icon:b.i, rank,
+    maxHp:Math.round(b.hp*mult*hm),
+    atk:Math.round(b.atk*mult*am),
+    def:Math.round(b.def*mult*dm),
+    spd:Math.round((24 + z.lvl*1.1 + idx*3) * (1+0.15*rank)),
     gold:Math.round(b.g*mult), exp:Math.round(b.x*mult),
     slowT:0, dotT:0, dotDps:0, turnN:0
   };
@@ -1585,6 +1645,13 @@ function spawnMob(spriteDelay){
   RT.pg=60; RT.eg=0; RT.mineAcc=0;   // you act first
   if(spriteDelay) setTimeout(buildFoeSprite, spriteDelay);
   else buildFoeSprite();
+  if(rank>0){
+    const wait=(spriteDelay||0)+380;
+    setTimeout(()=>{
+      float(rank===2?'crit':'sk', (rank===2?'☠ EPIC ':'✦ RARE ')+b.n+'!', 'foe');
+      log(MOB_RANKS[rank].tag+MOB_RANKS[rank].label+' MOB ▸ '+b.n+' — ×'+MOB_RANKS[rank].gold+' Gold · ×'+MOB_RANKS[rank].exp+' EXP · '+(rank===2?'guaranteed gear drop':'gear drop '+Math.round(MOB_RANKS[rank].drop*100)+'%'), rank===2?'epic':'warn');
+    }, wait);
+  }
 }
 // ── battle stage sprite helpers ──
 function animSprite(el, cls, ms){
@@ -1597,7 +1664,9 @@ function buildFoeSprite(){
   sp.classList.remove('die','ko');
   sp.innerHTML=mobSVG(S.mob.name);
   animSprite(sp,'spawn',480);
-  $('fFoe').classList.toggle('elite', !!S.mob.elite);
+  const f=$('fFoe');
+  f.classList.remove('rank1','rank2');
+  if(S.mob.rank) f.classList.add('rank'+S.mob.rank);
 }
 function buildStage(){
   const sp=$('spYou'); if(sp) sp.innerHTML=playerSVG(S.race);
@@ -1651,7 +1720,7 @@ function enemyTurn(m){
   mob.turnN=(mob.turnN||0)+1;
   const heavy = mob.turnN%3===0;                     // every 3rd turn hits ×1.5
   animSprite($('spFoe'),'lunge-l');
-  if(Math.random() < m.dodge){ float('miss','DODGE','you'); return; }
+  if(Math.random() < m.dodge + (S.equipDodge||0)/100){ float('miss','DODGE','you'); return; }
   const dmg = Math.max(1, mob.atk*(heavy?1.5:1) - defEff(m)) * (0.9+Math.random()*0.2);
   S.hp -= dmg;
   float('dmg', (heavy?'💢 HEAVY −':'−')+fmt(dmg),'you');
@@ -1670,20 +1739,22 @@ function damageMob(dmg, crit, silent){
   if(mob.hp<=0) killMob(m);
 }
 function killMob(m){
-  const mob=S.mob; const elite=mob.elite?3:1;
-  let g = mob.gold*elite*(1+m.gold);
-  let x = mob.exp*elite*(1+m.exp);
+  const mob=S.mob; const MR=MOB_RANKS[mob.rank||0];
+  let g = mob.gold*MR.gold*(1+m.gold);
+  let x = mob.exp*MR.exp*(1+m.exp);
   if(S.task==='mau'){ g*=2.4+m.mauReward; x*=1.7; }
   S.gold+=g; S.stats.goldEarned+=g; S.stats.kills++; S.killCount++;
   gainExp(x);
   float('gold','+'+fmt(g)+' 🪙'); float('xp','+'+fmt(x)+' XP');
-  // ── LOOT: equipment drop ──
-  const dropChance = (mob.elite ? 1 : 0.14) * (1 + m.loot);
-  if(Math.random() < dropChance) handleDrop(genItem(S.zone, mob.elite), m);
+  // ── LOOT: equipment drop (odds & quality scale with mob rank) ──
+  const dropChance = MR.drop * (1 + m.loot);
+  if(Math.random() < dropChance) handleDrop(genItem(S.zone, mob.rank||0), m);
   // ── rare crafting ore drop ──
-  if(mob.elite){ grantOre(m,true); grantOre(m,true); }
+  if(mob.rank===2){ grantOre(m,true); grantOre(m,true); }
+  else if(mob.rank===1){ if(Math.random()<0.30) grantOre(m,true); }
   else if(Math.random() < 0.08) grantOre(m,true);
-  if(mob.elite) log('ELITE down: '+mob.name+' → +'+fmt(g)+' Gold, +'+fmt(x)+' EXP','warn');
+  if(mob.rank===2) log('☠ EPIC down: '+mob.name+' → +'+fmt(g)+' Gold, +'+fmt(x)+' EXP','epic');
+  else if(mob.rank===1) log('✦ RARE down: '+mob.name+' → +'+fmt(g)+' Gold, +'+fmt(x)+' EXP','warn');
   else if(S.stats.kills%10===0) log('Killed '+mob.name+' → +'+fmt(g)+' Gold, +'+fmt(x)+' EXP');
   animSprite($('spFoe'),'die',560);
   spawnMob(430);
@@ -1745,10 +1816,41 @@ function hitBoss(d){
   warFloat('✦'+fmt(d));
   if(b.hp<=0){ b.hp=0; endWar(true,'SECTOR SECURED'); }
 }
+// ── on-screen skill effects ──
+function castFx(sk){
+  if(inWar) return;                       // the war overlay runs its own presentation
+  const fx=$('stFx'); if(!fx) return;
+  const banner=$('stCast');
+  if(banner){ banner.textContent=sk.icon+' '+sk.name.toUpperCase(); banner.classList.remove('go'); void banner.offsetWidth; banner.classList.add('go'); }
+  const impact=cls=>{ const el=document.createElement('span'); el.className='fx '+cls; fx.appendChild(el); setTimeout(()=>el.remove(),750); };
+  const sparks=(n,cls,atYou)=>{
+    for(let i2=0;i2<n;i2++){
+      const s=document.createElement('i');
+      s.className='fxspark'+(atYou?' at-you':'');
+      const an=Math.random()*Math.PI*2, d=26+Math.random()*34;
+      s.style.setProperty('--sx',(Math.cos(an)*d).toFixed(0)+'px');
+      s.style.setProperty('--sy',(Math.sin(an)*d).toFixed(0)+'px');
+      s.style.setProperty('--sc', cls==='ice'?'#8ae4ff':cls==='heal'?'#7ce7a0':'#ffd257');
+      fx.appendChild(s); setTimeout(()=>s.remove(),620);
+    }
+  };
+  if(sk.type==='heal'){ impact('fx-healring'); sparks(7,'heal',true); return; }
+  if(sk.type==='buffAtk'||sk.type==='buffBoth'){ impact('fx-aura'); sparks(5,'heal',true); return; }
+  if(sk.type==='slow'){ impact('fx-ice'); sparks(7,'ice'); return; }
+  // damaging skills → projectile from you, then impact on the foe
+  const proj=big=>{
+    const p=document.createElement('span');
+    p.className='fx-proj'+(big?' big':''); p.textContent=sk.icon;
+    fx.appendChild(p);
+    setTimeout(()=>{ p.remove(); impact(arch()==='melee'?'fx-slash':'fx-burst'); sparks(big?9:5); },240);
+  };
+  if(sk.type==='hits'){ for(let h=0;h<(sk.hits||3);h++) setTimeout(proj, h*90); }
+  else proj((sk.mult||0)>=4);
+}
 function castSkill(i,sk,m){
   const lv=S.skillLv[i]||1, e=skillEff(sk,lv);
   S.skillCd[i]=e.cd*m.cd;
-  float('sk',sk.icon+' '+sk.name.toUpperCase());
+  castFx(sk);
   const power=atkEff(m)*(1+m.skillDmg);
   const toBoss=inWar && warBoss;
   switch(sk.type){
@@ -1811,17 +1913,19 @@ function upgradeSkill(k){
 }
 
 // ═══ LOOT — equipment drops from monsters ═══
-function genItem(zoneIdx, elite){
-  const slot=pick(['weapon','armor','accessory']);
+function genItem(zoneIdx, rank){
+  rank=rank||0;
+  const slot=pick(['weapon','armor','accessory','jetpack']);
   let tier=zoneIdx+1;
   if(Math.random()<0.12) tier++;
   let rr=Math.random()*100, r = rr<60?0 : rr<86?1 : rr<96?2 : 3;
-  if(elite){ r=Math.min(3,r+1); tier++; }
+  if(rank>0){ r=Math.min(3, r+rank); tier+=rank; }   // rare/epic mobs drop finer gear
   tier=clamp(tier,1,10);
   const R=RARITY[r], v=()=>0.85+Math.random()*0.3, t=tier;
   let st={};
   if(slot==='weapon')    st={ atk:Math.max(1,Math.round((6*t+2*t*t)*R.mult*v())), crit:Math.max(0,Math.round(t*0.35*R.mult*v())) };
   else if(slot==='armor')st={ def:Math.max(1,Math.round((5*t+1.5*t*t)*R.mult*v())), hp:Math.round((25*t+8*t*t)*R.mult*v()) };
+  else if(slot==='jetpack') st={ spd:Math.max(1,Math.round(2.2*t*R.mult*v())), crit:Math.max(0,Math.round(1.1*t*R.mult*v())), dodge:+(0.55*t*R.mult*v()).toFixed(1) };
   else                   st={ atk:Math.round(3*t*R.mult*v()), spd:Math.max(1,Math.round(2*t*R.mult*v())), crit:Math.round(1.2*t*R.mult*v()) };
   const power=itemPower(st);
   let name=NOUNS[slot][tier-1];
@@ -1829,7 +1933,7 @@ function genItem(zoneIdx, elite){
   return { slot, tier, r, name, st, power };
 }
 function itemPower(st){
-  return Math.round((st.atk||0)*2.2 + (st.def||0)*1.6 + (st.hp||0)*0.22 + (st.spd||0)*3 + (st.crit||0)*7);
+  return Math.round((st.atk||0)*2.2 + (st.def||0)*1.6 + (st.hp||0)*0.22 + (st.spd||0)*3 + (st.crit||0)*7 + (st.dodge||0)*25);
 }
 function handleDrop(it, m){
   S.stats.drops++;
@@ -2060,7 +2164,7 @@ function bossTurn(m){
   const b=warBoss; if(!b) return;
   b.turnN++;
   const heavy=b.turnN%3===0;     // SIEGE SLAM
-  if(Math.random()<m.dodge){ warFloat('DODGE'); return; }
+  if(Math.random()<m.dodge+(S.equipDodge||0)/100){ warFloat('DODGE'); return; }
   let dmg=Math.max(1, b.atk*(heavy?1.8:1) - defEff(m))*0.6;   // sector fortifications absorb 40%
   S.hp-=dmg;
   warFloat((heavy?'💥 SIEGE SLAM ':'')+'−'+fmt(dmg));
@@ -2119,7 +2223,7 @@ function load(){
     // deep-ish merge so new fields never break old saves
     for(const k in fresh){ if(d[k]===undefined) d[k]=fresh[k]; }
     d.ores=Object.assign(fresh.ores, d.ores||{});
-    d.gear=Object.assign({weapon:null,armor:null,accessory:null}, d.gear||{});
+    d.gear=Object.assign({weapon:null,armor:null,accessory:null,jetpack:null}, d.gear||{});
     d.stats=Object.assign(fresh.stats, d.stats||{});
     d.buffs=Object.assign(fresh.buffs, d.buffs||{});
     d.skillCd=d.skillCd||[0,0,0];
@@ -2127,6 +2231,10 @@ function load(){
     d.drops=d.drops||[];
     d.shop=d.shop||{};
     if(d.task==='craft') d.task='hunt';   // crafting bench was replaced by loot drops
+    if(d.mob){                            // old saves: elite flag → rank ladder
+      if(d.mob.rank===undefined) d.mob.rank = d.mob.elite ? 2 : 0;
+      delete d.mob.elite;
+    }
     return d;
   }catch(e){ return null; }
 }
@@ -2283,9 +2391,9 @@ function renderEquip(){
     html+='<div class="drop-chips">'+S.drops.map(d=>'<span class="dchip dr'+d.r+'">'+d.n+' ·'+d.p+'</span>').join('')+'</div>';
   }
   html+='</div>';
-  for(const slot in {weapon:1,armor:1,accessory:1}){
+  for(const slot in {weapon:1,armor:1,accessory:1,jetpack:1}){
     const it=S.gear[slot];
-    const ico = slot==='weapon'?'🗡️':slot==='armor'?'🛡️':'💍';
+    const ico = SLOT_ICO[slot];
     if(it){
       const R=RARITY[it.r];
       const c=gearUpgradeCost(it);
@@ -2338,7 +2446,7 @@ function renderSalvage(){
     html+='<div class="inv-grid">';
     for(const {it,i} of sorted){
       const R=RARITY[it.r];
-      const ico=it.slot==='weapon'?'🗡️':it.slot==='armor'?'🛡️':'💍';
+      const ico=SLOT_ICO[it.slot]||'🗡️';
       const cur=S.gear[it.slot];
       const delta=cur?it.power-cur.power:it.power;
       const c=gearUpgradeCost(it); const rw=salvageReward(it);
@@ -2463,6 +2571,7 @@ function renderStats(){
     line('Max HP', fmt(S.maxHp))+
     line('SPD (turn speed)', S.spd)+
     line('CRIT / CRIT DMG', S.crit.toFixed(1)+'% / ×'+S.critDmg.toFixed(2))+
+    line('Dodge chance', (m.dodge*100+(S.equipDodge||0)).toFixed(1)+'%')+
     line('Turn interval', (100/pTurnRate()).toFixed(2)+'s')+
     line('Gold bonus', '×'+(1+m.gold).toFixed(2))+
     line('EXP bonus', '×'+(1+m.exp).toFixed(2))+
@@ -2608,8 +2717,12 @@ function render(){
   const foe=$('fFoe');
   foe.classList.toggle('standby', !fighting);
   if(S.mob){
+    const mr=MOB_RANKS[S.mob.rank||0];
     $('fFoeName').textContent=S.mob.name;
-    $('fFoeTag').textContent=(S.mob.elite?'☠ ELITE · ':'')+'ATK '+fmt(S.mob.atk)+' · DEF '+fmt(S.mob.def)+' · SPD '+S.mob.spd;
+    const chip=$('fFoeRank');
+    if(S.mob.rank){ chip.classList.remove('hidden'); chip.textContent=mr.label; }
+    else chip.classList.add('hidden');
+    $('fFoeTag').textContent=(S.mob.rank? mr.tag+mr.label+' · ':'')+'ATK '+fmt(S.mob.atk)+' · DEF '+fmt(S.mob.def)+' · SPD '+S.mob.spd;
     $('mobFill').style.width=clamp(S.mob.hp/S.mob.maxHp*100,0,100)+'%';
     $('mobHpText').textContent=fmt(Math.max(0,S.mob.hp))+' / '+fmt(S.mob.maxHp);
     $('pgFill').style.width=clamp(RT.pg||0,0,100)+'%';
