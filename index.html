@@ -2351,7 +2351,584 @@ function endWar(won,headline){
   SFX.play('warLose');
   S.hp=Math.max(1,S.hp)}
  refresh();render();save()}
-//__PART5__
+// ═══ UI RENDER ═══
+function buildTasks(){
+ const grid=$('taskGrid');grid.innerHTML='';
+ TASKS.forEach(function(t){
+  const el=document.createElement('button');
+  el.className='task-btn';el.dataset.task=t.id;el.title=t.hint;
+  let locked=false;
+  if(t.need==='mau'&&!mauUnlocked()){locked=true;el.title='Bellato · Armor Raider class (Lv30)'}
+  if(t.needSummon&&!mods().summon){locked=true;el.title='Cora · Summoner class (Lv30)'}
+  el.innerHTML=t.icon+' '+t.label+(locked?' 🔒':'');
+  el.onclick=function(){setTask(t.id)};
+  grid.appendChild(el)});
+ renderTasks()}
+function renderTasks(){
+ [...$('taskGrid').children].forEach(function(el){el.classList.toggle('on',el.dataset.task===S.task)})}
+function buildTabs(){
+ const row=$('tabRow');row.innerHTML='';
+ TABS.forEach(function(t){
+  const el=document.createElement('button');
+  el.className='tab-btn';el.dataset.tab=t[0];el.textContent=t[1];
+  el.onclick=function(){setTab(t[0])};
+  row.appendChild(el)})}
+function setTab(id){
+ [...$('tabRow').children].forEach(function(el){el.classList.toggle('on',el.dataset.tab===id)});
+ ['equip','salv','skills','stats','log','shop'].forEach(function(p){
+  const panel=$('tab'+p.charAt(0).toUpperCase()+p.slice(1));
+  if(panel)panel.classList.toggle('hidden',p!==id)});
+ RT.curTab=id;RT.salvSig=null;
+ SFX.play('ui');heavyRender()}
+function heavyRender(){
+ if(!S)return;
+ const tab=RT.curTab||'equip';
+ if(tab==='equip')renderEquip();
+ else if(tab==='salv')renderSalvage();
+ else if(tab==='skills')renderSkills();
+ else if(tab==='stats')renderStats();
+ else if(tab==='shop')renderShop()}
+function renderEquip(){
+ const box=$('tabEquip');if(!box)return;
+ let sig='';for(const s in S.gear){const it=S.gear[s];sig+=s+':'+(it?it.name+'|'+it.tier+'|'+it.power+'|'+it.r:'-')+';'}
+ if(sig===RT.equipSig){equipLive();return}
+ RT.equipSig=sig;
+ const statStr=function(o){return Object.entries(o).filter(function(e){return e[1]}).map(function(e){return'+'+fmt(e[1])+' '+e[0].toUpperCase()}).join(' · ')};
+ let html='';
+ const slots=['weapon','armor','accessory','jetpack'];
+ const isCaster=arch()==='mage'||arch()==='healer';
+ if(isCaster)slots.push('shield');
+ slots.forEach(function(slot){
+  const it=S.gear[slot];
+  const ico=isCaster&&slot==='shield'?'🔰':(it?slotIco(it):({weapon:'🗡️',armor:'🛡️',accessory:'💍',jetpack:'🚀'})[slot]);
+  let right;
+  if(!it)right='<div class="gear-empty">EMPTY — farm a drop, equip from INVENTORY</div>';
+  else{
+   const R=RARITY[it.r];
+   const c=gearUpgradeCost(it);
+   right='<div class="gear-nm" style="color:'+R.c+'">'+ico+' '+it.name+'</div>'
+    +'<div class="gear-sub mono">T'+it.tier+' '+TIER_NAMES[it.tier-1]+' · '+R.label+' · PWR '+it.power+'</div>'
+    +'<div class="gear-st">'+statStr(it.st)+'</div>'
+    +(it.tier>=10?'<div class="gear-max mono">MAX TIER</div>'
+      :'<button class="forge-btn" data-forge="'+slot+'">FORGE T'+(it.tier+1)+'<br>'+fmt(c.gold)+' 🪙 + '+c.count+' '+ORES[c.ore].icon+'</button>')}
+  html+='<div class="gear-slot'+(it?' has':'')+'"><div class="gs-k">'+slot.toUpperCase()+(isCaster&&slot==='shield'?' · WAND OFF-HAND':'')+'</div>'+right+'</div>'});
+ box.innerHTML=html;
+ box.querySelectorAll('[data-forge]').forEach(function(b){b.onclick=function(){upgradeGear('eq',b.dataset.forge)}});
+ equipLive()}
+function equipLive(){
+ document.querySelectorAll('#tabEquip [data-forge]').forEach(function(b){
+  const it=S.gear[b.dataset.forge];if(!it||it.tier>=10)return;
+  const c=gearUpgradeCost(it);
+  const ok=S.gold>=c.gold&&(S.ores[c.ore]||0)>=c.count;
+  if(b.disabled===ok)b.disabled=!ok;
+  const label='FORGE T'+(it.tier+1)+'<br>'+fmt(c.gold)+' 🪙 + '+c.count+' '+ORES[c.ore].icon;
+  if(b.dataset.lb!==label){b.dataset.lb=label;b.innerHTML=label}})}
+function invCardHTML(it,i){
+ const R=RARITY[it.r];
+ const cur=S.gear[it.slot];
+ const delta=cur?it.power-cur.power:it.power;
+ const c=gearUpgradeCost(it);
+ const st=Object.entries(it.st).filter(function(e){return e[1]}).map(function(e){return'+'+fmt(e[1])+' '+e[0].toUpperCase()}).join(' · ');
+ const wt=it.slot==='weapon'&&it.wtype?'<span class="ic-wt">'+WEAPONS[it.wtype].label+(WEAPONS[it.wtype].two?' 2H':'')+'</span>':it.slot==='shield'?'<span class="ic-wt">OFF-HAND</span>':'';
+ return'<div class="inv-card" data-id="'+it.id+'" style="--rc:'+R.c+'">'
+  +'<div class="ic-top"><span class="ic-ico">'+slotIco(it)+'</span><span class="ic-nm" title="'+it.name+'">'+it.name+'</span><span class="ic-tag">T'+it.tier+'</span>'+wt+'<span class="ic-rar">'+R.label+'</span></div>'
+  +'<div class="ic-st">'+st+'</div>'
+  +'<div class="ic-meta mono">PWR '+it.power+' <span class="'+(delta>=0?'up':'dn')+'">'+(delta>=0?'▲':'▼')+Math.abs(delta)+'</span></div>'
+  +'<div class="ic-btns"><button data-eq="'+it.id+'">EQUIP</button><button data-up="'+it.id+'">FORGE '+fmt(c.gold)+'🪙·'+c.count+ORES[c.ore].icon+'</button><button data-sv="'+it.id+'">SALVAGE</button></div></div>'}
+function bindInvCard(el){
+ el.querySelectorAll('[data-eq]').forEach(function(b){b.onclick=function(){equipFromInv(+b.dataset.eq)}});
+ el.querySelectorAll('[data-up]').forEach(function(b){b.onclick=function(){upgradeGear('inv',+b.dataset.up)}});
+ el.querySelectorAll('[data-sv]').forEach(function(b){b.onclick=function(){salvageItem(+b.dataset.sv)}})}
+function renderSalvage(){
+ const box=$('tabSalv');if(!box)return;
+ const sig=S.inv.map(function(it){return it.id+':'+it.tier+':'+it.r}).join(';')+'#'+S.inv.length+'#'+Object.values(S.ores).join(',');
+ if(sig===RT.salvSig){salvLive();return}
+ RT.salvSig=sig;
+ const full=S.inv.length>=S.invCap;
+ let html='<div class="sack-head"><div class="sack-t">🎒 INVENTORY <b id="sackCount" class="'+(full?'full':'')+'">'+S.inv.length+' / '+S.invCap+'</b>'
+  +'<span class="sack-warn'+(full?'':' hidden')+'" id="sackWarn">FULL — new drops auto-salvage!</span></div>'
+  +'<div class="sack-bulk"><button data-bulk="0">SALVAGE ALL COMMON</button><button data-bulk="1">…+RARE</button><button data-bulk="2">…+UNIQUE</button></div></div>';
+ html+='<div class="inv-sect">⛏ UPGRADE MATERIALS <span class="hint">kills · mining · salvaging</span></div><div class="mat-grid">';
+ const matUse={iron:'FORGE T2–3 · SKILLS',limestone:'FORGE T4–5',holy:'FORGE T6–7',mythril:'FORGE T8–9',dark:'FORGE T10'};
+ for(const k in ORES){const o=ORES[k];const v=S.ores[k]||0;
+  html+='<div class="mat-card" style="--mc:'+o.color+'"><span class="mat-ico">'+o.icon+'</span><span class="mat-n">'+o.name.toUpperCase()+'</span><span class="mat-c'+(v?'':' zero')+'" data-matv="'+k+'">'+fmt(v)+'</span><span class="mat-u">'+matUse[k]+'</span></div>'}
+ html+='</div><div class="inv-sect">🗡 GEAR SACK <span class="hint">equip · forge · salvage — your call</span></div>';
+ if(!S.inv.length)html+='<div class="inv-empty">SACK EMPTY — gear is scarce: ~5% per kill. Epic-rank mobs are the reliable source.</div>';
+ else{
+  html+='<div class="inv-grid" id="invGrid">';
+  [...S.inv].sort(function(a,b){return b.power-a.power}).forEach(function(it){html+=invCardHTML(it)});
+  html+='</div>'}
+ box.innerHTML=html;
+ box.querySelectorAll('[data-bulk]').forEach(function(b){b.onclick=function(){salvageBulk(+b.dataset.bulk)}});
+ box.querySelectorAll('.inv-card').forEach(bindInvCard);
+ salvLive()}
+function salvInsert(it){
+ const grid=$('invGrid');
+ if(RT.curTab!=='salv')return;
+ if(!grid){renderSalvage();return}
+ const empty=grid.parentElement.querySelector('.inv-empty');if(empty)empty.remove();
+ const el=document.createElement('div');
+ el.innerHTML=invCardHTML(it);
+ const card=el.firstChild;card.classList.add('new');
+ bindInvCard(card);
+ let placed=false;
+ [...grid.children].forEach(function(c){
+  if(placed)return;
+  const other=S.inv.find(function(x){return x.id===+c.dataset.id});
+  if(other&&other.power<it.power){grid.insertBefore(card,c);placed=true}});
+ if(!placed)grid.appendChild(card);
+ salvLive()}
+function salvLive(){
+ document.querySelectorAll('#tabSalv [data-up]').forEach(function(b){
+  const it=S.inv.find(function(x){return x.id===+b.dataset.up});if(!it||it.tier>=10)return;
+  const c=gearUpgradeCost(it);
+  const ok=S.gold>=c.gold&&(S.ores[c.ore]||0)>=c.count;
+  if(b.disabled===ok)b.disabled=!ok;
+  const label='FORGE '+fmt(c.gold)+'🪙·'+c.count+ORES[c.ore].icon;
+  if(b.dataset.lb!==label){b.dataset.lb=label;b.innerHTML=label}});
+ document.querySelectorAll('#tabSalv [data-matv]').forEach(function(el){
+  const v=S.ores[el.dataset.matv]||0;const txt=fmt(v);
+  if(el.textContent!==txt){el.textContent=txt;el.classList.toggle('zero',!v)}});
+ const sc=$('sackCount');
+ if(sc){const txt=S.inv.length+' / '+S.invCap;if(sc.textContent!==txt)sc.textContent=txt;sc.classList.toggle('full',S.inv.length>=S.invCap)}
+ const sw=$('sackWarn');if(sw)sw.classList.toggle('hidden',S.inv.length<S.invCap);
+ const counts=[0,0,0,0];S.inv.forEach(function(it){counts[it.r]++});
+ const bases=['SALVAGE ALL COMMON','…+RARE','…+UNIQUE'];
+ [0,1,2].forEach(function(r){
+  const b=document.querySelector('#tabSalv [data-bulk="'+r+'"]');if(!b)return;
+  const n=counts.slice(0,r+1).reduce(function(a,v){return a+v},0);
+  b.disabled=n===0;
+  const label=n?bases[r]+' ('+n+')':bases[r];
+  if(b.textContent!==label)b.textContent=label})}
+function renderSkills(){
+ const all=SKILLS[arch()];const box=$('tabSkills');if(!box)return;
+ const sig=S.skillLv.join(',')+'#'+S.level+'#'+arch();
+ if(sig===RT.skillSig){skillsLive();return}
+ RT.skillSig=sig;
+ const m=mods();
+ let html='<div class="sk-ores"><span class="sko-h">MATERIALS<em>rank 6+ upgrades consume ore</em></span><span class="sko-row">';
+ for(const k in ORES){const o=ORES[k];
+  html+='<span class="sko-chip" style="--mc:'+o.color+'"><i>'+o.icon+'</i><b data-ore="'+k+'" class="'+((S.ores[k]||0)?'':'zero')+'">'+fmt(S.ores[k]||0)+'</b><u>'+o.name.toUpperCase()+'</u></span>'}
+ html+='</span></div><div class="sk-group-h">⚡ ACTIVE — auto-cast on your turn</div><div class="sk-grid">';
+ all.active.forEach(function(sk,k){
+  const un=S.level>=sk.lv;const lv=S.skillLv[k]||1;
+  const e=skillEff(sk,lv);
+  const gold=skillGoldCost(sk,lv);const ore=skillOreCost(lv);
+  const ok=un&&lv<20&&S.gold>=gold&&(!ore||(S.ores[ore.type]||0)>=ore.count);
+  const now=sk.type==='dmg'?Math.round((e.mult||0)*100)+'% ATK':sk.type==='buffAtk'?'+'+Math.round((e.pct||0)*100)+'% ATK':sk.desc;
+  html+='<div class="sk-card'+(un?'':' locked')+'"><div class="sk-top"><span class="sk-ico">'+sk.icon+'</span><span class="sk-nm">'+sk.name+'</span><span class="sk-rk">R'+lv+'</span></div>'
+   +'<div class="sk-ds">'+(un?now:'Unlocks at Lv'+sk.lv)+'</div>'
+   +'<div class="sk-cd"><div class="fill" data-cdf="'+k+'" style="width:100%"></div></div><div class="sk-cdt" data-cdt="'+k+'">'+(un?'READY':'')+'</div>'
+   +(un&&lv<20?'<button class="sk-up" data-up="'+k+'" '+(ok?'':'disabled')+'>RANK UP '+fmt(gold)+' 🪙'+(ore?' +'+ore.count+ORES[ore.type].icon:'')+'</button>'
+     :un?'<div class="sk-max mono">MAX RANK</div>':'')+'</div>'});
+ html+='</div><div class="sk-group-h">🛡 PASSIVE — always on</div><div class="sk-grid">';
+ all.passive.forEach(function(sk,k){
+  const un=S.level>=sk.lv;const lv=S.skillLv[k+3]||1;
+  const gold=skillGoldCost(sk,lv);const ore=skillOreCost(lv);
+  const ok=un&&lv<20&&S.gold>=gold&&(!ore||(S.ores[ore.type]||0)>=ore.count);
+  html+='<div class="sk-card'+(un?'':' locked')+'"><div class="sk-top"><span class="sk-ico">'+sk.icon+'</span><span class="sk-nm">'+sk.name+'</span><span class="sk-rk">R'+lv+'</span></div>'
+   +'<div class="sk-ds">'+(un?sk.desc:'Unlocks at Lv'+sk.lv)+'</div>'
+   +(un&&lv<20?'<button class="sk-up" data-up="'+(k+3)+'" '+(ok?'':'disabled')+'>RANK UP '+fmt(gold)+' 🪙'+(ore?' +'+ore.count+ORES[ore.type].icon:'')+'</button>'
+     :un?'<div class="sk-max mono">MAX RANK</div>':'')+'</div>'});
+ html+='</div>';
+ box.innerHTML=html;
+ box.querySelectorAll('[data-up]').forEach(function(b){b.onclick=function(){upgradeSkill(+b.dataset.up)}});
+ skillsLive()}
+function skillsLive(){
+ const all=SKILLS[arch()];
+ all.active.forEach(function(sk,k){
+  if(S.level<sk.lv)return;
+  const lv=S.skillLv[k]||1;const e=skillEff(sk,lv);
+  const cd=S.skillCd[k]||0;const total=e.cd*mods().cd;
+  const f=document.querySelector('#tabSkills [data-cdf="'+k+'"]');
+  if(f)f.style.width=Math.round((1-cd/total)*100)+'%';
+  const t=document.querySelector('#tabSkills [data-cdt="'+k+'"]');
+  if(t){const txt=cd>0.05?cd.toFixed(1)+'s':'READY';if(t.textContent!==txt)t.textContent=txt}
+  const b=document.querySelector('#tabSkills [data-up="'+k+'"]');
+  if(b){const gold=skillGoldCost(sk,lv);const ore=skillOreCost(lv);
+   const ok=S.gold>=gold&&(!ore||(S.ores[ore.type]||0)>=ore.count);
+   if(b.disabled===ok)b.disabled=!ok}});
+ document.querySelectorAll('#tabSkills [data-ore]').forEach(function(el){
+  const v=S.ores[el.dataset.ore]||0;const txt=fmt(v);
+  if(el.textContent!==txt){el.textContent=txt;el.classList.toggle('zero',!v)}})}
+function renderStats(){
+ const box=$('tabStats');if(!box)return;
+ const m=mods();
+ const line=function(k,v){return'<div class="stat-line"><span>'+k+'</span><b>'+v+'</b></div>'};
+ let gearPow=0;for(const s in S.gear)if(S.gear[s])gearPow+=S.gear[s].power;
+ let passives='';
+ chain().slice(1).forEach(function(n){
+  passives+='<div class="passive-box"><div class="pt">CLASS · '+(n.name||'').toUpperCase()+' ('+n.tag+')</div><div class="pv">'+n.passive+'</div></div>'});
+ if(S.titles>0)passives+='<div class="passive-box"><div class="pt">TITLE</div><div class="pv">'+TITLES[Math.min(S.titles,TITLES.length)-1]+' — +'+(2*Math.min(S.titles,TITLES.length))+'% all gains</div></div>';
+ let rigs='';
+ if(S.rig.siege)rigs+=line('Siege Kit','Mk'+SIEGE_ROMAN[S.rig.siege.tier-1]+' · '+Math.ceil(S.rig.siege.dur)+'s durability'+(S.rigOn.siege?' · EQUIPPED':''));
+ if(S.rig.mau){const T=MAU_TYPES[S.rig.mau.type];rigs+=line('MAU Key',T.name+' · T'+S.rig.mau.tier+' · '+Math.ceil(S.rig.mau.dur)+' dur'+(S.rigOn.mau?' · RIDING':''))}
+ if(S.rig.vessel)rigs+=line('Animus Vessel','Mk'+SIEGE_ROMAN[S.rig.vessel.tier-1]+' · '+fmt(S.rig.vessel.hp)+' / '+fmt(vesselMax(S.rig.vessel.tier))+' HP');
+ box.innerHTML=
+  line('ATK (effective)',fmt(atkEff(m)))+
+  line('DEF (effective)',fmt(defEff(m)))+
+  line('Max HP',fmt(S.maxHp))+
+  line('SPD (turn speed)',S.spd)+
+  line('CRIT / CRIT DMG',S.crit.toFixed(1)+'% / ×'+S.critDmg.toFixed(2))+
+  line('Dodge chance',(m.dodge*100+(S.equipDodge||0)).toFixed(1)+'%')+
+  line('Turn interval',(100/pTurnRate()).toFixed(2)+'s')+
+  line('Gold bonus','×'+(1+m.gold).toFixed(2))+
+  line('EXP bonus','×'+(1+m.exp).toFixed(2))+
+  line('Mining time',S.miningDur.toFixed(2)+'s')+
+  line('Drop rate',Math.round(5*(1+m.loot))+'% per kill')+
+  line('Offline efficiency',Math.round(m.offline*100)+'%')+
+  line('Gear power (total)',gearPow)+
+  line('Equipment drops found',fmt(S.stats.drops)+' · best PWR '+fmt(S.stats.bestPow))+
+  line('Inventory',S.inv.length+' / '+S.invCap+' gear slots')+
+  line('Items salvaged',fmt(S.stats.salvaged)+' · +'+fmt(S.salvGold)+' Gold lifetime')+
+  line('Lifetime gold',fmt(S.stats.goldEarned))+
+  line('Kills',fmt(S.stats.kills))+
+  line('Ores mined',fmt(S.stats.oresMined))+
+  line('Chip Wars (won/fought)',S.stats.wins+' / '+S.stats.wars)+
+  line('Deaths',S.stats.deaths)+
+  rigs+passives+
+  '<div class="danger-zone"><span class="dz-t">DANGER ZONE</span><button class="danger-btn" id="wipeBtn">WIPE SAVE</button></div>';
+ $('wipeBtn').onclick=resetGame}
+function durBar(cur,max,color){
+ const pct=clamp(cur/max*100,0,100);
+ return'<div class="rig-dur"><div class="rig-dur-f" style="width:'+pct+'%;background:'+color+'"></div></div>'
+  +'<div class="rig-dur-t mono">'+Math.ceil(cur)+' / '+max+' DUR'+(cur<=0?' · <b style="color:var(--dmg)">DESTROYED</b>':'')+'</div>'}
+function shopRigsHTML(){
+ let h='<div class="shop-head" style="margin-top:16px"><span class="sh-k">BLACK MARKET — RACE RIGS</span><span class="shop-bal">🪙 '+fmt(S.gold)+'</span></div>';
+ let any=false;
+ if(kitUnlocked()){
+  any=true;
+  const k=S.rig.siege;const on=!!(S.rigOn&&S.rigOn.siege);
+  const cur=k&&k.dur>0?k.tier:0;const nt=cur+1;const T=nt<=3?SIEGE_TIERS[nt-1]:null;
+  h+='<div class="rig-card"><div class="rig-top"><span class="rig-ico">🔧</span><span class="rig-nm">SIEGE KIT'+(k?' Mk'+SIEGE_ROMAN[k.tier-1]:'')+'</span><span class="rig-tag">ACC · GUNNER</span></div>'
+   +'<div class="rig-ds">Shoulder-mounted launcher rig. While equipped it overrides weapon skills with 3 launcher skills · +DMG & +attack speed per Mk. Wears when struck or casting.</div>'
+   +(k?durBar(k.dur,k.maxDur,'linear-gradient(90deg,#c06a2a,#ff9a3d)'):'<div class="rig-dur-t mono">NOT OWNED</div>')
+   +'<div class="rig-btns">'
+   +(T?'<button class="si-buy" data-rig="buy-siege" '+((S.level>=T.lv&&S.gold>=T.cost)?'':'disabled')+'>BUY Mk'+SIEGE_ROMAN[nt-1]+(S.level<T.lv?' · Lv'+T.lv:'')+' · '+fmt(T.cost)+' 🪙</button>':'<button class="si-buy" disabled>MAX MK III</button>')
+   +(k&&k.dur<k.maxDur?'<button class="si-buy" data-rig="repair-siege" '+(S.gold>=Math.round(SIEGE_TIERS[k.tier-1].cost*0.15)?'':'disabled')+'>REPAIR '+fmt(Math.round(SIEGE_TIERS[k.tier-1].cost*0.15))+' 🪙</button>':'')
+   +(k&&k.dur>0?'<button class="si-buy" data-rig="toggle-siege">'+(on?'STOW':'EQUIP')+'</button>':'')
+   +'</div></div>'}
+ if(mauUnlocked()){
+  any=true;
+  for(const type in MAU_TYPES){
+   const T=MAU_TYPES[type];const k=(S.rig.mau&&S.rig.mau.type===type)?S.rig.mau:null;
+   const on=!!(S.rigOn&&S.rigOn.mau&&k);
+   const parts=T.parts;const mult=k?Math.pow(T.perTier,k.tier-1):1;
+   const aLvl=k&&k.tier<5?MAU_TIER_LV[k.tier]:null;const aCost=k&&k.tier<5?MAU_TIER_COST[k.tier]:null;
+   h+='<div class="rig-card"><div class="rig-top"><span class="rig-ico">'+T.ico+'</span><span class="rig-nm">'+T.name+' KEY'+(k?' · T'+k.tier:'')+'</span><span class="rig-tag">'+T.tag+'</span></div>'
+    +'<div class="rig-ds">'+T.desc+'</div>'
+    +'<div class="rig-parts mono">ARMOR +'+Math.round(parts.armor.def*mult)+' DEF · +'+Math.round(parts.armor.hp*mult)+' HP&nbsp;&nbsp;WEAPON +'+Math.round(parts.weapon.atk*mult)+' ATK&nbsp;&nbsp;BOOSTER +'+Math.round(parts.booster.spd*mult)+' SPD</div>'
+    +(k?durBar(k.dur,k.maxDur,'linear-gradient(90deg,#1e6fb8,#54c8ff)'):'<div class="rig-dur-t mono">NOT OWNED</div>')
+    +'<div class="rig-btns">'
+    +(!k?'<button class="si-buy" data-rig="buy-mau-'+type+'" '+((S.level>=30&&S.gold>=T.cost)?'':'disabled')+'>BUY KEY'+(S.level<30?' · Lv30':'')+' · '+fmt(T.cost)+' 🪙</button>':'')
+    +(k&&k.tier<5?'<button class="si-buy" data-rig="upgrade-mau" '+((S.level>=aLvl&&S.gold>=aCost)?'':'disabled')+'>UPGRADE T'+(k.tier+1)+(S.level<aLvl?' · Lv'+aLvl:'')+' · '+fmt(aCost)+' 🪙</button>':'')
+    +(k&&k.tier>=5?'<button class="si-buy" disabled>MAX T5</button>':'')
+    +(k&&k.dur<k.maxDur?'<button class="si-buy" data-rig="repair-mau" '+(S.gold>=Math.round(3600*Math.pow(1.9,k.tier-1))?'':'disabled')+'>REPAIR '+fmt(Math.round(3600*Math.pow(1.9,k.tier-1)))+' 🪙</button>':'')
+    +(k&&k.dur>0?'<button class="si-buy" data-rig="toggle-mau">'+(on?'DOCK':'RIDE')+'</button>':'')
+    +'</div></div>'}}
+ if(S.race==='cora'&&mods().summon){
+  any=true;
+  const v=S.rig.vessel;const cur=v?v.tier:0;const nt=cur+1;const T=nt<=3?VESSEL_TIERS[nt-1]:null;
+  h+='<div class="rig-card"><div class="rig-top"><span class="rig-ico">🌑</span><span class="rig-nm">ANIMUS VESSEL'+(v?' Mk'+SIEGE_ROMAN[v.tier-1]:'')+'</span><span class="rig-tag">CORA · SUMMONER</span></div>'
+   +'<div class="rig-ds">Consecrates a vessel so your bound Animus fights beside you — attacking on its own timer and absorbing enemy blows. Higher Mk = more HP & damage.'+(S.animus?'':' <b style="color:var(--gold)">Bind an Animus first.</b>')+'</div>'
+   +(v?durBar(v.hp,vesselMax(v.tier),'linear-gradient(90deg,#2a8a5a,#44ff88)'):'<div class="rig-dur-t mono">NOT CONSECRATED</div>')
+   +'<div class="rig-btns">'
+   +(T?'<button class="si-buy" data-rig="buy-vessel" '+((S.level>=T.lv&&S.gold>=T.cost)?'':'disabled')+'>BUY Mk'+SIEGE_ROMAN[nt-1]+(S.level<T.lv?' · Lv'+T.lv:'')+' · '+fmt(T.cost)+' 🪙</button>':'<button class="si-buy" disabled>MAX MK III</button>')
+   +'</div></div>'}
+ if(!any)h+='<div class="rig-teaser">No rigs available to your class.<br><span class="mono" style="font-size:9.5px;color:var(--dim)">ACC GUNNER → Siege Kit · BELLATO ARMOR RAIDER → MAU Keys · CORA SUMMONER → Animus Vessel</span></div>';
+ return h}
+function renderShop(){
+ const box=$('tabShop');if(!box)return;
+ const rigSig=JSON.stringify(S.rig)+'|'+JSON.stringify(S.rigOn)+'|'+S.level;
+ const sig=S.chipPoints+'#'+SHOP_ITEMS.map(function(i){return S.shop[i.id]||0}).join(',')+'#'+Math.floor(S.gold/50)+'#'+rigSig;
+ if(sig===RT.shopSig)return;
+ RT.shopSig=sig;
+ let html='<div class="shop-head"><span class="sh-k">PERMANENT MULTIPLIERS</span><span class="shop-bal">💠 '+fmt(S.chipPoints)+'</span></div><div class="shop-grid">';
+ SHOP_ITEMS.forEach(function(item){
+  const lvl=S.shop[item.id]||0;const maxed=lvl>=item.max;
+  const cost=shopCost(item,lvl);const ok=S.chipPoints>=cost;
+  let extra='';
+  if(item.id==='title'&&lvl>0)extra=' <span style="color:var(--gold);font-size:9.5px">"'+TITLES[lvl-1]+'"</span>';
+  html+='<div class="shop-item'+(maxed?' maxed':'')+'">'
+   +'<div class="si-top"><span class="si-ico">'+item.icon+'</span><span class="si-nm">'+item.name+extra+'</span><span class="si-lv">Lv'+lvl+'/'+item.max+'</span></div>'
+   +'<div class="si-ds">'+item.desc+'</div>'
+   +(maxed?'<button class="si-buy" disabled>MAXED OUT</button>'
+     :'<button class="si-buy" data-buy="'+item.id+'" '+(ok?'':'disabled')+'>'+(ok?'BUY':'NEED')+' · '+fmt(cost)+' 💠</button>')
+   +'</div>'});
+ html+='</div><div style="margin-top:10px;font-size:10.5px;color:var(--dim);font-family:var(--font-m)">Earn 💠 Chip Points by winning Chip Wars every 10 minutes.</div>';
+ html+=shopRigsHTML();
+ box.innerHTML=html;
+ box.querySelectorAll('[data-buy]').forEach(function(b){b.onclick=function(){buyShop(b.dataset.buy)}});
+ box.querySelectorAll('[data-rig]').forEach(function(b){b.onclick=function(){rigAction(b.dataset.rig)}})}
+function renderLog(){
+ const box=$('tabLog');if(!box)return;
+ box.innerHTML='<div id="logList">'+S.log.map(function(e){return'<div class="log-e '+e.cls+'"><span class="lt">'+e.t+'</span>'+e.msg+'</div>'}).join('')+'</div>';
+ const sl=$('stageLog');
+ if(sl)sl.innerHTML=S.log.slice(0,4).map(function(e){return'<div class="sl '+e.cls+'"><span class="lt">'+e.t+'</span>'+e.msg+'</div>'}).join('')}
+function renderSkillHud(){
+ const box=$('stSkills');if(!box||!S)return;
+ const archId=arch();
+ const sig=archId+'#'+S.level;
+ if(sig!==RT.hudSig){
+  RT.hudSig=sig;RT.hudTxt=[null,null,null];
+  box.innerHTML=SKILLS[archId].active.map(function(sk,i){
+   const un=S.level>=sk.lv;
+   return'<div class="hud-skill'+(un?'':' locked')+'" id="hudSk'+i+'" title="'+sk.name+(un?'':' · unlocks at Lv'+sk.lv)+'">'
+    +'<div class="hs-cd" id="hudCd'+i+'"></div>'
+    +'<span class="hs-ico">'+(un?sk.icon:'🔒')+'</span>'
+    +'<span class="hs-t mono" id="hudT'+i+'">'+(un?'':sk.lv)+'</span></div>'}).join('')}
+ const m=mods();
+ SKILLS[archId].active.forEach(function(sk,i){
+  if(S.level<sk.lv)return;
+  const total=skillEff(sk,S.skillLv[i]||1).cd*m.cd;
+  const cd=S.skillCd[i]||0;
+  const cdEl=$('hudCd'+i);
+  if(cdEl)cdEl.style.setProperty('--p',(total>0?clamp(cd/total,0,1):0).toFixed(3));
+  const tEl=$('hudT'+i);
+  const txt=cd>0.05?cd.toFixed(1):'RDY';
+  if(tEl&&RT.hudTxt[i]!==txt){RT.hudTxt[i]=txt;tEl.textContent=txt}
+  const chip=$('hudSk'+i);
+  if(chip)chip.classList.toggle('ready',cd<=0.05)})}
+function renderWeaponHud(){
+ const box=$('stWSkills');if(!box||!S)return;
+ const rig=activeRig();
+ const w=rig?null:S.gear.weapon;
+ const wt=w&&w.wtype?w.wtype:null;
+ const wr=w?w.r:0;
+ const unlocked=rig?3:(wt?weapSkillsUnlocked(wr):0);
+ const skills=rig?rig.skills:(wt?WEAP_SKILLS[wt]:null);
+ const lbl=$('rigLabel');
+ if(lbl){const t=rig?rig.label:'WEAPON KIT';if(lbl.textContent!==t)lbl.textContent=t}
+ const sig=rig?('rig:'+rig.kind+':'+rig.tier):((wt||'none')+'|'+(w?w.tier:0)+'|'+wr+'|'+arch());
+ if(sig!==RT.whudSig){
+  RT.whudSig=sig;RT.whudTxt=[null,null,null];
+  if(!skills){box.innerHTML='';return}
+  box.innerHTML=skills.map(function(sk,i){
+   const lk=i>=unlocked;
+   const req=i===1?'UNIQUE+ weapon':'LEGENDARY weapon';
+   const title=lk?'🔒 '+req+' unlocks this skill'
+    :rig?sk.n+' · '+rig.label+' · all rig skills unlocked'
+    :weapSkillName(wt,i,w.tier)+' · '+WEAPONS[wt].label+' kit';
+   return'<div class="hud-wskill'+(lk?' locked':'')+'" id="whud'+i+'" title="'+title+'">'
+    +'<div class="hs-cd" id="whudCd'+i+'"></div>'
+    +'<span class="hs-ico">'+(lk?'🔒':sk.ico)+'</span>'
+    +'<span class="hs-t mono" id="whudT'+i+'"></span></div>'}).join('')}
+ if(!skills)return;
+ const m=mods();
+ for(let i=0;i<3;i++){
+  const chip=$('whud'+i),cdEl=$('whudCd'+i),tEl=$('whudT'+i);
+  if(i>=unlocked){
+   if(cdEl)cdEl.style.setProperty('--p','1');
+   if(tEl&&RT.whudTxt[i]!==''){RT.whudTxt[i]='';tEl.textContent=''}
+   if(chip)chip.classList.remove('ready');
+   continue}
+  const e=rig?rigSkillEff(rig,i):weapSkillEff(wt,i,w.tier);
+  const cds=rig?S.rigCd:S.wskCd;
+  const cd=(cds&&cds[i])||0;
+  if(cdEl)cdEl.style.setProperty('--p',(e.cd>0?clamp(cd/(e.cd*m.cd),0,1):0).toFixed(3));
+  const txt=cd>0.05?cd.toFixed(1):'RDY';
+  if(tEl&&RT.whudTxt[i]!==txt){RT.whudTxt[i]=txt;tEl.textContent=txt}
+  if(chip)chip.classList.toggle('ready',cd<=0.05)}}
+function renderWar(){
+ const b=warBoss;if(!b)return;
+ $('warBossFill').style.width=clamp(b.hp/b.maxHp*100,0,100)+'%';
+ $('warBossHp').textContent=fmt(Math.max(0,b.hp))+' / '+fmt(b.maxHp);
+ $('warTimeFill').style.width=clamp(b.t/WAR.duration*100,0,100)+'%';
+ $('warClock').textContent=Math.max(0,b.t).toFixed(1);
+ const elapsed=WAR.duration-Math.max(0,b.t);
+ $('warDps').textContent=elapsed>1?fmt(b.dealt/elapsed):'0';
+ $('wpgFill').style.width=clamp(RT.wpg||0,0,100)+'%';
+ $('wegFill').style.width=clamp(RT.weg||0,0,100)+'%'}
+function render(){
+ if(!S)return;
+ const m=mods();
+ // top bar
+ $('tbIcon').textContent=RACES[S.race].icon;
+ $('tbName').textContent=S.name;
+ const ttl=$('tbTitle');
+ if(S.titles>0){ttl.classList.remove('hidden');ttl.textContent='« '+TITLES[Math.min(S.titles,TITLES.length)-1]+' »'}
+ else ttl.classList.add('hidden');
+ $('tbLv').textContent=S.level;
+ const need=expNeed(S.level);
+ $('expFill').style.width=clamp(S.exp/need*100,0,100)+'%';
+ $('expText').textContent=fmt(S.exp)+' / '+fmt(need)+' XP';
+ $('goldVal').textContent=fmt(S.gold);
+ $('cpVal').textContent=fmt(S.chipPoints);
+ $('warTime').textContent=fmtTime(S.chipTimer);
+ $('warChip').classList.toggle('hot',S.chipTimer<60&&!inWar);
+ const seg=$('speedSeg');
+ if(seg){
+  const active=RT.paused?'p':String(RT.speedMult||1);
+  [...seg.children].forEach(function(b){
+   b.classList.toggle('on',b.dataset.sp===active);
+   b.classList.toggle('paused',!!RT.paused&&b.dataset.sp==='p')})}
+ const pc=$('stPaused');if(pc)pc.classList.toggle('hidden',!RT.paused);
+ // character card
+ const cc=currentClass();
+ $('avatar').textContent=RACES[S.race].icon;
+ $('avatarSub').textContent=cc.icon;
+ $('tierStars').textContent=S.adv2?'★★':S.adv1?'★':'';
+ $('className').textContent=className();
+ $('ccRace').textContent=RACES[S.race].name.toUpperCase()+' · '+BASE_CLASSES[S.race][S.baseClass].name.toUpperCase();
+ $('ccPassive').textContent=S.adv2||S.adv1?cc.passive:'Base class — reach Lv30 to specialize';
+ const hpPct=clamp(S.hp/S.maxHp*100,0,100);
+ $('hpFill').style.width=hpPct+'%';
+ $('hpText').textContent=fmt(S.hp)+' / '+fmt(S.maxHp)+(S.dead?' — REBOOTING':'');
+ $('hpBar').classList.toggle('low',hpPct<30);
+ $('stAtk').textContent=fmt(atkEff(m));
+ $('stDef').textContent=fmt(defEff(m));
+ $('stSpd').textContent=S.spd;
+ $('stCrit').textContent=S.crit.toFixed(1)+'%';
+ // task label + progress
+ const fighting=S.task==='hunt'&&!S.dead;
+ const tmap={hunt:['🗡','HUNT'],mine:['⛏','MINE'],rest:['💤','REST'],mau:['🤖','MAU SORTIE'],summon:['🌑','SUMMON']};
+ const ti=tmap[S.task]||tmap.hunt;
+ $('taskLbl').textContent=ti[0]+' '+ti[1]+(S.dead?' — REBOOT':'');
+ let tp=0;
+ if(S.task==='hunt')tp=RT.pg||0;
+ else if(S.task==='mine')tp=clamp((RT.mineAcc||0)/S.miningDur*100,0,100);
+ else if(S.task==='rest')tp=hpPct;
+ else if(S.task==='mau')tp=clamp(S.fuel/fuelMax(m)*100,0,100);
+ else if(S.task==='summon')tp=clamp((RT.mineAcc||0)/3*100,0,100);
+ $('taskFill').style.width=tp+'%';
+ // stage
+ $('fYouName').textContent=S.name+' · LV'+S.level;
+ $('fYouHp').style.width=hpPct+'%';
+ const foe=$('fFoe');
+ foe.classList.toggle('standby',!fighting);
+ if(S.mob){
+  const mr=MOB_RANKS[S.mob.rank||0];
+  $('fFoeName').textContent=S.mob.name;
+  const chip=$('fFoeRank');
+  if(S.mob.rank){chip.classList.remove('hidden');chip.textContent=mr.label}
+  else chip.classList.add('hidden');
+  $('fFoeTag').textContent=(S.mob.rank?mr.tag+mr.label+' · ':'')+'ATK '+fmt(S.mob.atk)+' · DEF '+fmt(S.mob.def)+' · SPD '+S.mob.spd;
+  $('mobFill').style.width=clamp(S.mob.hp/S.mob.maxHp*100,0,100)+'%';
+  $('mobHpText').textContent=fmt(Math.max(0,S.mob.hp))+' / '+fmt(S.mob.maxHp);
+  $('pgFill').style.width=clamp(RT.pg||0,0,100)+'%';
+  $('egFill').style.width=clamp(RT.eg||0,0,100)+'%';
+  const heavyNext=S.mob.turnN%3===2;
+  $('telegraph').classList.toggle('hidden',!(fighting&&heavyNext));
+  foe.classList.toggle('charging',fighting&&heavyNext);
+  const vs=$('stVs');
+  vs.textContent=fighting?'VS':({mine:'⛏',rest:'💤',mau:'🤖',summon:'🌑'})[S.task]||'—';
+  vs.classList.toggle('hot',fighting&&heavyNext);
+  $('turnNote').innerHTML=fighting
+   ?(heavyNext?'⚠ INCOMING — next enemy turn is a <b>HEAVY BLOW ×1.5</b>':'TURN-BASED ENGAGEMENT — gauges fill by SPD · every 3rd enemy turn is a <b>HEAVY BLOW ×1.5</b>')
+   :'COMBAT PAUSED — '+({mine:'mining operation in progress',rest:'unit under repair',mau:'MAU sortie burning fuel',summon:'summon working the field'})[S.task]||''}
+ // non-combat scene overlay
+ const sc=$('stScene');
+ if(S.task!=='hunt'&&!S.dead){
+  sc.classList.remove('hidden');
+  const smap={mine:['⛏️','MINING',(RT.mineAcc||0)/S.miningDur*100,'next ore in '+Math.max(0,S.miningDur-(RT.mineAcc||0)).toFixed(1)+'s'],
+   rest:['💤','RESTING',hpPct,'HP '+fmt(S.hp)+' / '+fmt(S.maxHp)],
+   mau:['🤖','MAU SORTIE',S.fuel/fuelMax(m)*100,'fuel '+Math.floor(S.fuel)+' / '+fuelMax(m)],
+   summon:['🌑','SUMMON · '+S.summonMode.toUpperCase(),(RT.mineAcc||0)/3*100,(S.animus&&ANIMI[S.animus]?ANIMI[S.animus].name+' ':'')+(S.summonMode==='hunt'?'hunting':'mining')]};
+  const s=smap[S.task]||smap.rest;
+  $('scIcon').textContent=s[0];$('scLabel').textContent=s[1];
+  $('scFill').style.width=clamp(s[2],0,100)+'%';
+  $('scSub').textContent=s[3]}
+ else sc.classList.add('hidden');
+ // bound Animus companion
+ const asp=$('spAnimus');
+ if(asp){
+  const hasAnimus=!!(S.animus&&ANIMI[S.animus]&&mods().summon);
+  asp.classList.toggle('hidden',!hasAnimus||inWar);
+  if(hasAnimus){
+   asp.classList.toggle('working',S.task==='summon');
+   if(RT.animusId!==S.animus){RT.animusId=S.animus;asp.innerHTML=animusSVG(S.animus);asp.title='Bound Animus — '+ANIMI[S.animus].name+' · '+ANIMI[S.animus].tag}}}
+ // vessel HP bar
+ const vb=$('vesBar');
+ if(vb){
+  const ves=S.rig&&S.rig.vessel;
+  vb.classList.toggle('hidden',!ves||inWar);
+  if(ves){$('vesFill').style.width=clamp(ves.hp/vesselMax(ves.tier)*100,0,100)+'%';
+   vb.title='Animus Vessel — '+fmt(ves.hp)+' / '+fmt(vesselMax(ves.tier))+' HP'}}
+ // siege kit chip
+ const kc=$('stKit');
+ if(kc){
+  const un=kitUnlocked();
+  kc.classList.toggle('hidden',!un||inWar);
+  if(un){
+   const k=S.rig.siege;
+   let state,txt,pct;
+   if(!k||k.dur<=0){state='cool';txt='NONE — SHOP';pct=0}
+   else if(S.rigOn.siege){state='active';txt=Math.ceil(k.dur)+'s';pct=k.dur/k.maxDur*100}
+   else{state='ready';txt='STOWED';pct=k.dur/k.maxDur*100}
+   if(RT.kitState!==state){RT.kitState=state;kc.className='st-kit mono '+state+(kc.classList.contains('hidden')?' hidden':'')}
+   if(RT.kitTxt!==txt){RT.kitTxt=txt;$('kitTxt').textContent=txt}
+   $('kitFill').style.width=clamp(pct,0,100)+'%'}}
+ renderPlayerModel();
+ renderWeapon();
+ renderSkillHud();
+ renderWeaponHud();
+ renderLog();
+ if(inWar&&warBoss)renderWar()}
+// ═══ CONFIRM · SETTINGS · SPEED ═══
+function openConfirm(title,body,cb){
+ $('cfTitle').textContent=title;$('cfBody').textContent=body;
+ confirmCb=cb;$('confirmModal').classList.remove('hidden')}
+function resetGame(){
+ openConfirm('WIPE COMMANDER?','This permanently deletes your save, including Chip Points, gear and class progress. There is no undo.',doWipe)}
+function syncSettings(){
+ const sw=$('setMotion');if(sw)sw.setAttribute('aria-pressed',(S.settings&&S.settings.reduceMotion)?'true':'false');
+ const ss=$('setSound');if(ss)ss.setAttribute('aria-pressed',(!S.settings||S.settings.sound!==false)?'true':'false')}
+function applyMotion(){
+ document.body.classList.toggle('nomotion',!!(S.settings&&S.settings.reduceMotion));
+ syncSettings()}
+function setSpeed(sp){
+ if(!S)return;
+ if(sp==='p')RT.paused=!RT.paused;
+ else{RT.speedMult=+sp;RT.paused=false;S.settings.speed=+sp}
+ SFX.play('ui');render()}
+// ═══ BINDINGS · LOOP · BOOT ═══
+function bindGame(){
+ $('deployBtn').onclick=deploy;
+ $('gearBtn').onclick=function(){$('settingsModal').classList.remove('hidden');syncSettings();SFX.play('ui')};
+ $('setSave').onclick=function(){save();log('Progress saved.','good');SFX.play('buy')};
+ $('setClose').onclick=function(){$('settingsModal').classList.add('hidden')};
+ $('setSound').onclick=function(){S.settings.sound=(S.settings.sound===false);syncSettings();save();if(S.settings.sound)SFX.play('buy')};
+ $('setMotion').onclick=function(){S.settings.reduceMotion=!S.settings.reduceMotion;applyMotion();save()};
+ $('setNew').onclick=function(){$('settingsModal').classList.add('hidden');
+  openConfirm('RETIRE THIS COMMANDER?','Wipes the save completely — level, gear, inventory and Chip Points — then returns you to race & class selection.',doWipe)};
+ $('offClose').onclick=function(){$('offlineModal').classList.add('hidden');SFX.play('ui')};
+ $('advConfirm').onclick=confirmAdv;
+ $('animusConfirm').onclick=bindAnimus;
+ $('stKit').onclick=toggleSiege;
+ if($('speedSeg'))[...$('speedSeg').children].forEach(function(b){b.onclick=function(){setSpeed(b.dataset.sp)}});
+ window.addEventListener('pointerdown',function(){SFX.unlock()});
+ window.addEventListener('keydown',function(){SFX.unlock()});
+ window.addEventListener('keydown',function(e){
+  if(!S||!$('create').classList.contains('hidden'))return;
+  if(/INPUT|TEXTAREA|SELECT/.test((e.target&&e.target.tagName)||''))return;
+  if(e.code==='Space'){e.preventDefault();setSpeed('p')}
+  else if(e.key==='1')setSpeed('1');
+  else if(e.key==='2')setSpeed('2')});
+ window.addEventListener('beforeunload',function(){save()});
+ setInterval(save,15000)}
+function startLoop(){
+ setInterval(function(){
+  if(!S)return;
+  if(RT.paused){render();return}
+  tickN++;
+  const dt=0.1*(RT.speedMult||1);
+  const m=mods();
+  tick(dt,m);
+  if(inWar&&warBoss)warTick(dt,m);
+  render();
+  if(tickN%5===0)heavyRender();
+  if(tickN%10===0)refreshZoneLocks()},100)}
+function boot(){
+ buildCreation();
+ const saved=load();
+ if(saved){S=saved;enterGame(true)}
+ else{$('create').classList.remove('hidden')}}
+window.addEventListener('error',function(e){
+ const box=$('bootErr');
+ if(box&&!box.textContent)box.textContent='⚠ '+((e&&e.message)||'unknown error')+' — '+(e.filename||'')+':'+(e.lineno||'')});
+bindGame();
+startLoop();
+boot();
 </script>
 </body>
 </html>
