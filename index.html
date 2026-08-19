@@ -2913,6 +2913,8 @@ function bindGame(){
  $('setNew').onclick=function(){$('settingsModal').classList.add('hidden');
   openConfirm('RETIRE THIS COMMANDER?','Wipes the save completely — level, gear, inventory and Chip Points — then returns you to race & class selection.',doWipe)};
  $('offClose').onclick=function(){$('offlineModal').classList.add('hidden');SFX.play('ui')};
+ $('cfYes').onclick=function(){$('confirmModal').classList.add('hidden');const cb=confirmCb;confirmCb=null;SFX.play('ui');if(cb)cb()};
+ $('cfNo').onclick=function(){$('confirmModal').classList.add('hidden');confirmCb=null;SFX.play('ui')};
  $('advConfirm').onclick=confirmAdv;
  $('animusConfirm').onclick=bindAnimus;
  $('stKit').onclick=toggleSiege;
