@@ -2273,8 +2273,10 @@ function vesselAttack(m){
 function die(m){
  S.hp=0;S.dead=true;S.deadT=10;S.stats.deaths++;
  const lost=Math.floor(S.gold*0.05);S.gold-=lost;
- log('☠ DEFEATED — rebooting (−'+fmt(lost)+' Gold).','bad');
+ log('☠ DEFEATED — rebooting (−'+fmt(lost)+' Gold). Enemy restored to full HP.','bad');
  SFX.play('dead');
+ if(S.mob){S.mob.hp=S.mob.maxHp;S.mob.turnN=0;S.mob.slowT=0;S.mob.dotT=0;S.mob.dotDps=0}
+ RT.pg=60;RT.eg=0;
  const sp=$('spYou');if(sp){sp.classList.remove('hit','lunge-r');sp.classList.add('ko')}}
 function rigDestroyed(kind){
  if(kind==='siege'){S.rigOn.siege=false;log('🔧 Siege kit DESTROYED — buy a replacement at the Black Market.','bad')}
