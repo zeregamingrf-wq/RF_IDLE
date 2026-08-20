@@ -1437,9 +1437,7 @@ function shopCost(item,lvl){if(item.fixed)return item.base;return Math.round(ite
 
 const TASKS=[
  {id:'hunt',icon:'🗡️',label:'HUNT',hint:'Turn-based combat · Gold + EXP + loot drops'},
- {id:'rest',icon:'💤',label:'REST',hint:'Regenerate HP'},
- {id:'mau',icon:'🤖',label:'MAU',hint:'Armor Raider sortie · burns fuel · fat loot',need:'mau'},
- {id:'summon',icon:'🌑',label:'SUMMON',hint:"Summoner's bound Animus · auto hunt/mine",needSummon:true}];
+ {id:'rest',icon:'💤',label:'REST',hint:'Regenerate HP'}];
 const TABS=[['equip','EQUIP'],['salv','INVENTORY'],['skills','SKILLS'],['stats','STATS'],['log','LOG'],['shop','SHOP']];
 const WAR={cycle:600,duration:60};
 const WAR_BOSSES=['Accretia Siege Golem','Bellato MAU Titan','Cora Fallen Avatar','Chip Guardian Prime','Ore Devourer King','Patriarch Warlord','Void Chip Harbinger','THE UNMAKER'];
@@ -2642,12 +2640,7 @@ function buildTasks(){
  TASKS.forEach(function(t){
   const el=document.createElement('button');
   el.className='task-btn';el.dataset.task=t.id;el.title=t.hint;
-  let locked=false;
-  if(t.need==='mau'&&!mauUnlocked()){locked=true;el.title='Bellato · Armor Raider class (Lv30)'}
-  if(t.needSummon&&!mods().summon){locked=true;el.title='Cora · Summoner class (Lv30)'}
-  if(locked)el.classList.add('locked');
-  el.innerHTML='<span class="ti">'+t.icon+'</span><span class="tn">'+t.label+(locked?' 🔒':'')+'</span>'
-   +(t.id==='mine'?'<span class="tkt mono" id="mineTkt">🎟️ 0:00</span>':'');
+  el.innerHTML='<span class="ti">'+t.icon+'</span><span class="tn">'+t.label+'</span>';
   el.onclick=function(){setTask(t.id)};
   grid.appendChild(el)});
  renderTasks()}
