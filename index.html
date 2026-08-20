@@ -229,6 +229,10 @@ body.nomotion .st-mist{animation:none}
 #stage.shakeL{animation:shakeL .36s linear}
 @keyframes shakeS{0%,100%{transform:none}25%{transform:translate(2px,-2px)}50%{transform:translate(-3px,1px)}75%{transform:translate(2px,1px)}}
 @keyframes shakeL{0%,100%{transform:none}15%{transform:translate(5px,-4px) rotate(.35deg)}30%{transform:translate(-5px,3px)}45%{transform:translate(4px,4px) rotate(-.35deg)}60%{transform:translate(-4px,-3px)}80%{transform:translate(2px,2px)}}
+/* mining shift — the stage descends into the lamp-lit mine */
+.stage.mine-mode .st-grade{background:linear-gradient(180deg,rgba(232,178,92,.20) 0%,rgba(150,96,38,.12) 42%,rgba(8,7,6,.66) 100%)}
+.stage.mine-mode .fighter{opacity:.3;filter:grayscale(.45)}
+.stage.mine-mode{box-shadow:inset 0 0 60px -18px rgba(232,178,92,.35)}
 /* task scene overlay (mining / rest / mau / summon) */
 .st-scene{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
   background:rgba(8,8,10,.62);backdrop-filter:blur(2px);animation:riseIn .3s both}
@@ -1773,6 +1777,7 @@ function enterGame(withOffline){
  document.documentElement.style.setProperty('--accent',RACES[S.race].color);
  $('create').classList.add('hidden');$('game').classList.remove('hidden');
  buildTasks();buildZones();buildTabs();setTab('equip');buildStage();bindGame();
+ if(S.task==='mine')setStageMining(true);
  RT.speedMult=(S.settings&&S.settings.speed)||1;RT.paused=false;
  refresh();
  if(!S.mob)spawnMob();
@@ -2008,7 +2013,10 @@ function setTask(id){
   log('🎟️ No mining time left — buy a Mining Ticket at the SHOP (50 💠 for 20:00).','warn');
   SFX.play('deny');setTab('shop');return}
  if(S.task===id)return;
+ const fromMine=S.task==='mine';
  S.task=id;RT.mineAcc=0;RT.pg=60;RT.eg=0;
+ if(id==='mine')setStageMining(true);
+ else if(fromMine){setStageMining(false);spawnMob(300,true);log('⚔ Back on the front — a fresh foe emerges at full HP.','warn')}
  SFX.play(id==='summon'?'summon':'task');
  renderTasks();render();save()}
 function gotoZone(i){
@@ -2036,6 +2044,7 @@ function refreshZoneLocks(){
  if($('zoneNow').textContent!==String(S.zone+1))$('zoneNow').textContent=S.zone+1}
 function setStageZone(){
  const st=$('stage');if(!st)return;
+ if(RT.miningBg)return;
  st.style.setProperty('--zc',ZONE_COLOR[S.zone]||'#e0b070');
  const url=ZONE_BG[S.zone];
  if(RT.stageZone===S.zone)return;
@@ -2047,6 +2056,16 @@ function setStageZone(){
  layer.classList.add('swap');
  setTimeout(function(){st.style.setProperty('--zbg','url("'+url+'")');layer.classList.remove('swap')},330);
  if(ZONE_BG[S.zone+1]){const im=new Image();im.src=ZONE_BG[S.zone+1]}}
+function setStageMining(on){
+ const st=$('stage');if(!st)return;
+ RT.miningBg=on;
+ const url=on?ZONE_BG[1]:ZONE_BG[S.zone];
+ st.classList.toggle('mine-mode',on);
+ st.style.setProperty('--zc',on?'#e8b25c':(ZONE_COLOR[S.zone]||'#e0b070'));
+ const layer=st.querySelector('.st-bgimg');
+ if(layer){layer.classList.add('swap');
+  setTimeout(function(){st.style.setProperty('--zbg','url("'+url+'")');layer.classList.remove('swap')},330)}
+ else st.style.setProperty('--zbg','url("'+url+'")')}
 // ore distribution — level-gated weights, normalized (40/30/20/10/5)
 const ORE_TABLE=[['iron',40,1],['limestone',30,1],['holy',20,30],['mythril',10,40],['dark',5,50]];
 function rollOre(){
@@ -2059,16 +2078,18 @@ function grantOre(m,silentDrop){
  const ore=rollOre();
  S.ores[ore]++;S.stats.oresMined++;SFX.play('ore');
  if(!silentDrop)float('ore','+1 '+ORES[ore].icon+' '+ORES[ore].name);
- else if(Math.random()<0.3)float('ore','+1 '+ORES[ore].icon)}
+ else if(Math.random()<0.3)float('ore','+1 '+ORES[ore].icon);
+ return ore}
 
 // ═══ COMBAT — turn-based ATB ═══
 function rollRank(){
  let r=Math.random();let rank=r<0.03?2:r<0.11?1:0;
  if((S.killCount+1)%10===0)rank=Math.max(rank,1);
  return rank}
-function spawnMob(spriteDelay){
+function spawnMob(spriteDelay,fresh){
  const z=ZONES[S.zone];const rank=rollRank();
- const idx=rank===2?2:rank===1?1:Math.floor(Math.random()*2);
+ let idx=rank===2?2:rank===1?1:Math.floor(Math.random()*2);
+ if(fresh&&S.mob&&z.mobs.length>1&&z.mobs[idx].n===S.mob.name)idx=(idx+1)%z.mobs.length;
  const mult=1+0.12*z.lvl;
  const hm=[1,1.7,2.6][rank],am=[1,1.2,1.4][rank],dm=[1,1.1,1.25][rank];
  const b=z.mobs[idx];
@@ -2352,7 +2373,9 @@ function tick(dt,m){
   S.mineT=Math.max(0,(S.mineT||0)-dt);
   if(S.mineT<=0){log('🎟️ Mining ticket expired — returning to the hunt.','warn');SFX.play('deny');setTask('hunt')}
   else{RT.mineAcc=(RT.mineAcc||0)+dt;
-  if(RT.mineAcc>=S.miningDur){RT.mineAcc=0;grantOre(m,false);
+  if(RT.mineAcc>=S.miningDur){RT.mineAcc=0;
+   const got=grantOre(m,false);
+   log('⛏ MINED ▸ +1 '+ORES[got].icon+' '+ORES[got].name+'  ·  🎟️ '+fmtTime(S.mineT||0)+' left','good');
    const x=10*(1+m.exp);S.exp+=x;S.stats.expEarned+=x;
    while(S.exp>=expNeed(S.level)){S.exp-=expNeed(S.level);S.level++;onLevelUp(false)}}}}
  else if(S.task==='rest'){S.hp=Math.min(S.maxHp,S.hp+S.maxHp*0.08*dt)}
