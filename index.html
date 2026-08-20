@@ -157,6 +157,9 @@ button{font-family:inherit;cursor:pointer;background:none;border:none;color:inhe
 .task-btn.locked{opacity:.4;cursor:not-allowed}
 .task-btn.locked .ti{filter:grayscale(1) brightness(.7)}
 .task-btn.locked:hover{transform:none;border-color:var(--line)}
+.tkt{display:inline-block;font-size:8.5px;letter-spacing:.06em;color:var(--muted);border:1px solid var(--line);padding:1px 6px;background:#0e0e10;transition:all .2s}
+.task-btn.locked .tkt{color:var(--dim);border-style:dashed}
+.tkt.hot{color:var(--dmg);border-color:color-mix(in srgb,var(--dmg) 50%,var(--line));animation:blinkP 1s steps(2) infinite}
 
 /* zone nav */
 .zone-nav{display:flex;gap:6px;align-items:center;margin-top:10px}
@@ -1793,18 +1796,26 @@ function applyOffline(){
  const g=Math.floor(kills*mobGold*(1+m.gold)*offMult);
  const x=Math.floor(kills*mobExp*(1+m.exp)*offMult);
  const salvage=Math.floor(kills*0.02*6*(1+m.gold)*offMult);
- let oreGain=0;
- if(m.sMineA>0){oreGain=Math.floor(t*m.sMineA/S.miningDur);if(oreGain>0){const o=z.ores;const best=o[o.length-1][0];S.ores[best]+=oreGain;S.stats.oresMined+=oreGain}}
- S.gold+=g+salvage;S.stats.goldEarned+=g+salvage;S.stats.kills+=Math.floor(kills);
- let lvBefore=S.level;S.exp+=x;S.stats.expEarned+=x;
+  let oreGain=0;
+  if(m.sMineA>0){oreGain=Math.floor(t*m.sMineA/S.miningDur);if(oreGain>0){const o=z.ores;const best=o[o.length-1][0];S.ores[best]+=oreGain;S.stats.oresMined+=oreGain}}
+  // offline mining — burns ticket time, yields level-gated ore
+  let mineGain=0;
+  if(S.task==='mine'&&(S.mineT||0)>0){
+   const mineT=Math.min(t,S.mineT);
+   mineGain=Math.floor(mineT/S.miningDur*offMult);
+   if(mineGain>0){for(let i2=0;i2<mineGain;i2++){S.ores[rollOre()]++;S.stats.oresMined++}
+    S.mineT=Math.max(0,S.mineT-mineT);
+    const mx=Math.floor(mineGain*10*(1+m.exp)*offMult);S.exp+=mx;S.stats.expEarned+=mx;
+    while(S.exp>=expNeed(S.level)){S.exp-=expNeed(S.level);S.level++;onLevelUp(true)}}}
+  S.gold+=g+salvage;S.stats.goldEarned+=g+salvage;S.stats.kills+=Math.floor(kills); let lvBefore=S.level;S.exp+=x;S.stats.expEarned+=x;
  while(S.exp>=expNeed(S.level)){S.exp-=expNeed(S.level);S.level++;onLevelUp(true)}
  refresh();S.hp=S.maxHp;
  $('offTime').textContent=t>=3600?(t/3600).toFixed(1)+'h':Math.floor(t/60)+'m';
  $('offLines').innerHTML='<div class="off-cell"><div class="ov">+'+fmt(g)+'</div><div class="ok">GOLD</div></div>'
   +'<div class="off-cell"><div class="ov">+'+fmt(x)+'</div><div class="ok">EXP</div></div>'
-  +'<div class="off-cell"><div class="ov">'+fmt(kills)+'</div><div class="ok">KILLS</div></div>'
-  +(oreGain?'<div class="off-cell"><div class="ov">+'+fmt(oreGain)+'</div><div class="ok">ANIMUS ORE</div></div>':'');
- $('offlineModal').classList.remove('hidden');
+   +'<div class="off-cell"><div class="ov">'+fmt(kills)+'</div><div class="ok">KILLS</div></div>'
+   +(mineGain?'<div class="off-cell"><div class="ov">+'+fmt(mineGain)+'</div><div class="ok">MINED ORE</div></div>':'')
+   +(oreGain?'<div class="off-cell"><div class="ov">+'+fmt(oreGain)+'</div><div class="ok">ANIMUS ORE</div></div>':''); $('offlineModal').classList.remove('hidden');
  log('AUTO-PILOT ▸ '+fmtTime(t)+' away → +'+fmt(g)+' Gold · +'+fmt(x)+' EXP'+(oreGain?' · +'+fmt(oreGain)+' ore':''),'epic');
 }
 
@@ -2533,6 +2544,8 @@ function buyShop(id){
  if(S.chipPoints<cost)return;
  S.chipPoints-=cost;S.shop[id]=lvl+1;
  SFX.play('buy');
+ if(id==='ticket'){S.mineT=(S.mineT||0)+1200;
+  log('🎟️ Mining Ticket stamped — +20:00 mining time ('+fmtTime(S.mineT)+' total).','epic')}
  if(id==='title'&&S.shop.title<=TITLES.length){S.titles=S.shop.title;
   log('War Title unlocked: "'+TITLES[S.shop.title-1]+'" (+2% all gains)','epic')}
  else log('Patriarch Shop: '+item.name+' → Lv'+S.shop[id],'good');
@@ -3145,7 +3158,7 @@ function render(){
  const sc=$('stScene');
  if(S.task!=='hunt'&&!S.dead){
   sc.classList.remove('hidden');
-  const smap={mine:['⛏️','MINING',(RT.mineAcc||0)/S.miningDur*100,'next ore in '+Math.max(0,S.miningDur-(RT.mineAcc||0)).toFixed(1)+'s'],
+  const smap={mine:['⛏️','MINING',(RT.mineAcc||0)/S.miningDur*100,'🎟️ '+fmtTime(S.mineT||0)+' ticket left · ore in '+Math.max(0,S.miningDur-(RT.mineAcc||0)).toFixed(1)+'s'],
    rest:['💤','RESTING',hpPct,'HP '+fmt(S.hp)+' / '+fmt(S.maxHp)],
    mau:['🤖','MAU SORTIE',S.fuel/fuelMax(m)*100,'fuel '+Math.floor(S.fuel)+' / '+fuelMax(m)],
    summon:['🌑','SUMMON · '+S.summonMode.toUpperCase(),(RT.mineAcc||0)/3*100,(S.animus&&ANIMI[S.animus]?ANIMI[S.animus].name+' ':'')+(S.summonMode==='hunt'?'hunting':'mining')]};
