@@ -1153,6 +1153,11 @@ function mods(){
   chain().slice(1).forEach(n=>{for(const k in n.mods)m[k]=(m[k]||0)+n.mods[k]});
   if(S.kitT>0&&S.rig&&S.rig.siege){const T=SIEGE_TIERS[S.rig.siege.tier-1];m.atk+=T.dmg;}
   if(S.titles>0){const t=.02*Math.min(S.titles,TITLES.length);['gold','exp'].forEach(k=>m[k]+=t)}
+  // Patriarch shop contributions
+  m.atk+=0.02*(S.shop.atk||0);
+  m.gold+=0.02*(S.shop.gold||0);
+  m.exp+=0.05*(S.shop.exp||0);
+  m.loot+=0.25*(S.shop.loot||0);
   return m;
 }
 
@@ -1395,7 +1400,8 @@ const MAU_TYPES={
 const MAU_TIER_LV=[30,40,45,50,50];
 const MAU_TIER_COST=[3600,11000,24000,45000,80000];
 const VESSEL_TIERS=[{lv:30,cost:6000},{lv:40,cost:16000},{lv:50,cost:34000}];
-function vesselMax(t){return Math.round(300*(1+1.2*((t||1)-1))+S.maxHp*.5)}
+function vesselMax(t){return Math.round((300*(1+1.2*((t||1)-1))+S.maxHp*.5)*(1+0.05*(S.shop.animus||0)))}
+function kitMaxDur(t){return Math.round(SIEGE_TIERS[t-1].dur*(1+0.2*(S.shop.kitDur||0)))}
 function kitUnlocked(){return!!(S&&S.race==='accretia'&&S.adv1==='gunner')}
 function mauUnlocked(){return!!(S&&S.race==='bellato'&&mods().mau)}
 function mauParts(){const out={atk:0,def:0,hp:0,spd:0};
@@ -1411,12 +1417,13 @@ function siegeSpdMult(){if(S&&S.rigOn&&S.rigOn.siege&&S.rig.siege&&S.rig.siege.d
 
 // ═══ DATA: PATRIARCH SHOP ═══
 const SHOP_ITEMS=[
- {id:'atk',icon:'⚔️',name:'Combat Protocol',desc:'+10% ATK per level',base:50,max:25},
- {id:'gold',icon:'🪙',name:'Chip Dividends',desc:'+10% Gold find per level',base:50,max:25},
- {id:'exp',icon:'📈',name:'Doctrine of Growth',desc:'+10% EXP per level',base:50,max:25},
- {id:'loot',icon:'🎁',name:'Salvage Magnetics',desc:'+15% gear drop rate per level',base:70,max:10},
- {id:'fuel',icon:'⛽',name:'Fuel Cells',desc:'+25 max fuel per level',base:40,max:10},
- {id:'title',icon:'🏅',name:'War Title',desc:'Unlock a title · +2% all gains each',base:150,max:8}];
+ {id:'atk',icon:'⚔️',name:'Combat Protocol',desc:'+2% ATK per level',base:50,max:25},
+ {id:'gold',icon:'🪙',name:'Chip Dividends',desc:'+2% Gold find per level',base:50,max:25},
+ {id:'exp',icon:'📈',name:'Doctrine of Growth',desc:'+5% EXP per level',base:50,max:25},
+ {id:'loot',icon:'🎁',name:'Salvage Magnetics',desc:'Gear drop rate minimum 5% · +25% drop chance · single module',base:1000,max:1},
+ {id:'fuel',icon:'⛽',name:'Fuel Cells',desc:'+25 max fuel per level · Armor Raider only',base:40,max:10},
+ {id:'kitDur',icon:'🔧',name:'Siege Reinforcement',desc:'+20% siege kit durability per level · Gunner only',base:120,max:5},
+ {id:'animus',icon:'🌑',name:'Animus Communion',desc:'+5% summon HP · +4% summon ATK per level (max +25% / +20%) · Summoner only',base:120,max:5}];
 const TITLES=['Rookie','Veteran','Elite','Centurion','Warbringer','Patriarch','Immortal','ETERNAL'];
 function shopCost(item,lvl){return Math.round(item.base*Math.pow(1.55,lvl))}
 
@@ -2207,7 +2214,8 @@ function onKill(){
  float('gold','+'+fmt(g)+' 🪙');float('xp','+'+fmt(x)+' XP');
  SFX.play('kill');impact('foe','crit');
  animSprite($('spFoe'),'die',560);
- const dropChance=MR.drop*(1+m.loot);
+ let dropChance=MR.drop*(1+m.loot);
+ if(S.shop.loot>0)dropChance=Math.max(dropChance,0.05);   // Salvage Magnetics: minimum 5% gear drop rate
  if(Math.random()<dropChance)handleDrop(genItem(S.zone,mob.rank||0),m);
  if(mob.rank===2){grantOre(m,true);if(Math.random()<0.5)grantOre(m,true)}
  else if(mob.rank===1){if(Math.random()<0.20)grantOre(m,true)}
@@ -2852,7 +2860,7 @@ function renderStats(){
   line('Gold bonus','×'+(1+m.gold).toFixed(2))+
   line('EXP bonus','×'+(1+m.exp).toFixed(2))+
   line('Mining time',S.miningDur.toFixed(2)+'s')+
-  line('Drop rate',Math.round(2*(1+m.loot))+'% per kill')+
+  line('Drop rate',(Math.max(2*(1+m.loot),S.shop.loot>0?5:0)).toFixed(1)+'% per kill')+
   line('Offline efficiency',Math.round(m.offline*100)+'%')+
   line('Gear power (total)',gearPow)+
   line('Equipment drops found',fmt(S.stats.drops)+' · best PWR '+fmt(S.stats.bestPow))+
