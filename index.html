@@ -554,6 +554,7 @@ body.nomotion .p-weapon.burn svg,body.nomotion .wf1,body.nomotion .wf2,body.nomo
 .rk-bar{flex:1;max-width:92px;height:4px;background:#0e0e10;overflow:hidden}
 .rk-bar i{display:block;height:100%;background:linear-gradient(90deg,color-mix(in srgb,var(--skc) 50%,#333),var(--skc));transition:width .35s ease}
 .sk-ds{font-size:10px;color:var(--muted);line-height:1.5;margin-top:8px}
+.sk-mp{color:#54c8ff;font-size:9px}
 .sk-fx{font-family:var(--font-m);font-size:9.5px;margin-top:4px;color:var(--dim)}
 .sk-fx .cur{color:var(--skc)}
 .sk-fx .ar{color:var(--dim);margin:0 6px}
@@ -2195,6 +2196,10 @@ function renderWeapon(){
   el.innerHTML=html;el.classList.toggle('hidden',!w);el.classList.toggle('burn',!!burn);
   el.classList.remove('new');void el.offsetWidth;if(w)el.classList.add('new')})}
 function skillMpCost(sk){return sk.type==='multi'?22:sk.type==='dmg'?18:sk.type==='heal'?15:sk.type==='slow'?16:20}
+function mpRegen(){
+ const a=arch();
+ const base=a==='mage'?12:a==='healer'?9:a==='ranged'?6.5:4.5;   // mystics channel far faster than frontline fighters
+ return base+S.level*0.12}
 function castSkills(m){
  const all=SKILLS[arch()];
  all.active.forEach(function(sk,i){
@@ -2379,7 +2384,7 @@ function tick(dt,m){
  if(S.wskCd)for(let i=0;i<3;i++)S.wskCd[i]=Math.max(0,(S.wskCd[i]||0)-dt);
  if(S.rigCd)for(let i=0;i<3;i++)S.rigCd[i]=Math.max(0,(S.rigCd[i]||0)-dt);
  if(m.regen>0&&!S.dead)S.hp=Math.min(S.maxHp,S.hp+S.maxHp*m.regen*dt);
- S.mp=Math.min(S.maxMp,S.mp+(6+S.level*0.1)*dt);
+ S.mp=Math.min(S.maxMp,S.mp+mpRegen()*dt);
  if(S.buffs.atkT>0)S.buffs.atkT-=dt;if(S.buffs.defT>0)S.buffs.defT-=dt;
  // auto-drill — a stamped Mining Ticket runs the drills in the background, whatever the order
  if((S.mineT||0)>0){
@@ -2838,7 +2843,7 @@ function renderSkills(){
    +'<div class="sk-nm">'+sk.name.toUpperCase()+'<span class="sk-tag">'+T.tag+'</span></div>'
    +'<div class="sk-rank mono">RANK '+lv+'<span class="rk-bar"><i style="width:'+(lv/20*100)+'%"></i></span><em>/20</em></div>'
    +'</div></div>'
-   +'<div class="sk-ds">'+sk.desc+'</div>'
+   +'<div class="sk-ds">'+sk.desc+' <span class="sk-mp mono">'+(un?'· '+skillMpCost(sk)+' MP per cast':'')+'</span></div>'
    +(cur?'<div class="sk-fx">NOW <span class="cur">'+cur+'</span>'+(nx?'<span class="ar">▸</span><span class="nx">NEXT '+nx+'</span>':'')+'</div>':'')
    +'<div class="sk-cd"><div class="fill" data-cdf="'+k+'" style="width:100%"></div></div>'
    +'<div class="sk-foot">'
@@ -2915,6 +2920,8 @@ function renderStats(){
   line('Turn interval',(100/pTurnRate()).toFixed(2)+'s')+
   line('Gold bonus','×'+(1+m.gold).toFixed(2))+
   line('EXP bonus','×'+(1+m.exp).toFixed(2))+
+  line('MP',fmt(Math.floor(S.mp))+' / '+fmt(S.maxMp))+
+  line('MP regen',mpRegen().toFixed(1)+' / sec ('+arch()+')')+
   line('Mining time',S.miningDur.toFixed(2)+'s')+
   line('Drop rate',(Math.max(2*(1+m.loot),S.shop.loot>0?5:0)).toFixed(1)+'% per kill')+
   line('Offline efficiency',Math.round(m.offline*100)+'%')+
@@ -3032,8 +3039,8 @@ function usePotion(k){
  S.pot[k]--;
  if(k==='hp'){const h=Math.round(S.maxHp*0.5);S.hp=Math.min(S.maxHp,S.hp+h);
   float('heal','+'+fmt(h)+' HP','you');log('🧪 HP Potion — +'+fmt(h)+' HP','good')}
- else{S.mp=S.maxMp;
-  float('sk','MP FULL','you');log('🔮 MP Potion — MP fully restored','good')}
+ else{const pct=0.35+Math.random()*0.30;const gain=Math.round(S.maxMp*pct);S.mp=Math.min(S.maxMp,S.mp+gain);
+  float('sk','+'+fmt(gain)+' MP','you');log('🔮 MP Potion — +'+fmt(gain)+' MP ('+Math.round(pct*100)+'%)','good')}
  SFX.play('heal');RT.shopSig=null;renderShop();render();save()}
 function shopSuppliesHTML(){
  const canHp=S.gold>=120,canMp=S.gold>=100;
@@ -3044,7 +3051,7 @@ function shopSuppliesHTML(){
   +'<div class="sup-btns"><button class="sup-buy" data-pbuy="hp" '+(canHp?'':'disabled')+'>BUY · 120 🪙</button>'
   +'<button class="sup-use" data-puse="hp" '+(S.pot.hp>0&&!S.dead?'':'disabled')+'>DRINK</button></div></div>'
   +'<div class="sup-card" style="--sc:#54c8ff"><div class="sup-top">🔮 <span class="sup-nm">MP POTION</span><span class="sup-own mono">×'+S.pot.mp+'</span></div>'
-  +'<div class="sup-ds">Drink to restore all MP. Active skills consume MP to cast.</div>'
+  +'<div class="sup-ds">Drink to restore a random 35–65% of Max MP. Active skills consume MP to cast.</div>'
   +'<div class="sup-btns"><button class="sup-buy" data-pbuy="mp" '+(canMp?'':'disabled')+'>BUY · 100 🪙</button>'
   +'<button class="sup-use" data-puse="mp" '+(S.pot.mp>0&&!S.dead?'':'disabled')+'>DRINK</button></div></div>'
   +'</div>';
