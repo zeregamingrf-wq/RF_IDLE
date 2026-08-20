@@ -1704,7 +1704,7 @@ function defaultState(race,base,name){return{
  skillLv:[1,1,1,1,1,1],skillCd:[0,0,0],
   task:'hunt',summonMode:'hunt',animus:null,kitT:0,
   zone:0,mob:null,killCount:0,ammoSel:'normal',ammo:{fire:0,water:0,wind:0,earth:0}, buffs:{atk:0,atkT:0,def:0,defT:0},
- fuel:60,chipTimer:WAR.cycle,warsFought:0,warsWon:0,
+ fuel:60,mineT:0,chipTimer:WAR.cycle,warsFought:0,warsWon:0,
  dead:false,deadT:0,shop:{},titles:0,
  stats:{goldEarned:0,expEarned:0,oresMined:0,kills:0,wars:0,wins:0,deaths:0,drops:0,bestPow:0,salvaged:0},
  log:[],lastSave:Date.now(),createdAt:Date.now(),settings:{sound:true,reduceMotion:false,speed:1}}}
@@ -2032,11 +2032,16 @@ function setStageZone(){
  layer.classList.add('swap');
  setTimeout(function(){st.style.setProperty('--zbg','url("'+url+'")');layer.classList.remove('swap')},330);
  if(ZONE_BG[S.zone+1]){const im=new Image();im.src=ZONE_BG[S.zone+1]}}
+// ore distribution — level-gated weights, normalized (40/30/20/10/5)
+const ORE_TABLE=[['iron',40,1],['limestone',30,1],['holy',20,30],['mythril',10,40],['dark',5,50]];
+function rollOre(){
+ let tot=0;const avail=[];
+ ORE_TABLE.forEach(function(o){if(S.level>=o[2]){avail.push(o);tot+=o[1]}});
+ let r=Math.random()*tot,ore=avail[0][0];
+ for(const o of avail){r-=o[1];if(r<=0){ore=o[0];break}}
+ return ore}
 function grantOre(m,silentDrop){
- const table=ZONES[S.zone].ores;let tot=0;
- table.forEach(function(o){tot+=o[1]});
- let r=Math.random()*tot,ore=table[0][0];
- for(const o of table){r-=o[1];if(r<=0){ore=o[0];break}}
+ const ore=rollOre();
  S.ores[ore]++;S.stats.oresMined++;SFX.play('ore');
  if(!silentDrop)float('ore','+1 '+ORES[ore].icon+' '+ORES[ore].name);
  else if(Math.random()<0.3)float('ore','+1 '+ORES[ore].icon)}
@@ -2217,9 +2222,6 @@ function onKill(){
  let dropChance=MR.drop*(1+m.loot);
  if(S.shop.loot>0)dropChance=Math.max(dropChance,0.05);   // Salvage Magnetics: minimum 5% gear drop rate
  if(Math.random()<dropChance)handleDrop(genItem(S.zone,mob.rank||0),m);
- if(mob.rank===2){grantOre(m,true);if(Math.random()<0.5)grantOre(m,true)}
- else if(mob.rank===1){if(Math.random()<0.20)grantOre(m,true)}
- else if(Math.random()<0.05)grantOre(m,true);
  if(mob.rank===2)log('☠ EPIC down: '+mob.name+' → +'+fmt(g)+' Gold, +'+fmt(x)+' EXP','epic');
  else if(mob.rank===1)log('✦ RARE down: '+mob.name+' → +'+fmt(g)+' Gold, +'+fmt(x)+' EXP','warn');
  else if(S.stats.kills%10===0)log('Killed '+mob.name+' → +'+fmt(g)+' Gold, +'+fmt(x)+' EXP');
