@@ -2354,7 +2354,7 @@ function tick(dt,m){
   else{RT.mineAcc=(RT.mineAcc||0)+dt;
   if(RT.mineAcc>=S.miningDur){RT.mineAcc=0;grantOre(m,false);
    const x=10*(1+m.exp);S.exp+=x;S.stats.expEarned+=x;
-   while(S.exp>=expNeed(S.level)){S.exp-=expNeed(S.level);S.level++;onLevelUp(false)}}}
+   while(S.exp>=expNeed(S.level)){S.exp-=expNeed(S.level);S.level++;onLevelUp(false)}}}}
  else if(S.task==='rest'){S.hp=Math.min(S.maxHp,S.hp+S.maxHp*0.08*dt)}
  else if(S.task==='mau'){
   const fmax=fuelMax(m);
