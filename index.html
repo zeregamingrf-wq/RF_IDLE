@@ -159,6 +159,32 @@ button{font-family:inherit;cursor:pointer;background:none;border:none;color:inhe
 .task-btn.locked:hover{transform:none;border-color:var(--line)}
 .res.tkt{color:#e8b25c;border-color:color-mix(in srgb,#e8b25c 45%,var(--line))}
 .res.tkt.hot{color:var(--dmg);border-color:color-mix(in srgb,var(--dmg) 55%,var(--line));animation:blinkP 1s steps(2) infinite}
+/* mp bar & potions */
+.bar.mpbar .fill{background:linear-gradient(90deg,#2a5a8a,#54c8ff);box-shadow:0 0 9px -3px #54c8ff}
+.pot-row{display:flex;gap:6px;margin-top:6px}
+.pot-btn{display:flex;align-items:center;gap:6px;font-family:var(--font-m);font-size:10px;color:var(--text);
+  border:1px solid var(--line);background:var(--panel2);padding:4px 10px;transition:all .15s;cursor:pointer}
+.pot-btn b{color:#e8b25c;min-width:14px;text-align:center}
+.pot-btn:hover:not(:disabled){border-color:#e8b25c;box-shadow:0 0 11px -5px #e8b25c;transform:translateY(-1px)}
+.pot-btn:active:not(:disabled){transform:scale(.93)}
+.pot-btn:disabled{opacity:.38;cursor:not-allowed}
+/* field supplies shop */
+.supply-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+@media(max-width:430px){.supply-grid{grid-template-columns:1fr}}
+.sup-card{border:1px solid color-mix(in srgb,var(--sc) 32%,var(--line));background:linear-gradient(180deg,var(--panel2),#121215);
+  padding:10px 11px;display:flex;flex-direction:column;gap:5px;transition:border-color .2s,box-shadow .2s}
+.sup-card:hover{border-color:color-mix(in srgb,var(--sc) 55%,var(--line));box-shadow:0 0 14px -7px var(--sc)}
+.sup-top{display:flex;align-items:center;gap:7px;font-size:15px}
+.sup-nm{font-family:var(--font-d);font-weight:700;font-size:12.5px;letter-spacing:.1em;color:var(--sc);flex:1}
+.sup-own{font-size:11px;color:var(--muted)}
+.sup-ds{font-size:9.5px;color:var(--muted);line-height:1.5}
+.sup-btns{display:flex;gap:6px;margin-top:auto}
+.sup-buy,.sup-use{flex:1;font-family:var(--font-m);font-size:9px;letter-spacing:.05em;padding:6px 4px;border:1px solid var(--line);
+  background:transparent;color:var(--muted);cursor:pointer;transition:all .15s}
+.sup-buy:hover:not(:disabled){border-color:var(--sc);color:var(--sc);box-shadow:0 0 10px -5px var(--sc)}
+.sup-use{border-color:color-mix(in srgb,var(--sc) 45%,var(--line));color:var(--sc)}
+.sup-use:hover:not(:disabled){background:var(--sc);color:#0d0d0d}
+.sup-buy:disabled,.sup-use:disabled{opacity:.35;cursor:not-allowed}
 
 /* zone nav */
 .zone-nav{display:flex;gap:6px;align-items:center;margin-top:10px}
@@ -783,6 +809,11 @@ body.nomotion .war-bg::before{animation:none}
           <div class="cc-race" id="ccRace">ACCRETIA · WARRIOR</div>
           <div class="cc-passive" id="ccPassive"></div>
           <div class="bar hpbar" id="hpBar"><div class="fill" id="hpFill"></div><span class="btxt" id="hpText"></span></div>
+          <div class="bar mpbar" id="mpBar"><div class="fill" id="mpFill"></div><span class="btxt" id="mpText"></span></div>
+          <div class="pot-row">
+            <button class="pot-btn" id="potHp" title="Drink HP Potion — restore 50% Max HP">🧪 <b id="potHpN">0</b></button>
+            <button class="pot-btn" id="potMp" title="Drink MP Potion — restore all MP">🔮 <b id="potMpN">0</b></button>
+          </div>
           <div class="cc-stats">
             <div class="cc-stat"><div class="v" id="stAtk">0</div><div class="k">ATK</div></div>
             <div class="cc-stat"><div class="v" id="stDef">0</div><div class="k">DEF</div></div>
@@ -795,8 +826,6 @@ body.nomotion .war-bg::before{animation:none}
     </section>
 
     <section class="card">
-      <div class="card-h">ORDERS</div>
-      <div class="task-grid" id="taskGrid"></div>
       <div class="zone-nav">
         <button class="zn-btn" id="zonePrev" title="Previous stage">◀</button>
         <div class="zn-sel"><select id="zoneSel" title="Select stage"></select></div>
@@ -1700,7 +1729,7 @@ const SAVE_KEY='rfIdleSave_v2';
 let S=null, RT={}, inWar=false, warBoss=null, confirmCb=null, tickN=0, wiping=false;
 function defaultState(race,base,name){return{
  name:name,race:race,baseClass:base,adv1:null,adv2:null,
- level:1,exp:0,hp:50,maxHp:50,gold:0,chipPoints:0,
+ level:1,exp:0,hp:50,maxHp:50,mp:60,maxMp:60,gold:0,chipPoints:0,pot:{hp:0,mp:0},
  ores:{iron:0,limestone:0,holy:0,mythril:0,dark:0},
  gear:{weapon:null,armor:null,accessory:null,jetpack:null,shield:null},
  wskCd:[0,0,0],rigCd:[0,0,0],
@@ -1837,6 +1866,8 @@ function refresh(){
  const primary=a==='mage'?int*2.3+dex*0.4:a==='ranged'?dex*1.9+str*0.7:a==='healer'?int*1.9+str*0.5:str*2.2+dex*0.5;
  S.baseAtk=(primary*1.05+(es.atk||0)+mp.atk+L)*(1+m.atk);
  S.maxHp=Math.round((b.stats.hp+g.hp*(L-1)+(es.hp||0)+mp.hp)*(1+m.hp));
+ S.maxMp=Math.round(60+L*4+int*2);
+ if(S.mp==null)S.mp=S.maxMp;S.mp=clamp(S.mp,0,S.maxMp);
  S.defBase=(b.stats.def+g.def*(L-1)+(es.def||0)+mp.def)*(1+m.def);
  S.spd=Math.round(dex+(es.spd||0)+mp.spd+m.spd*10);
  S.crit=clamp(5+dex*0.5+m.crit+(es.crit||0),0,75);
@@ -2163,11 +2194,15 @@ function renderWeapon(){
  layers.forEach(function(el){if(!el)return;
   el.innerHTML=html;el.classList.toggle('hidden',!w);el.classList.toggle('burn',!!burn);
   el.classList.remove('new');void el.offsetWidth;if(w)el.classList.add('new')})}
+function skillMpCost(sk){return sk.type==='multi'?22:sk.type==='dmg'?18:sk.type==='heal'?15:sk.type==='slow'?16:20}
 function castSkills(m){
  const all=SKILLS[arch()];
  all.active.forEach(function(sk,i){
   if(S.level<sk.lv||(S.skillCd[i]||0)>0)return;
   const e=skillEff(sk,S.skillLv[i]||1);
+  const cost=skillMpCost(sk);
+  if(S.mp<cost)return;
+  S.mp-=cost;
   S.skillCd[i]=e.cd*m.cd;
   if(sk.type==='heal'){const h=S.maxHp*e.pct;S.hp=Math.min(S.maxHp,S.hp+h);
    if(m.healExp>0){const x=h*0.1*m.healExp;S.exp+=x;S.stats.expEarned+=x}
@@ -2344,6 +2379,7 @@ function tick(dt,m){
  if(S.wskCd)for(let i=0;i<3;i++)S.wskCd[i]=Math.max(0,(S.wskCd[i]||0)-dt);
  if(S.rigCd)for(let i=0;i<3;i++)S.rigCd[i]=Math.max(0,(S.rigCd[i]||0)-dt);
  if(m.regen>0&&!S.dead)S.hp=Math.min(S.maxHp,S.hp+S.maxHp*m.regen*dt);
+ S.mp=Math.min(S.maxMp,S.mp+(6+S.level*0.1)*dt);
  if(S.buffs.atkT>0)S.buffs.atkT-=dt;if(S.buffs.defT>0)S.buffs.defT-=dt;
  // auto-drill — a stamped Mining Ticket runs the drills in the background, whatever the order
  if((S.mineT||0)>0){
@@ -2635,18 +2671,8 @@ function endWar(won,headline){
   S.hp=Math.max(1,S.hp)}
  refresh();render();save()}
 // ═══ UI RENDER ═══
-function buildTasks(){
- const grid=$('taskGrid');grid.innerHTML='';
- TASKS.forEach(function(t){
-  const el=document.createElement('button');
-  el.className='task-btn';el.dataset.task=t.id;el.title=t.hint;
-  el.innerHTML='<span class="ti">'+t.icon+'</span><span class="tn">'+t.label+'</span>';
-  el.onclick=function(){setTask(t.id)};
-  grid.appendChild(el)});
- renderTasks()}
-function renderTasks(){
- [...$('taskGrid').children].forEach(function(el){
-  el.classList.toggle('on',el.dataset.task===S.task)})}
+function buildTasks(){const grid=$('taskGrid');if(grid)grid.innerHTML=''}
+function renderTasks(){}
 function buildTabs(){
  const row=$('tabRow');row.innerHTML='';
  TABS.forEach(function(t){
@@ -2986,12 +3012,43 @@ function renderShop(){
      :'<button class="si-buy" data-buy="'+item.id+'" '+(ok?'':'disabled')+'>'+(ok?'BUY':'NEED')+' · '+fmt(cost)+' 💠</button>')
    +'</div>'});
  html+='</div><div style="margin-top:10px;font-size:10.5px;color:var(--dim);font-family:var(--font-m)">Earn 💠 Chip Points by winning Chip Wars every 10 minutes.</div>';
+ html+=shopSuppliesHTML();
  html+=shopRigsHTML();
  html+=shopAmmoHTML();
  box.innerHTML=html;
  box.querySelectorAll('[data-buy]').forEach(function(b){b.onclick=function(){buyShop(b.dataset.buy)}});
  box.querySelectorAll('[data-rig]').forEach(function(b){b.onclick=function(){rigAction(b.dataset.rig)}});
- box.querySelectorAll('[data-ammo]').forEach(function(b){b.onclick=function(){buyAmmo(b.dataset.ammo)}})}
+ box.querySelectorAll('[data-ammo]').forEach(function(b){b.onclick=function(){buyAmmo(b.dataset.ammo)}});
+ box.querySelectorAll('[data-pbuy]').forEach(function(b){b.onclick=function(){buyPotion(b.dataset.pbuy)}});
+ box.querySelectorAll('[data-puse]').forEach(function(b){b.onclick=function(){usePotion(b.dataset.puse)}})}
+function buyPotion(k){
+ const cost=k==='hp'?120:100;
+ if(S.gold<cost){log('Not enough Gold for that potion.','warn');SFX.play('deny');return}
+ S.gold-=cost;S.pot[k]++;
+ log('Bought 1 '+(k==='hp'?'🧪 HP':'🔮 MP')+' Potion · −'+fmt(cost)+' Gold','good');
+ SFX.play('buy');RT.shopSig=null;renderShop();render();save()}
+function usePotion(k){
+ if(!S||S.dead||S.pot[k]<=0)return;
+ S.pot[k]--;
+ if(k==='hp'){const h=Math.round(S.maxHp*0.5);S.hp=Math.min(S.maxHp,S.hp+h);
+  float('heal','+'+fmt(h)+' HP','you');log('🧪 HP Potion — +'+fmt(h)+' HP','good')}
+ else{S.mp=S.maxMp;
+  float('sk','MP FULL','you');log('🔮 MP Potion — MP fully restored','good')}
+ SFX.play('heal');RT.shopSig=null;renderShop();render();save()}
+function shopSuppliesHTML(){
+ const canHp=S.gold>=120,canMp=S.gold>=100;
+ let h='<div class="shop-head" style="margin-top:16px"><span class="sh-k">FIELD SUPPLIES — GOLD</span><span class="shop-bal">🪙 '+fmt(S.gold)+'</span></div>';
+ h+='<div class="supply-grid">'
+  +'<div class="sup-card" style="--sc:#44ff88"><div class="sup-top">🧪 <span class="sup-nm">HP POTION</span><span class="sup-own mono">×'+S.pot.hp+'</span></div>'
+  +'<div class="sup-ds">Drink to restore 50% of Max HP instantly. Stack up to 99.</div>'
+  +'<div class="sup-btns"><button class="sup-buy" data-pbuy="hp" '+(canHp?'':'disabled')+'>BUY · 120 🪙</button>'
+  +'<button class="sup-use" data-puse="hp" '+(S.pot.hp>0&&!S.dead?'':'disabled')+'>DRINK</button></div></div>'
+  +'<div class="sup-card" style="--sc:#54c8ff"><div class="sup-top">🔮 <span class="sup-nm">MP POTION</span><span class="sup-own mono">×'+S.pot.mp+'</span></div>'
+  +'<div class="sup-ds">Drink to restore all MP. Active skills consume MP to cast.</div>'
+  +'<div class="sup-btns"><button class="sup-buy" data-pbuy="mp" '+(canMp?'':'disabled')+'>BUY · 100 🪙</button>'
+  +'<button class="sup-use" data-puse="mp" '+(S.pot.mp>0&&!S.dead?'':'disabled')+'>DRINK</button></div></div>'
+  +'</div>';
+ return h}
 function renderLog(){
  const first=S.log[0];
  const sig=S.log.length+'|'+(first?first.t+first.msg:'');
@@ -3117,6 +3174,12 @@ function render(){
  $('hpFill').style.width=hpPct+'%';
  $('hpText').textContent=fmt(S.hp)+' / '+fmt(S.maxHp)+(S.dead?' — REBOOTING':'');
  $('hpBar').classList.toggle('low',hpPct<30);
+ $('mpFill').style.width=clamp(S.mp/S.maxMp*100,0,100)+'%';
+ $('mpText').textContent='MP '+fmt(Math.floor(S.mp))+' / '+fmt(S.maxMp);
+ {const h=$('potHpN'),p=$('potMpN');
+  if(h)h.textContent=S.pot.hp;if(p)p.textContent=S.pot.mp;
+  $('potHp').disabled=S.pot.hp<=0||S.dead;
+  $('potMp').disabled=S.pot.mp<=0||S.dead;}
  $('stAtk').textContent=fmt(atkEff(m));
  $('stDef').textContent=fmt(defEff(m));
  $('stSpd').textContent=S.spd;
