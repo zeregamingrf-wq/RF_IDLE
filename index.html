@@ -1423,9 +1423,10 @@ const SHOP_ITEMS=[
  {id:'loot',icon:'🎁',name:'Salvage Magnetics',desc:'Gear drop rate minimum 5% · +25% drop chance · single module',base:1000,max:1},
  {id:'fuel',icon:'⛽',name:'Fuel Cells',desc:'+25 max fuel per level · Armor Raider only',base:40,max:10},
  {id:'kitDur',icon:'🔧',name:'Siege Reinforcement',desc:'+20% siege kit durability per level · Gunner only',base:120,max:5},
- {id:'animus',icon:'🌑',name:'Animus Communion',desc:'+5% summon HP · +4% summon ATK per level (max +25% / +20%) · Summoner only',base:120,max:5}];
+ {id:'animus',icon:'🌑',name:'Animus Communion',desc:'+5% summon HP · +4% summon ATK per level (max +25% / +20%) · Summoner only',base:120,max:5},
+ {id:'ticket',icon:'🎟️',name:'Mining Ticket',desc:'+20:00 of mining time · stackable · fuels the MINE order',base:50,max:99,fixed:true}];
 const TITLES=['Rookie','Veteran','Elite','Centurion','Warbringer','Patriarch','Immortal','ETERNAL'];
-function shopCost(item,lvl){return Math.round(item.base*Math.pow(1.55,lvl))}
+function shopCost(item,lvl){if(item.fixed)return item.base;return Math.round(item.base*Math.pow(1.55,lvl))}
 
 const TASKS=[
  {id:'hunt',icon:'🗡️',label:'HUNT',hint:'Turn-based combat · Gold + EXP + loot drops'},
@@ -1992,6 +1993,9 @@ function setTask(id){
  if(id==='summon'){
   if(!mods().summon){log('SUMMON requires the Cora Summoner class (Lv30).','warn');SFX.play('deny');return}
   if(!S.animus){openAnimusPick();return}}
+ if(id==='mine'&&!(S.mineT>0)){
+  log('🎟️ No mining time left — buy a Mining Ticket at the SHOP (50 💠 for 20:00).','warn');
+  SFX.play('deny');setTab('shop');return}
  if(S.task===id)return;
  S.task=id;RT.mineAcc=0;RT.pg=60;RT.eg=0;
  SFX.play(id==='summon'?'summon':'task');
@@ -2334,7 +2338,9 @@ function tick(dt,m){
    SFX.play('revive');log('Systems restored — returning to the hunt.')}}
  else if(S.task==='hunt'){combat(dt,m,1)}
  else if(S.task==='mine'){
-  RT.mineAcc=(RT.mineAcc||0)+dt;
+  S.mineT=Math.max(0,(S.mineT||0)-dt);
+  if(S.mineT<=0){log('🎟️ Mining ticket expired — returning to the hunt.','warn');SFX.play('deny');setTask('hunt')}
+  else{RT.mineAcc=(RT.mineAcc||0)+dt;
   if(RT.mineAcc>=S.miningDur){RT.mineAcc=0;grantOre(m,false);
    const x=10*(1+m.exp);S.exp+=x;S.stats.expEarned+=x;
    while(S.exp>=expNeed(S.level)){S.exp-=expNeed(S.level);S.level++;onLevelUp(false)}}}
@@ -2613,12 +2619,20 @@ function buildTasks(){
   if(t.need==='mau'&&!mauUnlocked()){locked=true;el.title='Bellato · Armor Raider class (Lv30)'}
   if(t.needSummon&&!mods().summon){locked=true;el.title='Cora · Summoner class (Lv30)'}
   if(locked)el.classList.add('locked');
-  el.innerHTML='<span class="ti">'+t.icon+'</span><span class="tn">'+t.label+(locked?' 🔒':'')+'</span>';
+  el.innerHTML='<span class="ti">'+t.icon+'</span><span class="tn">'+t.label+(locked?' 🔒':'')+'</span>'
+   +(t.id==='mine'?'<span class="tkt mono" id="mineTkt">🎟️ 0:00</span>':'');
   el.onclick=function(){setTask(t.id)};
   grid.appendChild(el)});
  renderTasks()}
 function renderTasks(){
- [...$('taskGrid').children].forEach(function(el){el.classList.toggle('on',el.dataset.task===S.task)})}
+ [...$('taskGrid').children].forEach(function(el){
+  el.classList.toggle('on',el.dataset.task===S.task);
+  if(el.dataset.task==='mine'){
+   const left=S.mineT||0;
+   el.classList.toggle('locked',left<=0);
+   const tk=$('mineTkt');
+   if(tk){const txt='🎟️ '+(left>0?fmtTime(left):'0:00');if(tk.textContent!==txt)tk.textContent=txt;
+    tk.classList.toggle('hot',left>0&&left<120)}}})}
 function buildTabs(){
  const row=$('tabRow');row.innerHTML='';
  TABS.forEach(function(t){
